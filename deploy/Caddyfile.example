@@ -3,11 +3,15 @@
 panel.example.uz {
 	encode zstd gzip
 
+	# Brauzer bu manzilni bir yil davomida faqat HTTPS orqali ochadi
+	header Strict-Transport-Security "max-age=31536000"
+
 	# .env dagi MAX_UPLOAD_MB dan biroz katta bo'lsin
 	request_body {
 		max_size 210MB
 	}
 
+	# Caddy'ning o'zi Docker ichida ishlasa, 127.0.0.1:8010 o'rniga tta-panel:8000 yozing (docs/ORNATISH.md, 3-bo'lim)
 	reverse_proxy 127.0.0.1:8010 {
 		# Katta fayl importi va hisobotlar uchun
 		transport http {

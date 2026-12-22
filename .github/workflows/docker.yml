@@ -1,0 +1,37 @@
+name: Installation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/docker.yml
+      - .dockerignore
+      - .env.example
+      - compose.yaml
+      - deploy/**
+      - backend/**
+      - frontend/**
+      - sintetik/**
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scripts
+        run: shellcheck deploy/*.sh
+      - name: Caddyfile
+        run: >-
+          docker run --rm -v "$PWD/deploy/Caddyfile.example:/etc/caddy/Caddyfile:ro" caddy:2-alpine
+          caddy validate --config /etc/caddy/Caddyfile
+      - name: Install from scratch, import, back up, restore, restart
+        run: deploy/smoke-test.sh

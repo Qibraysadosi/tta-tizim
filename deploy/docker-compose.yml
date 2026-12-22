@@ -1,5 +1,5 @@
-# Panel + PostgreSQL on one server. Run from the repository root:
-#   docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
+# Panel + PostgreSQL on one server. Run from the repository root, where compose.yaml includes this file:
+#   docker compose up -d --build --wait
 name: tta-panel
 
 services:
@@ -17,10 +17,14 @@ services:
     ports:
       # Only this machine: the outside world comes in through Caddy with HTTPS.
       - "127.0.0.1:${PANEL_PORT:-8010}:8000"
+    networks:
+      database:
+      web: { aliases: [tta-panel] }
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
+    stop_grace_period: 30s # longer than uvicorn's own limit of 20 s
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -37,14 +41,23 @@ services:
       POSTGRES_DB: tta
     volumes:
       - db_data:/var/lib/postgresql/data
+    networks: [database]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U tta -d tta"]
+      # Over TCP: the local socket already answers while the database is still being created.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "tta", "-d", "tta"]
       interval: 5s
       timeout: 5s
       retries: 20
     shm_size: 128m
     restart: unless-stopped
+    stop_grace_period: 60s
     logging: *logging
+
+networks:
+  # The database can neither reach the internet nor be reached from it.
+  database: { internal: true }
+  # A Caddy that runs in Docker itself joins this network (tta-panel_web), see docs/ORNATISH.md.
+  web:
 
 volumes:
   app_data:

@@ -18,6 +18,8 @@ htmlcov/
 .coverage
 # Real ma'lumot hech qachon repoga tushmasin
 data/
+backups/
+*.dump
 uploads/
 *.sqlite
 *.sqlite3

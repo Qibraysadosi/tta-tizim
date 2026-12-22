@@ -1,0 +1,5 @@
+# Makes a plain `docker compose …` work from the root of the repository. The services: deploy/docker-compose.yml.
+name: tta-panel
+include:
+  - path: deploy/docker-compose.yml
+    env_file: .env
