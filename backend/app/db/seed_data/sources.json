@@ -1,0 +1,27 @@
+[
+  {
+    "code": "meta_form",
+    "name": "Meta forma",
+    "sort_order": 10
+  },
+  {
+    "code": "instagram_bot",
+    "name": "Instagram bot",
+    "sort_order": 20
+  },
+  {
+    "code": "site",
+    "name": "Sayt",
+    "sort_order": 30
+  },
+  {
+    "code": "manual",
+    "name": "Qo'lda",
+    "sort_order": 40
+  },
+  {
+    "code": "other",
+    "name": "Boshqa",
+    "sort_order": 50
+  }
+]

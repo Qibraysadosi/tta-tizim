@@ -1,0 +1,1762 @@
+[
+  {
+    "code": "toshkent-sh-bektemir",
+    "name": "Bektemir",
+    "name_cyr": "Бектемир",
+    "region": "Toshkent shahri",
+    "aliases": ["Bektimir", "Bek temir", "Бектимир", "Бектемирский район"],
+    "sort_order": 101
+  },
+  {
+    "code": "toshkent-sh-chilonzor",
+    "name": "Chilonzor",
+    "name_cyr": "Чилонзор",
+    "region": "Toshkent shahri",
+    "aliases": ["Чиланзар", "Чиланзор", "Chilanzar", "Chilonzar", "Chilanzor", "Чиланзарский район"],
+    "sort_order": 102
+  },
+  {
+    "code": "toshkent-sh-mirobod",
+    "name": "Mirobod",
+    "name_cyr": "Миробод",
+    "region": "Toshkent shahri",
+    "aliases": ["Мирабад", "Mirabad", "Mirobot", "Мирабадский район"],
+    "sort_order": 103
+  },
+  {
+    "code": "toshkent-sh-mirzo-ulugbek",
+    "name": "Mirzo Ulug'bek",
+    "name_cyr": "Мирзо Улуғбек",
+    "region": "Toshkent shahri",
+    "aliases": ["M.Ulug'bek", "Mirzoulug'bek", "Mirza Ulugbek", "Ulug'bek", "Мирзо-Улугбек", "Мирза-Улугбек", "М.Улуғбек", "М.Улугбек", "Улуғбек", "Улугбек", "Мирзо-Улугбекский район"],
+    "sort_order": 104
+  },
+  {
+    "code": "toshkent-sh-olmazor",
+    "name": "Olmazor",
+    "name_cyr": "Олмазор",
+    "region": "Toshkent shahri",
+    "aliases": ["Алмазар", "Алмазор", "Almazar", "Almazor", "Sobir Rahimov", "Sobir Raximov", "Sabir Rahimov", "S.Rahimov", "S.Raximov", "Собир Раҳимов", "Собир Рахимов", "Сабир Рахимов", "С.Рахимов", "Собир-Рахимовский район", "Сабир-Рахимовский район", "Алмазарский район"],
+    "sort_order": 105
+  },
+  {
+    "code": "toshkent-sh-shayxontohur",
+    "name": "Shayxontohur",
+    "name_cyr": "Шайхонтоҳур",
+    "region": "Toshkent shahri",
+    "aliases": ["Shayxontoxur", "Shayhontohur", "Shayhontoxur", "Shayxantaxur", "Shayxantahur", "Shayhantahur", "Shayxontaxur", "Shaykhontohur", "Shaykhantakhur", "Shayxontovur", "Шайхонтохур", "Шайхантахур", "Шейхантахур", "Шейхантаур", "Шайхантахурский район"],
+    "sort_order": 106
+  },
+  {
+    "code": "toshkent-sh-sirgali",
+    "name": "Sirg'ali",
+    "name_cyr": "Сирғали",
+    "region": "Toshkent shahri",
+    "aliases": ["Sergeli", "Sergili", "Сергели", "Сиргали", "Сергелийский район"],
+    "sort_order": 107
+  },
+  {
+    "code": "toshkent-sh-uchtepa",
+    "name": "Uchtepa",
+    "name_cyr": "Учтепа",
+    "region": "Toshkent shahri",
+    "aliases": ["Uch tepa", "Уч тепа", "Akmal Ikromov", "Акмал Икромов", "Акмаль Икрамов", "Акмаль-Икрамовский район", "Учтепинский район"],
+    "sort_order": 108
+  },
+  {
+    "code": "toshkent-sh-yakkasaroy",
+    "name": "Yakkasaroy",
+    "name_cyr": "Яккасарой",
+    "region": "Toshkent shahri",
+    "aliases": ["Яккасарай", "Yakkasaray", "Yakka saroy", "Яккасарайский район"],
+    "sort_order": 109
+  },
+  {
+    "code": "toshkent-sh-yangihayot",
+    "name": "Yangihayot",
+    "name_cyr": "Янгиҳаёт",
+    "region": "Toshkent shahri",
+    "aliases": ["Yangi hayot", "Yangixayot", "Yangi xayot", "Yangihayat", "Янги ҳаёт", "Янгихаёт", "Янги хаёт", "Янгихаят", "Янгихаятский район", "Янгихаётский район"],
+    "sort_order": 110
+  },
+  {
+    "code": "toshkent-sh-yashnobod",
+    "name": "Yashnobod",
+    "name_cyr": "Яшнобод",
+    "region": "Toshkent shahri",
+    "aliases": ["Яшнабад", "Яшнободский район", "Yashnabad", "Yashnabod", "Yashnobot", "Hamza", "Xamza", "Ҳамза", "Хамза", "Хамзинский район", "Яшнабадский район"],
+    "sort_order": 111
+  },
+  {
+    "code": "toshkent-sh-yunusobod",
+    "name": "Yunusobod",
+    "name_cyr": "Юнусобод",
+    "region": "Toshkent shahri",
+    "aliases": ["Юнусабад", "Yunusabad", "Yunusabod", "Yunusobot", "Юнусабадский район"],
+    "sort_order": 112
+  },
+  {
+    "code": "toshkent-shahri",
+    "name": "Toshkent shahri (tuman ko'rsatilmagan)",
+    "name_cyr": "Тошкент шаҳри (туман кўрсатилмаган)",
+    "region": "Toshkent shahri",
+    "aliases": ["Toshkent", "Toshkent shahri", "Toshkent shahar", "Toshkent sh", "Toshkent shaxri", "Toshkent shaxar", "Тошкент", "Тошкент шаҳри", "Тошкент шаҳар", "Тошкент ш", "Тошкент шахри", "Тошкент шахар", "Ташкент", "город Ташкент", "г. Ташкент", "Tashkent", "Tashkent shahri", "Tashkent shahar", "Tashkent city"],
+    "sort_order": 113
+  },
+  {
+    "code": "toshkent-v-angren",
+    "name": "Angren",
+    "name_cyr": "Ангрен",
+    "region": "Toshkent viloyati",
+    "aliases": [],
+    "sort_order": 201
+  },
+  {
+    "code": "toshkent-v-bekobod",
+    "name": "Bekobod",
+    "name_cyr": "Бекобод",
+    "region": "Toshkent viloyati",
+    "aliases": ["Bekobod tumani", "Bekobod tuman", "Bekobod t", "Bekabad tumani", "Бекобод тумани", "Бекобод туман", "Бекобод т", "Бекабад", "Bekabad", "Бекабадский район"],
+    "sort_order": 202
+  },
+  {
+    "code": "toshkent-v-bekobod-shahri",
+    "name": "Bekobod shahri",
+    "name_cyr": "Бекобод шаҳри",
+    "region": "Toshkent viloyati",
+    "aliases": ["Bekobod shahar", "Bekobod sh", "Bekobod shaxri", "Bekobod shaxar", "Bekabad shahri", "Bekabad shahar", "Бекобод шаҳар", "Бекобод ш", "Бекобод шахри", "Бекобод шахар", "город Бекабад", "г. Бекабад"],
+    "sort_order": 203
+  },
+  {
+    "code": "toshkent-v-boka",
+    "name": "Bo'ka",
+    "name_cyr": "Бўка",
+    "region": "Toshkent viloyati",
+    "aliases": ["Бука", "Buka", "Букинский район"],
+    "sort_order": 204
+  },
+  {
+    "code": "toshkent-v-bostonliq",
+    "name": "Bo'stonliq",
+    "name_cyr": "Бўстонлиқ",
+    "region": "Toshkent viloyati",
+    "aliases": ["Бостанлык", "Bostanliq", "Bostanlik", "Bostonlik", "Bostanlyk", "Bustonliq", "Bustanlik", "Бустонлик", "Бустанлык", "G'azalkent", "Ғазалкент", "Газалкент", "Бостанлыкский район"],
+    "sort_order": 205
+  },
+  {
+    "code": "toshkent-v-chinoz",
+    "name": "Chinoz",
+    "name_cyr": "Чиноз",
+    "region": "Toshkent viloyati",
+    "aliases": ["Чиназ", "Chinaz", "Чиназский район"],
+    "sort_order": 206
+  },
+  {
+    "code": "toshkent-v-chirchiq",
+    "name": "Chirchiq",
+    "name_cyr": "Чирчиқ",
+    "region": "Toshkent viloyati",
+    "aliases": ["Чирчик", "Chirchik"],
+    "sort_order": 207
+  },
+  {
+    "code": "toshkent-v-nurafshon",
+    "name": "Nurafshon",
+    "name_cyr": "Нурафшон",
+    "region": "Toshkent viloyati",
+    "aliases": ["Нурафшан", "Nurafshan", "To'ytepa", "Tuytepa", "Тўйтепа", "Тойтепа", "Туйтепа"],
+    "sort_order": 208
+  },
+  {
+    "code": "toshkent-v-ohangaron",
+    "name": "Ohangaron",
+    "name_cyr": "Оҳангарон",
+    "region": "Toshkent viloyati",
+    "aliases": ["Ohangaron tumani", "Ohangaron tuman", "Ohangaron t", "Oxangaron tumani", "Axangaran tumani", "Оҳангарон тумани", "Оҳангарон туман", "Оҳангарон т", "Ахангаран", "Охангарон", "Oxangaron", "Ahangaran", "Axangaran", "Ахангаранский район"],
+    "sort_order": 209
+  },
+  {
+    "code": "toshkent-v-ohangaron-shahri",
+    "name": "Ohangaron shahri",
+    "name_cyr": "Оҳангарон шаҳри",
+    "region": "Toshkent viloyati",
+    "aliases": ["Ohangaron shahar", "Ohangaron sh", "Ohangaron shaxri", "Ohangaron shaxar", "Oxangaron shahri", "Oxangaron shahar", "Axangaran shahri", "Axangaran shahar", "Оҳангарон шаҳар", "Оҳангарон ш", "Оҳангарон шахри", "Оҳангарон шахар", "город Ахангаран", "г. Ахангаран"],
+    "sort_order": 210
+  },
+  {
+    "code": "toshkent-v-olmaliq",
+    "name": "Olmaliq",
+    "name_cyr": "Олмалиқ",
+    "region": "Toshkent viloyati",
+    "aliases": ["Алмалык", "Олмалик", "Almaliq", "Almalik", "Almalyk", "Olmalik"],
+    "sort_order": 211
+  },
+  {
+    "code": "toshkent-v-oqqorgon",
+    "name": "Oqqo'rg'on",
+    "name_cyr": "Оққўрғон",
+    "region": "Toshkent viloyati",
+    "aliases": ["Аккурган", "Оккургон", "Akkurgan", "Oq qo'rg'on", "Oqqurg'on", "Аккурганский район"],
+    "sort_order": 212
+  },
+  {
+    "code": "toshkent-v-ortachirchiq",
+    "name": "O'rtachirchiq",
+    "name_cyr": "Ўртачирчиқ",
+    "region": "Toshkent viloyati",
+    "aliases": ["O'rta Chirchiq", "Urtachirchiq", "Urta Chirchiq", "Urtachirchik", "Urta Chirchik", "Ўрта Чирчиқ", "Уртачирчик", "Урта Чирчик", "Уртачирчикский район"],
+    "sort_order": 213
+  },
+  {
+    "code": "toshkent-v-parkent",
+    "name": "Parkent",
+    "name_cyr": "Паркент",
+    "region": "Toshkent viloyati",
+    "aliases": ["Паркентский район"],
+    "sort_order": 214
+  },
+  {
+    "code": "toshkent-v-piskent",
+    "name": "Piskent",
+    "name_cyr": "Пискент",
+    "region": "Toshkent viloyati",
+    "aliases": ["Пскент", "Pskent", "Пскентский район"],
+    "sort_order": 215
+  },
+  {
+    "code": "toshkent-v-qibray",
+    "name": "Qibray",
+    "name_cyr": "Қибрай",
+    "region": "Toshkent viloyati",
+    "aliases": ["Кибрай", "Kibray", "Kibrai", "Qibrai", "Qibroy", "Кибрайский район"],
+    "sort_order": 216
+  },
+  {
+    "code": "toshkent-v-quyichirchiq",
+    "name": "Quyichirchiq",
+    "name_cyr": "Қуйичирчиқ",
+    "region": "Toshkent viloyati",
+    "aliases": ["Quyi Chirchiq", "Quyi Chirchik", "Kuyichirchik", "Kuyi Chirchik", "Қуйи Чирчиқ", "Куйичирчик", "Куйи Чирчик", "Do'stobod", "Дўстобод", "Дустабад", "Куйичирчикский район"],
+    "sort_order": 217
+  },
+  {
+    "code": "toshkent-v-toshkent-tumani",
+    "name": "Toshkent tumani",
+    "name_cyr": "Тошкент тумани",
+    "region": "Toshkent viloyati",
+    "aliases": ["Toshkent tuman", "Toshkent t", "Tashkent tumani", "Тошкент туман", "Тошкент т", "Keles", "Келес", "Ташкентский район"],
+    "sort_order": 218
+  },
+  {
+    "code": "toshkent-v-yangiyol",
+    "name": "Yangiyo'l",
+    "name_cyr": "Янгийўл",
+    "region": "Toshkent viloyati",
+    "aliases": ["Yangiyo'l tumani", "Yangiyo'l tuman", "Yangiyo'l t", "Yangiyul tumani", "Янгийўл тумани", "Янгийўл туман", "Янгийўл т", "Янгиюль", "Янгийул", "Янги йўл", "Yangiyul", "Yangi yo'l", "Yangi yul", "Янгиюльский район"],
+    "sort_order": 219
+  },
+  {
+    "code": "toshkent-v-yangiyol-shahri",
+    "name": "Yangiyo'l shahri",
+    "name_cyr": "Янгийўл шаҳри",
+    "region": "Toshkent viloyati",
+    "aliases": ["Yangiyo'l shahar", "Yangiyo'l sh", "Yangiyo'l shaxri", "Yangiyo'l shaxar", "Yangiyul shahri", "Yangiyul shahar", "Янгийўл шаҳар", "Янгийўл ш", "Янгийўл шахри", "Янгийўл шахар", "город Янгиюль", "г. Янгиюль"],
+    "sort_order": 220
+  },
+  {
+    "code": "toshkent-v-yuqorichirchiq",
+    "name": "Yuqorichirchiq",
+    "name_cyr": "Юқоричирчиқ",
+    "region": "Toshkent viloyati",
+    "aliases": ["Yuqori Chirchiq", "Yuqori Chirchik", "Yukorichirchik", "Yukori Chirchik", "Юқори Чирчиқ", "Юкоричирчик", "Юкори Чирчик", "Юкоричирчикский район"],
+    "sort_order": 221
+  },
+  {
+    "code": "toshkent-v-zangiota",
+    "name": "Zangiota",
+    "name_cyr": "Зангиота",
+    "region": "Toshkent viloyati",
+    "aliases": ["Зангиата", "Zangiata", "Zangi ota", "Занги ота", "Eshonguzar", "Эшонгузар", "Эшангузар", "Зангиатинский район"],
+    "sort_order": 222
+  },
+  {
+    "code": "toshkent-viloyati",
+    "name": "Toshkent viloyati (tuman ko'rsatilmagan)",
+    "name_cyr": "Тошкент вилояти (туман кўрсатилмаган)",
+    "region": "Toshkent viloyati",
+    "aliases": ["Toshkent viloyati", "Toshkent viloyat", "Toshkent vil", "Tosh vil", "Toshvil", "Tashkent viloyati", "Tashkent vil", "Тошкент вилояти", "Тошкент вилоят", "Тошкент вил", "Ташкентская область", "Таш. обл.", "Ташобл", "Tashkent region"],
+    "sort_order": 223
+  },
+  {
+    "code": "andijon-andijon-shahri",
+    "name": "Andijon shahri",
+    "name_cyr": "Андижон шаҳри",
+    "region": "Andijon viloyati",
+    "aliases": ["Andijon shahar", "Andijon sh", "Andijon shaxri", "Andijon shaxar", "Andijan shahri", "Andijan shahar", "Андижон шаҳар", "Андижон ш", "Андижон шахри", "Андижон шахар", "город Андижан", "г. Андижан"],
+    "sort_order": 301
+  },
+  {
+    "code": "andijon-andijon-tumani",
+    "name": "Andijon tumani",
+    "name_cyr": "Андижон тумани",
+    "region": "Andijon viloyati",
+    "aliases": ["Andijon tuman", "Andijon t", "Andijan tumani", "Андижон туман", "Андижон т", "Андижанский район"],
+    "sort_order": 302
+  },
+  {
+    "code": "andijon-asaka",
+    "name": "Asaka",
+    "name_cyr": "Асака",
+    "region": "Andijon viloyati",
+    "aliases": ["Асакинский район"],
+    "sort_order": 303
+  },
+  {
+    "code": "andijon-baliqchi",
+    "name": "Baliqchi",
+    "name_cyr": "Балиқчи",
+    "region": "Andijon viloyati",
+    "aliases": ["Балыкчи", "Balikchi", "Balykchi", "Балыкчинский район"],
+    "sort_order": 304
+  },
+  {
+    "code": "andijon-boston",
+    "name": "Bo'ston",
+    "name_cyr": "Бўстон",
+    "region": "Andijon viloyati",
+    "aliases": ["Бустон", "Buston", "Bo'z", "Бўз", "Боз", "Бозский район", "Бустонский район"],
+    "sort_order": 305
+  },
+  {
+    "code": "andijon-buloqboshi",
+    "name": "Buloqboshi",
+    "name_cyr": "Булоқбоши",
+    "region": "Andijon viloyati",
+    "aliases": ["Булакбаши", "Булокбоши", "Bulakbashi", "Buloq boshi", "Булакбашинский район"],
+    "sort_order": 306
+  },
+  {
+    "code": "andijon-izboskan",
+    "name": "Izboskan",
+    "name_cyr": "Избоскан",
+    "region": "Andijon viloyati",
+    "aliases": ["Избаскан", "Izbaskan", "Избасканский район"],
+    "sort_order": 307
+  },
+  {
+    "code": "andijon-jalaquduq",
+    "name": "Jalaquduq",
+    "name_cyr": "Жалақудуқ",
+    "region": "Andijon viloyati",
+    "aliases": ["Jalolquduq", "Jalalquduq", "Jalakuduk", "Жалолқудуқ", "Жалакудук", "Джалакудук", "Джалакудукский район", "Жалакудукский район"],
+    "sort_order": 308
+  },
+  {
+    "code": "andijon-marhamat",
+    "name": "Marhamat",
+    "name_cyr": "Марҳамат",
+    "region": "Andijon viloyati",
+    "aliases": ["Мархамат", "Marxamat", "Мархаматский район"],
+    "sort_order": 309
+  },
+  {
+    "code": "andijon-oltinkol",
+    "name": "Oltinko'l",
+    "name_cyr": "Олтинкўл",
+    "region": "Andijon viloyati",
+    "aliases": ["Алтынкуль", "Олтинкул", "Oltinkul", "Altinkul", "Altynkul", "Алтынкульский район"],
+    "sort_order": 310
+  },
+  {
+    "code": "andijon-paxtaobod",
+    "name": "Paxtaobod",
+    "name_cyr": "Пахтаобод",
+    "region": "Andijon viloyati",
+    "aliases": ["Пахтаабад", "Pahtaobod", "Paxtaabad", "Pakhtaabad", "Пахтаабадский район"],
+    "sort_order": 311
+  },
+  {
+    "code": "andijon-qorgontepa",
+    "name": "Qo'rg'ontepa",
+    "name_cyr": "Қўрғонтепа",
+    "region": "Andijon viloyati",
+    "aliases": ["Кургантепа", "Кургонтепа", "Kurgantepa", "Qurg'ontepa", "Кургантепинский район"],
+    "sort_order": 312
+  },
+  {
+    "code": "andijon-shahrixon",
+    "name": "Shahrixon",
+    "name_cyr": "Шаҳрихон",
+    "region": "Andijon viloyati",
+    "aliases": ["Шахрихан", "Шахрихон", "Shaxrixon", "Shahrihon", "Shahrixan", "Shaxrixan", "Шахриханский район"],
+    "sort_order": 313
+  },
+  {
+    "code": "andijon-ulugnor",
+    "name": "Ulug'nor",
+    "name_cyr": "Улуғнор",
+    "region": "Andijon viloyati",
+    "aliases": ["Улугнор", "Улугнар", "Ulugnar", "Улугнорский район"],
+    "sort_order": 314
+  },
+  {
+    "code": "andijon-xojaobod",
+    "name": "Xo'jaobod",
+    "name_cyr": "Хўжаобод",
+    "region": "Andijon viloyati",
+    "aliases": ["Ходжаабад", "Хужаобод", "Ho'jaobod", "Xujaobod", "Hujaobod", "Xo'jaabad", "Ходжаабадский район"],
+    "sort_order": 315
+  },
+  {
+    "code": "andijon-xonobod",
+    "name": "Xonobod",
+    "name_cyr": "Хонобод",
+    "region": "Andijon viloyati",
+    "aliases": ["Ханабад", "Honobod", "Xanabad", "Khanabad"],
+    "sort_order": 316
+  },
+  {
+    "code": "andijon-viloyati",
+    "name": "Andijon viloyati (tuman ko'rsatilmagan)",
+    "name_cyr": "Андижон вилояти (туман кўрсатилмаган)",
+    "region": "Andijon viloyati",
+    "aliases": ["Andijon", "Andijon viloyati", "Andijon viloyat", "Andijon vil", "Андижон", "Андижон вилояти", "Андижон вилоят", "Андижон вил", "Андижан", "Андижанская область", "Andijan"],
+    "sort_order": 317
+  },
+  {
+    "code": "buxoro-buxoro-shahri",
+    "name": "Buxoro shahri",
+    "name_cyr": "Бухоро шаҳри",
+    "region": "Buxoro viloyati",
+    "aliases": ["Buxoro shahar", "Buxoro sh", "Buxoro shaxri", "Buxoro shaxar", "Buhoro shahri", "Buhoro shahar", "Buxara shahri", "Buxara shahar", "Бухоро шаҳар", "Бухоро ш", "Бухоро шахри", "Бухоро шахар", "город Бухара", "г. Бухара"],
+    "sort_order": 401
+  },
+  {
+    "code": "buxoro-buxoro-tumani",
+    "name": "Buxoro tumani",
+    "name_cyr": "Бухоро тумани",
+    "region": "Buxoro viloyati",
+    "aliases": ["Buxoro tuman", "Buxoro t", "Buhoro tumani", "Buxara tumani", "Бухоро туман", "Бухоро т", "Бухарский район"],
+    "sort_order": 402
+  },
+  {
+    "code": "buxoro-gijduvon",
+    "name": "G'ijduvon",
+    "name_cyr": "Ғиждувон",
+    "region": "Buxoro viloyati",
+    "aliases": ["Гиждуван", "Гиждувон", "G'ijduvan", "Гиждуванский район"],
+    "sort_order": 403
+  },
+  {
+    "code": "buxoro-jondor",
+    "name": "Jondor",
+    "name_cyr": "Жондор",
+    "region": "Buxoro viloyati",
+    "aliases": ["Джандар", "Джондор", "Jandar", "Jondar", "Djondor", "Жандар", "Жандарский район", "Жондорский район"],
+    "sort_order": 404
+  },
+  {
+    "code": "buxoro-kogon",
+    "name": "Kogon",
+    "name_cyr": "Когон",
+    "region": "Buxoro viloyati",
+    "aliases": ["Kogon tumani", "Kogon tuman", "Kogon t", "Kagan tumani", "Когон тумани", "Когон туман", "Когон т", "Каган", "Kagan", "Каганский район"],
+    "sort_order": 405
+  },
+  {
+    "code": "buxoro-kogon-shahri",
+    "name": "Kogon shahri",
+    "name_cyr": "Когон шаҳри",
+    "region": "Buxoro viloyati",
+    "aliases": ["Kogon shahar", "Kogon sh", "Kogon shaxri", "Kogon shaxar", "Kagan shahri", "Kagan shahar", "Когон шаҳар", "Когон ш", "Когон шахри", "Когон шахар", "город Каган", "г. Каган"],
+    "sort_order": 406
+  },
+  {
+    "code": "buxoro-olot",
+    "name": "Olot",
+    "name_cyr": "Олот",
+    "region": "Buxoro viloyati",
+    "aliases": ["Алат", "Alat", "Алатский район"],
+    "sort_order": 407
+  },
+  {
+    "code": "buxoro-peshku",
+    "name": "Peshku",
+    "name_cyr": "Пешку",
+    "region": "Buxoro viloyati",
+    "aliases": ["Peshko'", "Пешкунский район"],
+    "sort_order": 408
+  },
+  {
+    "code": "buxoro-qorakol",
+    "name": "Qorako'l",
+    "name_cyr": "Қоракўл",
+    "region": "Buxoro viloyati",
+    "aliases": ["Каракуль", "Коракул", "Qorakul", "Karakul", "Каракульский район"],
+    "sort_order": 409
+  },
+  {
+    "code": "buxoro-qorovulbozor",
+    "name": "Qorovulbozor",
+    "name_cyr": "Қоровулбозор",
+    "region": "Buxoro viloyati",
+    "aliases": ["Караулбазар", "Коровулбозор", "Qorovul bozor", "Karaulbazar", "Караулбазарский район"],
+    "sort_order": 410
+  },
+  {
+    "code": "buxoro-romitan",
+    "name": "Romitan",
+    "name_cyr": "Ромитан",
+    "region": "Buxoro viloyati",
+    "aliases": ["Romiton", "Ромитон", "Ромитанский район"],
+    "sort_order": 411
+  },
+  {
+    "code": "buxoro-shofirkon",
+    "name": "Shofirkon",
+    "name_cyr": "Шофиркон",
+    "region": "Buxoro viloyati",
+    "aliases": ["Шафиркан", "Shafirkan", "Shofirkan", "Shafirkon", "Шафирканский район"],
+    "sort_order": 412
+  },
+  {
+    "code": "buxoro-vobkent",
+    "name": "Vobkent",
+    "name_cyr": "Вобкент",
+    "region": "Buxoro viloyati",
+    "aliases": ["Вабкент", "Vabkent", "Вабкентский район"],
+    "sort_order": 413
+  },
+  {
+    "code": "buxoro-viloyati",
+    "name": "Buxoro viloyati (tuman ko'rsatilmagan)",
+    "name_cyr": "Бухоро вилояти (туман кўрсатилмаган)",
+    "region": "Buxoro viloyati",
+    "aliases": ["Buxoro", "Buxoro viloyati", "Buxoro viloyat", "Buxoro vil", "Бухоро", "Бухоро вилояти", "Бухоро вилоят", "Бухоро вил", "Бухара", "Бухарская область", "Buhoro", "Buxara", "Buhara", "Bukhara"],
+    "sort_order": 414
+  },
+  {
+    "code": "fargona-bagdod",
+    "name": "Bag'dod",
+    "name_cyr": "Боғдод",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Bog'dod", "Bagdad", "Бағдод", "Багдад", "Багдод", "Богдод", "Багдадский район"],
+    "sort_order": 501
+  },
+  {
+    "code": "fargona-beshariq",
+    "name": "Beshariq",
+    "name_cyr": "Бешариқ",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Бешарык", "Бешарик", "Besharik", "Besh ariq", "Бешарыкский район"],
+    "sort_order": 502
+  },
+  {
+    "code": "fargona-buvayda",
+    "name": "Buvayda",
+    "name_cyr": "Бувайда",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Buvaydo", "Buvaida", "Бувайдо", "Бувайдинский район"],
+    "sort_order": 503
+  },
+  {
+    "code": "fargona-dangara",
+    "name": "Dang'ara",
+    "name_cyr": "Данғара",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Дангара", "Dangaro", "Дангаро", "Дангаринский район"],
+    "sort_order": 504
+  },
+  {
+    "code": "fargona-fargona-shahri",
+    "name": "Farg'ona shahri",
+    "name_cyr": "Фарғона шаҳри",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Farg'ona shahar", "Farg'ona sh", "Farg'ona shaxri", "Farg'ona shaxar", "Fergana shahri", "Fergana shahar", "Фарғона шаҳар", "Фарғона ш", "Фарғона шахри", "Фарғона шахар", "город Фергана", "г. Фергана"],
+    "sort_order": 505
+  },
+  {
+    "code": "fargona-fargona-tumani",
+    "name": "Farg'ona tumani",
+    "name_cyr": "Фарғона тумани",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Farg'ona tuman", "Farg'ona t", "Fergana tumani", "Фарғона туман", "Фарғона т", "Ферганский район"],
+    "sort_order": 506
+  },
+  {
+    "code": "fargona-furqat",
+    "name": "Furqat",
+    "name_cyr": "Фурқат",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Фуркат", "Furkat", "Фуркатский район"],
+    "sort_order": 507
+  },
+  {
+    "code": "fargona-margilon",
+    "name": "Marg'ilon",
+    "name_cyr": "Марғилон",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Маргилан", "Маргилон", "Margilan"],
+    "sort_order": 508
+  },
+  {
+    "code": "fargona-oltiariq",
+    "name": "Oltiariq",
+    "name_cyr": "Олтиариқ",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Алтыарык", "Олтиарик", "Oltiarik", "Altiariq", "Altiarik", "Olti ariq", "Алтыарыкский район"],
+    "sort_order": 509
+  },
+  {
+    "code": "fargona-ozbekiston-tumani",
+    "name": "O'zbekiston tumani",
+    "name_cyr": "Ўзбекистон тумани",
+    "region": "Farg'ona viloyati",
+    "aliases": ["O'zbekiston tuman", "O'zbekiston t", "Ўзбекистон туман", "Ўзбекистон т", "Uzbekiston tumani", "Узбекистон тумани", "Yaypan", "Яйпан", "Узбекистанский район"],
+    "sort_order": 510
+  },
+  {
+    "code": "fargona-qoqon",
+    "name": "Qo'qon",
+    "name_cyr": "Қўқон",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Коканд", "Кукон", "Kokand", "Quqon", "Kukon"],
+    "sort_order": 511
+  },
+  {
+    "code": "fargona-qoshtepa",
+    "name": "Qo'shtepa",
+    "name_cyr": "Қўштепа",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Куштепа", "Коштепа", "Qushtepa", "Kushtepa", "Куштепинский район"],
+    "sort_order": 512
+  },
+  {
+    "code": "fargona-quva",
+    "name": "Quva",
+    "name_cyr": "Қува",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Кува", "Kuva", "Кувинский район"],
+    "sort_order": 513
+  },
+  {
+    "code": "fargona-quvasoy",
+    "name": "Quvasoy",
+    "name_cyr": "Қувасой",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Кувасай", "Кувасой", "Quvasay", "Kuvasay", "Kuvasoy"],
+    "sort_order": 514
+  },
+  {
+    "code": "fargona-rishton",
+    "name": "Rishton",
+    "name_cyr": "Риштон",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Риштан", "Rishtan", "Риштанский район"],
+    "sort_order": 515
+  },
+  {
+    "code": "fargona-sox",
+    "name": "So'x",
+    "name_cyr": "Сўх",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Сох", "So'h", "Sokh", "Сохский район"],
+    "sort_order": 516
+  },
+  {
+    "code": "fargona-toshloq",
+    "name": "Toshloq",
+    "name_cyr": "Тошлоқ",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Ташлак", "Тошлок", "Toshlok", "Tashlak", "Ташлакский район"],
+    "sort_order": 517
+  },
+  {
+    "code": "fargona-uchkoprik",
+    "name": "Uchko'prik",
+    "name_cyr": "Учкўприк",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Учкуприк", "Учкупрюк", "Uchkuprik", "Uch ko'prik", "Учкуприкский район"],
+    "sort_order": 518
+  },
+  {
+    "code": "fargona-yozyovon",
+    "name": "Yozyovon",
+    "name_cyr": "Ёзёвон",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Язъяван", "Язяван", "Yozyavon", "Yozovon", "Yazyavan", "Язъяванский район"],
+    "sort_order": 519
+  },
+  {
+    "code": "fargona-viloyati",
+    "name": "Farg'ona viloyati (tuman ko'rsatilmagan)",
+    "name_cyr": "Фарғона вилояти (туман кўрсатилмаган)",
+    "region": "Farg'ona viloyati",
+    "aliases": ["Farg'ona", "Farg'ona viloyati", "Farg'ona viloyat", "Farg'ona vil", "Фарғона", "Фарғона вилояти", "Фарғона вилоят", "Фарғона вил", "Фергана", "Ферганская область", "Фаргона", "Fergana", "Ferghana", "Fargana"],
+    "sort_order": 520
+  },
+  {
+    "code": "jizzax-arnasoy",
+    "name": "Arnasoy",
+    "name_cyr": "Арнасой",
+    "region": "Jizzax viloyati",
+    "aliases": ["Арнасай", "Arnasay", "Арнасайский район"],
+    "sort_order": 601
+  },
+  {
+    "code": "jizzax-baxmal",
+    "name": "Baxmal",
+    "name_cyr": "Бахмал",
+    "region": "Jizzax viloyati",
+    "aliases": ["Бахмаль", "Bahmal", "Bakhmal", "Бахмальский район"],
+    "sort_order": 602
+  },
+  {
+    "code": "jizzax-dostlik",
+    "name": "Do'stlik",
+    "name_cyr": "Дўстлик",
+    "region": "Jizzax viloyati",
+    "aliases": ["Дустлик", "Dustlik", "Дустликский район"],
+    "sort_order": 603
+  },
+  {
+    "code": "jizzax-forish",
+    "name": "Forish",
+    "name_cyr": "Фориш",
+    "region": "Jizzax viloyati",
+    "aliases": ["Фариш", "Farish", "Фаришский район"],
+    "sort_order": 604
+  },
+  {
+    "code": "jizzax-gallaorol",
+    "name": "G'allaorol",
+    "name_cyr": "Ғаллаорол",
+    "region": "Jizzax viloyati",
+    "aliases": ["Галляарал", "Галлаарал", "Галлаорол", "Ғаллаорал", "G'allaoral", "Gallaaral", "Галляаральский район"],
+    "sort_order": 605
+  },
+  {
+    "code": "jizzax-jizzax-shahri",
+    "name": "Jizzax shahri",
+    "name_cyr": "Жиззах шаҳри",
+    "region": "Jizzax viloyati",
+    "aliases": ["Jizzax shahar", "Jizzax sh", "Jizzax shaxri", "Jizzax shaxar", "Jizzah shahri", "Jizzah shahar", "Jizax shahri", "Jizax shahar", "Жиззах шаҳар", "Жиззах ш", "Жиззах шахри", "Жиззах шахар", "город Джизак", "г. Джизак"],
+    "sort_order": 606
+  },
+  {
+    "code": "jizzax-mirzachol",
+    "name": "Mirzacho'l",
+    "name_cyr": "Мирзачўл",
+    "region": "Jizzax viloyati",
+    "aliases": ["Мирзачуль", "Мирзачул", "Mirzachul", "Мирзачульский район"],
+    "sort_order": 607
+  },
+  {
+    "code": "jizzax-paxtakor",
+    "name": "Paxtakor",
+    "name_cyr": "Пахтакор",
+    "region": "Jizzax viloyati",
+    "aliases": ["Pahtakor", "Pakhtakor", "Пахтакорский район"],
+    "sort_order": 608
+  },
+  {
+    "code": "jizzax-sharof-rashidov",
+    "name": "Sharof Rashidov",
+    "name_cyr": "Шароф Рашидов",
+    "region": "Jizzax viloyati",
+    "aliases": ["Sh.Rashidov", "Ш.Рашидов", "Sharaf Rashidov", "Шараф Рашидов", "Шараф-Рашидовский район", "Jizzax tumani", "Jizzax tuman", "Jizzax t", "Жиззах тумани", "Жиззах туман", "Жиззах т", "Джизакский район", "Шароф-Рашидовский район"],
+    "sort_order": 609
+  },
+  {
+    "code": "jizzax-yangiobod",
+    "name": "Yangiobod",
+    "name_cyr": "Янгиобод",
+    "region": "Jizzax viloyati",
+    "aliases": ["Янгиабад", "Янгиабадский район", "Yangiabad", "Yangi obod", "Янгиободский район"],
+    "sort_order": 610
+  },
+  {
+    "code": "jizzax-zafarobod",
+    "name": "Zafarobod",
+    "name_cyr": "Зафаробод",
+    "region": "Jizzax viloyati",
+    "aliases": ["Зафарабад", "Zafarabad", "Зафарабадский район"],
+    "sort_order": 611
+  },
+  {
+    "code": "jizzax-zarbdor",
+    "name": "Zarbdor",
+    "name_cyr": "Зарбдор",
+    "region": "Jizzax viloyati",
+    "aliases": ["Зарбдар", "Zarbdar", "Зарбдарский район"],
+    "sort_order": 612
+  },
+  {
+    "code": "jizzax-zomin",
+    "name": "Zomin",
+    "name_cyr": "Зомин",
+    "region": "Jizzax viloyati",
+    "aliases": ["Заамин", "Zaamin", "Зааминский район"],
+    "sort_order": 613
+  },
+  {
+    "code": "jizzax-viloyati",
+    "name": "Jizzax viloyati (tuman ko'rsatilmagan)",
+    "name_cyr": "Жиззах вилояти (туман кўрсатилмаган)",
+    "region": "Jizzax viloyati",
+    "aliases": ["Jizzax", "Jizzax viloyati", "Jizzax viloyat", "Jizzax vil", "Жиззах", "Жиззах вилояти", "Жиззах вилоят", "Жиззах вил", "Джизак", "Джизакская область", "Jizzah", "Jizzakh", "Jizax", "Jizak", "Djizak"],
+    "sort_order": 614
+  },
+  {
+    "code": "namangan-chortoq",
+    "name": "Chortoq",
+    "name_cyr": "Чортоқ",
+    "region": "Namangan viloyati",
+    "aliases": ["Чартак", "Чорток", "Chortok", "Chartak", "Чартакский район"],
+    "sort_order": 701
+  },
+  {
+    "code": "namangan-chust",
+    "name": "Chust",
+    "name_cyr": "Чуст",
+    "region": "Namangan viloyati",
+    "aliases": ["Чустский район"],
+    "sort_order": 702
+  },
+  {
+    "code": "namangan-kosonsoy",
+    "name": "Kosonsoy",
+    "name_cyr": "Косонсой",
+    "region": "Namangan viloyati",
+    "aliases": ["Касансай", "Kosonsay", "Kasansay", "Касансайский район"],
+    "sort_order": 703
+  },
+  {
+    "code": "namangan-mingbuloq",
+    "name": "Mingbuloq",
+    "name_cyr": "Мингбулоқ",
+    "region": "Namangan viloyati",
+    "aliases": ["Мингбулак", "Мингбулок", "Mingbulak", "Ming buloq", "Мингбулакский район"],
+    "sort_order": 704
+  },
+  {
+    "code": "namangan-namangan-shahri",
+    "name": "Namangan shahri",
+    "name_cyr": "Наманган шаҳри",
+    "region": "Namangan viloyati",
+    "aliases": ["Namangan shahar", "Namangan sh", "Namangan shaxri", "Namangan shaxar", "Наманган шаҳар", "Наманган ш", "Наманган шахри", "Наманган шахар", "город Наманган", "г. Наманган", "Davlatobod", "Davlatabad", "Давлатобод", "Давлатабад", "Yangi Namangan", "Янги Наманган"],
+    "sort_order": 705
+  },
+  {
+    "code": "namangan-namangan-tumani",
+    "name": "Namangan tumani",
+    "name_cyr": "Наманган тумани",
+    "region": "Namangan viloyati",
+    "aliases": ["Namangan tuman", "Namangan t", "Наманган туман", "Наманган т", "Наманганский район"],
+    "sort_order": 706
+  },
+  {
+    "code": "namangan-norin",
+    "name": "Norin",
+    "name_cyr": "Норин",
+    "region": "Namangan viloyati",
+    "aliases": ["Нарын", "Narin", "Naryn", "Нарынский район"],
+    "sort_order": 707
+  },
+  {
+    "code": "namangan-pop",
+    "name": "Pop",
+    "name_cyr": "Поп",
+    "region": "Namangan viloyati",
+    "aliases": ["Пап", "Pap", "Папский район"],
+    "sort_order": 708
+  },
+  {
+    "code": "namangan-toraqorgon",
+    "name": "To'raqo'rg'on",
+    "name_cyr": "Тўрақўрғон",
+    "region": "Namangan viloyati",
+    "aliases": ["Туракурган", "Туракургон", "Turaqo'rg'on", "Turaqurg'on", "Turakurgan", "Туракурганский район"],
+    "sort_order": 709
+  },
+  {
+    "code": "namangan-uchqorgon",
+    "name": "Uchqo'rg'on",
+    "name_cyr": "Учқўрғон",
+    "region": "Namangan viloyati",
+    "aliases": ["Учкурган", "Учкургон", "Uchqurg'on", "Uchkurgan", "Uch qo'rg'on", "Учкурганский район"],
+    "sort_order": 710
+  },
+  {
+    "code": "namangan-uychi",
+    "name": "Uychi",
+    "name_cyr": "Уйчи",
+    "region": "Namangan viloyati",
+    "aliases": ["Уйчинский район"],
+    "sort_order": 711
+  },
+  {
+    "code": "namangan-yangiqorgon",
+    "name": "Yangiqo'rg'on",
+    "name_cyr": "Янгиқўрғон",
+    "region": "Namangan viloyati",
+    "aliases": ["Янгикурган", "Янгикургон", "Yangiqurg'on", "Yangikurgan", "Yangi qo'rg'on", "Янгикурганский район"],
+    "sort_order": 712
+  },
+  {
+    "code": "namangan-viloyati",
+    "name": "Namangan viloyati (tuman ko'rsatilmagan)",
+    "name_cyr": "Наманган вилояти (туман кўрсатилмаган)",
+    "region": "Namangan viloyati",
+    "aliases": ["Namangan", "Namangan viloyati", "Namangan viloyat", "Namangan vil", "Наманган", "Наманган вилояти", "Наманган вилоят", "Наманган вил", "Наманганская область"],
+    "sort_order": 713
+  },
+  {
+    "code": "navoiy-gozgon",
+    "name": "G'ozg'on",
+    "name_cyr": "Ғозғон",
+    "region": "Navoiy viloyati",
+    "aliases": ["Газган", "Гозгон", "Gazgan"],
+    "sort_order": 801
+  },
+  {
+    "code": "navoiy-karmana",
+    "name": "Karmana",
+    "name_cyr": "Кармана",
+    "region": "Navoiy viloyati",
+    "aliases": ["Карманинский район"],
+    "sort_order": 802
+  },
+  {
+    "code": "navoiy-konimex",
+    "name": "Konimex",
+    "name_cyr": "Конимех",
+    "region": "Navoiy viloyati",
+    "aliases": ["Канимех", "Konimeh", "Kanimex", "Kanimekh", "Канимехский район"],
+    "sort_order": 803
+  },
+  {
+    "code": "navoiy-navbahor",
+    "name": "Navbahor",
+    "name_cyr": "Навбаҳор",
+    "region": "Navoiy viloyati",
+    "aliases": ["Навбахор", "Navbaxor", "Навбахорский район"],
+    "sort_order": 804
+  },
+  {
+    "code": "navoiy-navoiy-shahri",
+    "name": "Navoiy shahri",
+    "name_cyr": "Навоий шаҳри",
+    "region": "Navoiy viloyati",
+    "aliases": ["Navoiy shahar", "Navoiy sh", "Navoiy shaxri", "Navoiy shaxar", "Navoi shahri", "Navoi shahar", "Навоий шаҳар", "Навоий ш", "Навоий шахри", "Навоий шахар", "город Навои", "г. Навои"],
+    "sort_order": 805
+  },
+  {
+    "code": "navoiy-nurota",
+    "name": "Nurota",
+    "name_cyr": "Нурота",
+    "region": "Navoiy viloyati",
+    "aliases": ["Нурата", "Nurata", "Нуратинский район"],
+    "sort_order": 806
+  },
+  {
+    "code": "navoiy-qiziltepa",
+    "name": "Qiziltepa",
+    "name_cyr": "Қизилтепа",
+    "region": "Navoiy viloyati",
+    "aliases": ["Кызылтепа", "Кизилтепа", "Kiziltepa", "Kyzyltepa", "Qizil tepa", "Кызылтепинский район"],
+    "sort_order": 807
+  },
+  {
+    "code": "navoiy-tomdi",
+    "name": "Tomdi",
+    "name_cyr": "Томди",
+    "region": "Navoiy viloyati",
+    "aliases": ["Тамды", "Tamdi", "Tamdy", "Тамдынский район"],
+    "sort_order": 808
+  },
+  {
+    "code": "navoiy-uchquduq",
+    "name": "Uchquduq",
+    "name_cyr": "Учқудуқ",
+    "region": "Navoiy viloyati",
+    "aliases": ["Учкудук", "Uchkuduk", "Uch quduq", "Учкудукский район"],
+    "sort_order": 809
+  },
+  {
+    "code": "navoiy-xatirchi",
+    "name": "Xatirchi",
+    "name_cyr": "Хатирчи",
+    "region": "Navoiy viloyati",
+    "aliases": ["Хатырчи", "Hatirchi", "Khatirchi", "Хатырчинский район"],
+    "sort_order": 810
+  },
+  {
+    "code": "navoiy-zarafshon",
+    "name": "Zarafshon",
+    "name_cyr": "Зарафшон",
+    "region": "Navoiy viloyati",
+    "aliases": ["Зарафшан", "Zarafshan"],
+    "sort_order": 811
+  },
+  {
+    "code": "navoiy-viloyati",
+    "name": "Navoiy viloyati (tuman ko'rsatilmagan)",
+    "name_cyr": "Навоий вилояти (туман кўрсатилмаган)",
+    "region": "Navoiy viloyati",
+    "aliases": ["Navoiy", "Navoiy viloyati", "Navoiy viloyat", "Navoiy vil", "Навоий", "Навоий вилояти", "Навоий вилоят", "Навоий вил", "Навои", "Навоийская область", "Навоинская область", "Navoi"],
+    "sort_order": 812
+  },
+  {
+    "code": "qashqadaryo-chiroqchi",
+    "name": "Chiroqchi",
+    "name_cyr": "Чироқчи",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Чиракчи", "Чирокчи", "Chirokchi", "Chirakchi", "Чиракчинский район"],
+    "sort_order": 901
+  },
+  {
+    "code": "qashqadaryo-dehqonobod",
+    "name": "Dehqonobod",
+    "name_cyr": "Деҳқонобод",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Дехканабад", "Дехконобод", "Dexqonobod", "Dehkonobod", "Dehkanabad", "Дехканабадский район"],
+    "sort_order": 902
+  },
+  {
+    "code": "qashqadaryo-guzor",
+    "name": "G'uzor",
+    "name_cyr": "Ғузор",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Гузар", "Гузор", "Guzar", "Гузарский район"],
+    "sort_order": 903
+  },
+  {
+    "code": "qashqadaryo-kasbi",
+    "name": "Kasbi",
+    "name_cyr": "Касби",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Касбинский район"],
+    "sort_order": 904
+  },
+  {
+    "code": "qashqadaryo-kitob",
+    "name": "Kitob",
+    "name_cyr": "Китоб",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Китаб", "Kitab", "Китабский район"],
+    "sort_order": 905
+  },
+  {
+    "code": "qashqadaryo-kokdala",
+    "name": "Ko'kdala",
+    "name_cyr": "Кўкдала",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Кукдала", "Kukdala", "Ko'k dala", "Кукдалинский район"],
+    "sort_order": 906
+  },
+  {
+    "code": "qashqadaryo-koson",
+    "name": "Koson",
+    "name_cyr": "Косон",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Касан", "Kasan", "Касанский район"],
+    "sort_order": 907
+  },
+  {
+    "code": "qashqadaryo-mirishkor",
+    "name": "Mirishkor",
+    "name_cyr": "Миришкор",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Миришкорский район"],
+    "sort_order": 908
+  },
+  {
+    "code": "qashqadaryo-muborak",
+    "name": "Muborak",
+    "name_cyr": "Муборак",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Мубарек", "Mubarek", "Muborek", "Мубарекский район"],
+    "sort_order": 909
+  },
+  {
+    "code": "qashqadaryo-nishon",
+    "name": "Nishon",
+    "name_cyr": "Нишон",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Нишан", "Nishan", "Нишанский район"],
+    "sort_order": 910
+  },
+  {
+    "code": "qashqadaryo-qamashi",
+    "name": "Qamashi",
+    "name_cyr": "Қамаши",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Камаши", "Kamashi", "Камашинский район"],
+    "sort_order": 911
+  },
+  {
+    "code": "qashqadaryo-qarshi",
+    "name": "Qarshi",
+    "name_cyr": "Қарши",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Qarshi tumani", "Qarshi tuman", "Qarshi t", "Karshi tumani", "Қарши тумани", "Қарши туман", "Қарши т", "Карши", "Karshi", "Каршинский район"],
+    "sort_order": 912
+  },
+  {
+    "code": "qashqadaryo-qarshi-shahri",
+    "name": "Qarshi shahri",
+    "name_cyr": "Қарши шаҳри",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Qarshi shahar", "Qarshi sh", "Qarshi shaxri", "Qarshi shaxar", "Karshi shahri", "Karshi shahar", "Қарши шаҳар", "Қарши ш", "Қарши шахри", "Қарши шахар", "город Карши", "г. Карши"],
+    "sort_order": 913
+  },
+  {
+    "code": "qashqadaryo-shahrisabz",
+    "name": "Shahrisabz",
+    "name_cyr": "Шаҳрисабз",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Shahrisabz tumani", "Shahrisabz tuman", "Shahrisabz t", "Shaxrisabz tumani", "Шаҳрисабз тумани", "Шаҳрисабз туман", "Шаҳрисабз т", "Шахрисабз", "Shaxrisabz", "Shakhrisabz", "Шахрисабзский район"],
+    "sort_order": 914
+  },
+  {
+    "code": "qashqadaryo-shahrisabz-shahri",
+    "name": "Shahrisabz shahri",
+    "name_cyr": "Шаҳрисабз шаҳри",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Shahrisabz shahar", "Shahrisabz sh", "Shahrisabz shaxri", "Shahrisabz shaxar", "Shaxrisabz shahri", "Shaxrisabz shahar", "Шаҳрисабз шаҳар", "Шаҳрисабз ш", "Шаҳрисабз шахри", "Шаҳрисабз шахар", "город Шахрисабз", "г. Шахрисабз"],
+    "sort_order": 915
+  },
+  {
+    "code": "qashqadaryo-yakkabog",
+    "name": "Yakkabog'",
+    "name_cyr": "Яккабоғ",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Яккабаг", "Яккабог", "Yakkabag", "Яккабагский район"],
+    "sort_order": 916
+  },
+  {
+    "code": "qashqadaryo-viloyati",
+    "name": "Qashqadaryo viloyati (tuman ko'rsatilmagan)",
+    "name_cyr": "Қашқадарё вилояти (туман кўрсатилмаган)",
+    "region": "Qashqadaryo viloyati",
+    "aliases": ["Qashqadaryo", "Qashqadaryo viloyati", "Qashqadaryo viloyat", "Qashqadaryo vil", "Қашқадарё", "Қашқадарё вилояти", "Қашқадарё вилоят", "Қашқадарё вил", "Кашкадарья", "Кашкадарьинская область", "Кашкадарё", "Qashqadarya", "Kashkadaryo", "Kashkadarya"],
+    "sort_order": 917
+  },
+  {
+    "code": "qoraqalpogiston-amudaryo",
+    "name": "Amudaryo",
+    "name_cyr": "Амударё",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Амударья", "Amudarya", "Амударьинский район"],
+    "sort_order": 1001
+  },
+  {
+    "code": "qoraqalpogiston-beruniy",
+    "name": "Beruniy",
+    "name_cyr": "Беруний",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Беруни", "Beruni", "Берунийский район"],
+    "sort_order": 1002
+  },
+  {
+    "code": "qoraqalpogiston-bozatov",
+    "name": "Bo'zatov",
+    "name_cyr": "Бўзатов",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Бозатау", "Бузатов", "Bozatau", "Buzatov", "Бозатауский район"],
+    "sort_order": 1003
+  },
+  {
+    "code": "qoraqalpogiston-chimboy",
+    "name": "Chimboy",
+    "name_cyr": "Чимбой",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Чимбай", "Chimbay", "Чимбайский район"],
+    "sort_order": 1004
+  },
+  {
+    "code": "qoraqalpogiston-ellikqala",
+    "name": "Ellikqal'a",
+    "name_cyr": "Элликқалъа",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Элликкала", "Елликкала", "Ellikkala", "Ellik qal'a", "Elliqqal'a", "Элликкалинский район"],
+    "sort_order": 1005
+  },
+  {
+    "code": "qoraqalpogiston-kegeyli",
+    "name": "Kegeyli",
+    "name_cyr": "Кегейли",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Kegayli", "Кегайли", "Кегейлийский район"],
+    "sort_order": 1006
+  },
+  {
+    "code": "qoraqalpogiston-moynoq",
+    "name": "Mo'ynoq",
+    "name_cyr": "Мўйноқ",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Муйнак", "Муйнок", "Muynoq", "Muynak", "Moynak", "Муйнакский район"],
+    "sort_order": 1007
+  },
+  {
+    "code": "qoraqalpogiston-nukus",
+    "name": "Nukus",
+    "name_cyr": "Нукус",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Nukus tumani", "Nukus tuman", "Nukus t", "Нукус тумани", "Нукус туман", "Нукус т", "Нукусский район"],
+    "sort_order": 1008
+  },
+  {
+    "code": "qoraqalpogiston-nukus-shahri",
+    "name": "Nukus shahri",
+    "name_cyr": "Нукус шаҳри",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Nukus shahar", "Nukus sh", "Nukus shaxri", "Nukus shaxar", "Нукус шаҳар", "Нукус ш", "Нукус шахри", "Нукус шахар", "город Нукус", "г. Нукус"],
+    "sort_order": 1009
+  },
+  {
+    "code": "qoraqalpogiston-qongirot",
+    "name": "Qo'ng'irot",
+    "name_cyr": "Қўнғирот",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Кунград", "Кунгирот", "Qung'irot", "Kungirot", "Kungrad", "Кунградский район"],
+    "sort_order": 1010
+  },
+  {
+    "code": "qoraqalpogiston-qonlikol",
+    "name": "Qonliko'l",
+    "name_cyr": "Қонликўл",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Qanliko'l", "Qonlikul", "Qanlikul", "Kanlikul", "Қанликўл", "Канлыкуль", "Канликул", "Канлыкульский район"],
+    "sort_order": 1011
+  },
+  {
+    "code": "qoraqalpogiston-qoraozak",
+    "name": "Qorao'zak",
+    "name_cyr": "Қораўзак",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Караузяк", "Кораузак", "Qorauzak", "Karauzyak", "Караузякский район"],
+    "sort_order": 1012
+  },
+  {
+    "code": "qoraqalpogiston-shumanay",
+    "name": "Shumanay",
+    "name_cyr": "Шуманай",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Shomanay", "Шоманай", "Шуманайский район"],
+    "sort_order": 1013
+  },
+  {
+    "code": "qoraqalpogiston-taxiatosh",
+    "name": "Taxiatosh",
+    "name_cyr": "Тахиатош",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Тахиаташ", "Taxiatash", "Tahiatosh", "Takhiatash", "Тахиаташский район"],
+    "sort_order": 1014
+  },
+  {
+    "code": "qoraqalpogiston-taxtakopir",
+    "name": "Taxtako'pir",
+    "name_cyr": "Тахтакўпир",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Тахтакупыр", "Тахтакупир", "Taxtakupir", "Tahtako'pir", "Takhtakupir", "Тахтакупырский район"],
+    "sort_order": 1015
+  },
+  {
+    "code": "qoraqalpogiston-tortkol",
+    "name": "To'rtko'l",
+    "name_cyr": "Тўрткўл",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Турткуль", "Турткул", "Turtkul", "To'rtkul", "Турткульский район"],
+    "sort_order": 1016
+  },
+  {
+    "code": "qoraqalpogiston-xojayli",
+    "name": "Xo'jayli",
+    "name_cyr": "Хўжайли",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Ходжейли", "Хужайли", "Ho'jayli", "Xujayli", "Hujayli", "Xo'jeyli", "Ходжейлийский район"],
+    "sort_order": 1017
+  },
+  {
+    "code": "qoraqalpogiston-respublikasi",
+    "name": "Qoraqalpog'iston Respublikasi (tuman ko'rsatilmagan)",
+    "name_cyr": "Қорақалпоғистон Республикаси (туман кўрсатилмаган)",
+    "region": "Qoraqalpog'iston Respublikasi",
+    "aliases": ["Qoraqalpog'iston", "Qoraqalpog'iston Respublikasi", "Qoraqalpoq", "QQR", "Қорақалпоғистон", "Қорақалпоғистон Республикаси", "ҚҚР", "Коракалпогистон", "Каракалпакстан", "Каракалпакия", "Республика Каракалпакстан", "Karakalpakstan", "Karakalpakistan"],
+    "sort_order": 1018
+  },
+  {
+    "code": "samarqand-bulungur",
+    "name": "Bulung'ur",
+    "name_cyr": "Булунғур",
+    "region": "Samarqand viloyati",
+    "aliases": ["Булунгур", "Булунгурский район"],
+    "sort_order": 1101
+  },
+  {
+    "code": "samarqand-ishtixon",
+    "name": "Ishtixon",
+    "name_cyr": "Иштихон",
+    "region": "Samarqand viloyati",
+    "aliases": ["Иштыхан", "Иштихан", "Ishtihon", "Ishtixan", "Иштыханский район"],
+    "sort_order": 1102
+  },
+  {
+    "code": "samarqand-jomboy",
+    "name": "Jomboy",
+    "name_cyr": "Жомбой",
+    "region": "Samarqand viloyati",
+    "aliases": ["Джамбай", "Жамбай", "Jambay", "Djambay", "Джамбайский район"],
+    "sort_order": 1103
+  },
+  {
+    "code": "samarqand-kattaqorgon",
+    "name": "Kattaqo'rg'on",
+    "name_cyr": "Каттақўрғон",
+    "region": "Samarqand viloyati",
+    "aliases": ["Kattaqo'rg'on tumani", "Kattaqo'rg'on tuman", "Kattaqo'rg'on t", "Kattaqurg'on tumani", "Kattakurgan tumani", "Каттақўрғон тумани", "Каттақўрғон туман", "Каттақўрғон т", "Каттакурган", "Каттакургон", "Kattaqurg'on", "Kattakurgan", "Katta qo'rg'on", "Каттакурганский район"],
+    "sort_order": 1104
+  },
+  {
+    "code": "samarqand-kattaqorgon-shahri",
+    "name": "Kattaqo'rg'on shahri",
+    "name_cyr": "Каттақўрғон шаҳри",
+    "region": "Samarqand viloyati",
+    "aliases": ["Kattaqo'rg'on shahar", "Kattaqo'rg'on sh", "Kattaqo'rg'on shaxri", "Kattaqo'rg'on shaxar", "Kattaqurg'on shahri", "Kattaqurg'on shahar", "Kattakurgan shahri", "Kattakurgan shahar", "Каттақўрғон шаҳар", "Каттақўрғон ш", "Каттақўрғон шахри", "Каттақўрғон шахар", "город Каттакурган", "г. Каттакурган"],
+    "sort_order": 1105
+  },
+  {
+    "code": "samarqand-narpay",
+    "name": "Narpay",
+    "name_cyr": "Нарпай",
+    "region": "Samarqand viloyati",
+    "aliases": ["Нарпайский район"],
+    "sort_order": 1106
+  },
+  {
+    "code": "samarqand-nurobod",
+    "name": "Nurobod",
+    "name_cyr": "Нуробод",
+    "region": "Samarqand viloyati",
+    "aliases": ["Нурабад", "Nurabad", "Нурабадский район"],
+    "sort_order": 1107
+  },
+  {
+    "code": "samarqand-oqdaryo",
+    "name": "Oqdaryo",
+    "name_cyr": "Оқдарё",
+    "region": "Samarqand viloyati",
+    "aliases": ["Акдарья", "Окдарё", "Oqdarya", "Akdarya", "Oq daryo", "Акдарьинский район"],
+    "sort_order": 1108
+  },
+  {
+    "code": "samarqand-pastdargom",
+    "name": "Pastdarg'om",
+    "name_cyr": "Пастдарғом",
+    "region": "Samarqand viloyati",
+    "aliases": ["Пастдаргом", "Past darg'om", "Pasdarg'om", "Пастдаргомский район"],
+    "sort_order": 1109
+  },
+  {
+    "code": "samarqand-paxtachi",
+    "name": "Paxtachi",
+    "name_cyr": "Пахтачи",
+    "region": "Samarqand viloyati",
+    "aliases": ["Pahtachi", "Pakhtachi", "Пахтачийский район"],
+    "sort_order": 1110
+  },
+  {
+    "code": "samarqand-payariq",
+    "name": "Payariq",
+    "name_cyr": "Пайариқ",
+    "region": "Samarqand viloyati",
+    "aliases": ["Паяриқ", "Пайарык", "Паярик", "Payarik", "Payaryk", "Пайарыкский район"],
+    "sort_order": 1111
+  },
+  {
+    "code": "samarqand-qoshrabot",
+    "name": "Qo'shrabot",
+    "name_cyr": "Қўшработ",
+    "region": "Samarqand viloyati",
+    "aliases": ["Кошрабад", "Кушрабат", "Кушработ", "Qo'shrabod", "Qushrabot", "Kushrabot", "Koshrabad", "Кошрабадский район"],
+    "sort_order": 1112
+  },
+  {
+    "code": "samarqand-samarqand-shahri",
+    "name": "Samarqand shahri",
+    "name_cyr": "Самарқанд шаҳри",
+    "region": "Samarqand viloyati",
+    "aliases": ["Samarqand shahar", "Samarqand sh", "Samarqand shaxri", "Samarqand shaxar", "Samarkand shahri", "Samarkand shahar", "Самарқанд шаҳар", "Самарқанд ш", "Самарқанд шахри", "Самарқанд шахар", "город Самарканд", "г. Самарканд"],
+    "sort_order": 1113
+  },
+  {
+    "code": "samarqand-samarqand-tumani",
+    "name": "Samarqand tumani",
+    "name_cyr": "Самарқанд тумани",
+    "region": "Samarqand viloyati",
+    "aliases": ["Samarqand tuman", "Samarqand t", "Samarkand tumani", "Самарқанд туман", "Самарқанд т", "Самаркандский район"],
+    "sort_order": 1114
+  },
+  {
+    "code": "samarqand-tayloq",
+    "name": "Tayloq",
+    "name_cyr": "Тайлоқ",
+    "region": "Samarqand viloyati",
+    "aliases": ["Toyloq", "Toylok", "Taylok", "Taylak", "Тойлоқ", "Тойлок", "Тайляк", "Тайлак", "Тайлакский район", "Тайлякский район"],
+    "sort_order": 1115
+  },
+  {
+    "code": "samarqand-urgut",
+    "name": "Urgut",
+    "name_cyr": "Ургут",
+    "region": "Samarqand viloyati",
+    "aliases": ["Ургутский район"],
+    "sort_order": 1116
+  },
+  {
+    "code": "samarqand-viloyati",
+    "name": "Samarqand viloyati (tuman ko'rsatilmagan)",
+    "name_cyr": "Самарқанд вилояти (туман кўрсатилмаган)",
+    "region": "Samarqand viloyati",
+    "aliases": ["Samarqand", "Samarqand viloyati", "Samarqand viloyat", "Samarqand vil", "Самарқанд", "Самарқанд вилояти", "Самарқанд вилоят", "Самарқанд вил", "Самарканд", "Самаркандская область", "Samarkand"],
+    "sort_order": 1117
+  },
+  {
+    "code": "sirdaryo-boyovut",
+    "name": "Boyovut",
+    "name_cyr": "Боёвут",
+    "region": "Sirdaryo viloyati",
+    "aliases": ["Баяут", "Boyovud", "Boyavut", "Bayaut", "Баяутский район"],
+    "sort_order": 1201
+  },
+  {
+    "code": "sirdaryo-guliston",
+    "name": "Guliston",
+    "name_cyr": "Гулистон",
+    "region": "Sirdaryo viloyati",
+    "aliases": ["Guliston tumani", "Guliston tuman", "Guliston t", "Gulistan tumani", "Гулистон тумани", "Гулистон туман", "Гулистон т", "Гулистан", "Gulistan", "Гулистанский район"],
+    "sort_order": 1202
+  },
+  {
+    "code": "sirdaryo-guliston-shahri",
+    "name": "Guliston shahri",
+    "name_cyr": "Гулистон шаҳри",
+    "region": "Sirdaryo viloyati",
+    "aliases": ["Guliston shahar", "Guliston sh", "Guliston shaxri", "Guliston shaxar", "Gulistan shahri", "Gulistan shahar", "Гулистон шаҳар", "Гулистон ш", "Гулистон шахри", "Гулистон шахар", "город Гулистан", "г. Гулистан"],
+    "sort_order": 1203
+  },
+  {
+    "code": "sirdaryo-mirzaobod",
+    "name": "Mirzaobod",
+    "name_cyr": "Мирзаобод",
+    "region": "Sirdaryo viloyati",
+    "aliases": ["Мирзаабад", "Mirzaabad", "Mirzobod", "Mirza obod", "Мирзаабадский район"],
+    "sort_order": 1204
+  },
+  {
+    "code": "sirdaryo-oqoltin",
+    "name": "Oqoltin",
+    "name_cyr": "Оқолтин",
+    "region": "Sirdaryo viloyati",
+    "aliases": ["Акалтын", "Околтин", "Oq oltin", "Akaltin", "Акалтынский район"],
+    "sort_order": 1205
+  },
+  {
+    "code": "sirdaryo-sardoba",
+    "name": "Sardoba",
+    "name_cyr": "Сардоба",
+    "region": "Sirdaryo viloyati",
+    "aliases": ["Sardaba", "Сардаба", "Сардобинский район", "Сардобский район"],
+    "sort_order": 1206
+  },
+  {
+    "code": "sirdaryo-sayxunobod",
+    "name": "Sayxunobod",
+    "name_cyr": "Сайхунобод",
+    "region": "Sirdaryo viloyati",
+    "aliases": ["Сайхунабад", "Sayhunobod", "Sayxunabad", "Сайхунабадский район"],
+    "sort_order": 1207
+  },
+  {
+    "code": "sirdaryo-shirin",
+    "name": "Shirin",
+    "name_cyr": "Ширин",
+    "region": "Sirdaryo viloyati",
+    "aliases": [],
+    "sort_order": 1208
+  },
+  {
+    "code": "sirdaryo-sirdaryo-tumani",
+    "name": "Sirdaryo tumani",
+    "name_cyr": "Сирдарё тумани",
+    "region": "Sirdaryo viloyati",
+    "aliases": ["Sirdaryo tuman", "Sirdaryo t", "Sirdarya tumani", "Сирдарё туман", "Сирдарё т", "Сырдарьинский район"],
+    "sort_order": 1209
+  },
+  {
+    "code": "sirdaryo-xovos",
+    "name": "Xovos",
+    "name_cyr": "Ховос",
+    "region": "Sirdaryo viloyati",
+    "aliases": ["Хавас", "Хаваст", "Hovos", "Havos", "Xavos", "Xavast", "Хавасский район"],
+    "sort_order": 1210
+  },
+  {
+    "code": "sirdaryo-yangiyer",
+    "name": "Yangiyer",
+    "name_cyr": "Янгийер",
+    "region": "Sirdaryo viloyati",
+    "aliases": ["Янгиер", "Yangier", "Yangi yer"],
+    "sort_order": 1211
+  },
+  {
+    "code": "sirdaryo-viloyati",
+    "name": "Sirdaryo viloyati (tuman ko'rsatilmagan)",
+    "name_cyr": "Сирдарё вилояти (туман кўрсатилмаган)",
+    "region": "Sirdaryo viloyati",
+    "aliases": ["Sirdaryo", "Sirdaryo viloyati", "Sirdaryo viloyat", "Sirdaryo vil", "Сирдарё", "Сирдарё вилояти", "Сирдарё вилоят", "Сирдарё вил", "Сырдарья", "Сырдарьинская область", "Sirdarya", "Syrdarya", "Turon viloyati", "Турон вилояти"],
+    "sort_order": 1212
+  },
+  {
+    "code": "surxondaryo-angor",
+    "name": "Angor",
+    "name_cyr": "Ангор",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Ангорский район"],
+    "sort_order": 1301
+  },
+  {
+    "code": "surxondaryo-bandixon",
+    "name": "Bandixon",
+    "name_cyr": "Бандихон",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Бандихан", "Bandihon", "Bandixan", "Бандихонский район"],
+    "sort_order": 1302
+  },
+  {
+    "code": "surxondaryo-boysun",
+    "name": "Boysun",
+    "name_cyr": "Бойсун",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Байсун", "Baysun", "Байсунский район"],
+    "sort_order": 1303
+  },
+  {
+    "code": "surxondaryo-denov",
+    "name": "Denov",
+    "name_cyr": "Денов",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Денау", "Denau", "Денауский район"],
+    "sort_order": 1304
+  },
+  {
+    "code": "surxondaryo-jarqorgon",
+    "name": "Jarqo'rg'on",
+    "name_cyr": "Жарқўрғон",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Джаркурган", "Жаркурган", "Жаркургон", "Jarqurg'on", "Jarkurgan", "Джаркурганский район"],
+    "sort_order": 1305
+  },
+  {
+    "code": "surxondaryo-muzrabot",
+    "name": "Muzrabot",
+    "name_cyr": "Музработ",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Музрабад", "Музрабат", "Muzrabod", "Muzrabad", "Музрабадский район"],
+    "sort_order": 1306
+  },
+  {
+    "code": "surxondaryo-oltinsoy",
+    "name": "Oltinsoy",
+    "name_cyr": "Олтинсой",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Алтынсай", "Oltinsay", "Altinsoy", "Altinsay", "Алтынсайский район"],
+    "sort_order": 1307
+  },
+  {
+    "code": "surxondaryo-qiziriq",
+    "name": "Qiziriq",
+    "name_cyr": "Қизириқ",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Кизирик", "Кызырык", "Кызырыкский район", "Qizirik", "Kizirik", "Кизирикский район"],
+    "sort_order": 1308
+  },
+  {
+    "code": "surxondaryo-qumqorgon",
+    "name": "Qumqo'rg'on",
+    "name_cyr": "Қумқўрғон",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Кумкурган", "Кумкургон", "Qumqurg'on", "Kumkurgan", "Кумкурганский район"],
+    "sort_order": 1309
+  },
+  {
+    "code": "surxondaryo-sariosiyo",
+    "name": "Sariosiyo",
+    "name_cyr": "Сариосиё",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Сариасия", "Sari osiyo", "Sariosiya", "Sariasiya", "Сариасийский район"],
+    "sort_order": 1310
+  },
+  {
+    "code": "surxondaryo-sherobod",
+    "name": "Sherobod",
+    "name_cyr": "Шеробод",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Шерабад", "Sherabad", "Шерабадский район"],
+    "sort_order": 1311
+  },
+  {
+    "code": "surxondaryo-shorchi",
+    "name": "Sho'rchi",
+    "name_cyr": "Шўрчи",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Шурчи", "Shurchi", "Шурчинский район"],
+    "sort_order": 1312
+  },
+  {
+    "code": "surxondaryo-termiz",
+    "name": "Termiz",
+    "name_cyr": "Термиз",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Termiz tumani", "Termiz tuman", "Termiz t", "Termez tumani", "Термиз тумани", "Термиз туман", "Термиз т", "Термез", "Termez", "Термезский район"],
+    "sort_order": 1313
+  },
+  {
+    "code": "surxondaryo-termiz-shahri",
+    "name": "Termiz shahri",
+    "name_cyr": "Термиз шаҳри",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Termiz shahar", "Termiz sh", "Termiz shaxri", "Termiz shaxar", "Termez shahri", "Termez shahar", "Термиз шаҳар", "Термиз ш", "Термиз шахри", "Термиз шахар", "город Термез", "г. Термез"],
+    "sort_order": 1314
+  },
+  {
+    "code": "surxondaryo-uzun",
+    "name": "Uzun",
+    "name_cyr": "Узун",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Узунский район"],
+    "sort_order": 1315
+  },
+  {
+    "code": "surxondaryo-viloyati",
+    "name": "Surxondaryo viloyati (tuman ko'rsatilmagan)",
+    "name_cyr": "Сурхондарё вилояти (туман кўрсатилмаган)",
+    "region": "Surxondaryo viloyati",
+    "aliases": ["Surxondaryo", "Surxondaryo viloyati", "Surxondaryo viloyat", "Surxondaryo vil", "Сурхондарё", "Сурхондарё вилояти", "Сурхондарё вилоят", "Сурхондарё вил", "Сурхандарья", "Сурхандарьинская область", "Surxandaryo", "Surhondaryo", "Surxondarya", "Surxandarya", "Surkhandarya"],
+    "sort_order": 1316
+  },
+  {
+    "code": "xorazm-bogot",
+    "name": "Bog'ot",
+    "name_cyr": "Боғот",
+    "region": "Xorazm viloyati",
+    "aliases": ["Багат", "Богот", "Bog'at", "Bagat", "Багатский район"],
+    "sort_order": 1401
+  },
+  {
+    "code": "xorazm-gurlan",
+    "name": "Gurlan",
+    "name_cyr": "Гурлан",
+    "region": "Xorazm viloyati",
+    "aliases": ["Гурлен", "Gurlen", "Гурленский район"],
+    "sort_order": 1402
+  },
+  {
+    "code": "xorazm-hazorasp",
+    "name": "Hazorasp",
+    "name_cyr": "Хазорасп",
+    "region": "Xorazm viloyati",
+    "aliases": ["Xazorasp", "Hazarasp", "Xazarasp", "Khazarasp", "Ҳазорасп", "Хазарасп", "Хазараспский район"],
+    "sort_order": 1403
+  },
+  {
+    "code": "xorazm-qoshkopir",
+    "name": "Qo'shko'pir",
+    "name_cyr": "Қўшкўпир",
+    "region": "Xorazm viloyati",
+    "aliases": ["Кошкупыр", "Кушкупир", "Qushkupir", "Qo'shkupir", "Koshkupir", "Кошкупырский район"],
+    "sort_order": 1404
+  },
+  {
+    "code": "xorazm-shovot",
+    "name": "Shovot",
+    "name_cyr": "Шовот",
+    "region": "Xorazm viloyati",
+    "aliases": ["Шават", "Shovat", "Shavat", "Шаватский район"],
+    "sort_order": 1405
+  },
+  {
+    "code": "xorazm-tuproqqala",
+    "name": "Tuproqqal'a",
+    "name_cyr": "Тупроққалъа",
+    "region": "Xorazm viloyati",
+    "aliases": ["Тупроккала", "Tuproq qal'a", "Tuprokkala", "Pitnak", "Питнак", "Тупроккалинский район"],
+    "sort_order": 1406
+  },
+  {
+    "code": "xorazm-urganch",
+    "name": "Urganch",
+    "name_cyr": "Урганч",
+    "region": "Xorazm viloyati",
+    "aliases": ["Urganch tumani", "Urganch tuman", "Urganch t", "Urgench tumani", "Урганч тумани", "Урганч туман", "Урганч т", "Ургенч", "Urgench", "Ургенчский район"],
+    "sort_order": 1407
+  },
+  {
+    "code": "xorazm-urganch-shahri",
+    "name": "Urganch shahri",
+    "name_cyr": "Урганч шаҳри",
+    "region": "Xorazm viloyati",
+    "aliases": ["Urganch shahar", "Urganch sh", "Urganch shaxri", "Urganch shaxar", "Urgench shahri", "Urgench shahar", "Урганч шаҳар", "Урганч ш", "Урганч шахри", "Урганч шахар", "город Ургенч", "г. Ургенч"],
+    "sort_order": 1408
+  },
+  {
+    "code": "xorazm-xiva",
+    "name": "Xiva",
+    "name_cyr": "Хива",
+    "region": "Xorazm viloyati",
+    "aliases": ["Xiva tumani", "Xiva tuman", "Xiva t", "Hiva tumani", "Khiva tumani", "Хива тумани", "Хива туман", "Хива т", "Hiva", "Khiva", "Хивинский район"],
+    "sort_order": 1409
+  },
+  {
+    "code": "xorazm-xiva-shahri",
+    "name": "Xiva shahri",
+    "name_cyr": "Хива шаҳри",
+    "region": "Xorazm viloyati",
+    "aliases": ["Xiva shahar", "Xiva sh", "Xiva shaxri", "Xiva shaxar", "Hiva shahri", "Hiva shahar", "Khiva shahri", "Khiva shahar", "Хива шаҳар", "Хива ш", "Хива шахри", "Хива шахар", "город Хива", "г. Хива"],
+    "sort_order": 1410
+  },
+  {
+    "code": "xorazm-xonqa",
+    "name": "Xonqa",
+    "name_cyr": "Хонқа",
+    "region": "Xorazm viloyati",
+    "aliases": ["Ханка", "Хонка", "Honqa", "Xonka", "Xanka", "Khanka", "Ханкинский район"],
+    "sort_order": 1411
+  },
+  {
+    "code": "xorazm-yangiariq",
+    "name": "Yangiariq",
+    "name_cyr": "Янгиариқ",
+    "region": "Xorazm viloyati",
+    "aliases": ["Янгиарык", "Янгиарик", "Yangiarik", "Yangi ariq", "Янгиарыкский район"],
+    "sort_order": 1412
+  },
+  {
+    "code": "xorazm-yangibozor",
+    "name": "Yangibozor",
+    "name_cyr": "Янгибозор",
+    "region": "Xorazm viloyati",
+    "aliases": ["Янгибазар", "Yangi bozor", "Yangibazar", "Янгибазарский район"],
+    "sort_order": 1413
+  },
+  {
+    "code": "xorazm-viloyati",
+    "name": "Xorazm viloyati (tuman ko'rsatilmagan)",
+    "name_cyr": "Хоразм вилояти (туман кўрсатилмаган)",
+    "region": "Xorazm viloyati",
+    "aliases": ["Xorazm", "Xorazm viloyati", "Xorazm viloyat", "Xorazm vil", "Хоразм", "Хоразм вилояти", "Хоразм вилоят", "Хоразм вил", "Хорезм", "Хорезмская область", "Horazm", "Xorezm", "Khorezm", "Khorazm"],
+    "sort_order": 1414
+  }
+]
