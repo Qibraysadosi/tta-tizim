@@ -9,6 +9,7 @@ import { renderApp, showWideLayout } from "@/test-utils";
 import { StatusBadge } from "./Badge";
 import { type Column, DataTable } from "./DataTable";
 import { Dialog } from "./Dialog";
+import { Checkbox, Select, TextArea } from "./fields";
 import { Pagination } from "./Pagination";
 import { SearchInput } from "./SearchInput";
 import { StaleBanner } from "./StaleBanner";
@@ -162,6 +163,23 @@ test("SearchInput waits for a pause, but Enter and the clear button act at once"
   expect(field).toHaveValue("");
   vi.runAllTimers();
   expect(onSearch).toHaveBeenCalledTimes(3);
+});
+
+test("fields are named by their label only and described by the line under them", () => {
+  renderApp(
+    <>
+      <Checkbox label="Hamma muassasalar" hint="Boshqa markazlar ham qo'shiladi" />
+      <TextArea label="Yozilishlari" hint="Har qatorga bittadan" />
+      <Select label="Tuman" options={[]} hint="Ixtiyoriy" error="Tumanni tanlang" />
+    </>,
+  );
+  expect(screen.getByRole("checkbox", { name: "Hamma muassasalar" })).toHaveAccessibleDescription(
+    "Boshqa markazlar ham qo'shiladi",
+  );
+  expect(screen.getByRole("textbox", { name: "Yozilishlari" })).toHaveAccessibleDescription("Har qatorga bittadan");
+  const select = screen.getByRole("combobox", { name: "Tuman" });
+  expect(select).toBeInvalid();
+  expect(select).toHaveAccessibleDescription("Tumanni tanlang"); // the error takes the place of the hint
 });
 
 test("Dialog mounts its content only while open and closes on its button", async () => {
