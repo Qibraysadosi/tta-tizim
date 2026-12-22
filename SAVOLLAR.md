@@ -59,3 +59,8 @@ Shohrux, javobni savol ostidagi `Javob:` qatoriga yozsangiz, ishchi keyingi sikl
 - Nega kerak: ularda odamlarning ismi va telefoni bor, keraksiz fayl uzoq turmagani ma'qul.
 - Hozirgi taxmin: administrator o'chirmaguncha turadi. Tavsiya: 90 kundan keyin o'zi o'chsin — rozi bo'lsangiz, yozing.
 - Javob:
+
+### 13. Reklama kabineti (Ads Manager) qaysi tilda va kabinet bittami?
+- Nega kerak: hisobotdagi ustun nomlari kabinet tiliga qarab o'zgaradi. Kabinet ikkita bo'lib, kampaniya nomlari bir xil bo'lsa, alohida yuklangan fayllar bir-birini almashtirib qo'yadi.
+- Hozirgi taxmin: ingliz yoki rus tilida, kabinet bitta, hamma kampaniya lid forma orqali lid yig'adi. Boshqacha bo'lsa, eksportning faqat sarlavha qatorini yozing.
+- Javob:

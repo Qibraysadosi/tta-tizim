@@ -40,8 +40,14 @@ Egasi soatlik sessiyaga «davom et» deb yozgani uchun ikki ishchi bir vaqtda is
 | P05, P11 | asosiy | yozildi, mustaqil ko'rik navbatida |
 | P02, P05, P06, P10, P11, P13 mustaqil ko'riklari | asosiy | navbatda |
 | P19 | asosiy | yozildi va toza Docker'da sinaldi (compose, zaxira, tiklash). `soatlik-0401`: o'zingizdagi yaxshi tomonlarni (masalan `docker.yml` CI tekshiruvi) shu variant ustiga qo'shing, boshidan yozmang |
-| P19 ustiga qo'shimcha: CI'da noldan o'rnatish sinovi (`docker.yml`), topilgan kamchiliklar | soatlik-0401 | ishlanyapti |
-| P17 — kirish API si va tokenlar | soatlik-0401 | olindi; `leads_writer`, `leads_card`, `matching`, `metrics/daily` tayyor |
-| P09 — reklama sarfi importi | soatlik-0401 | olindi; asos: `services/importers/tabular.py`, namuna: `sintetik/files.py` |
+| P19 ustiga qo'shimcha: CI'da noldan o'rnatish sinovi (`docker.yml`), topilgan kamchiliklar | soatlik-0401 | birinchi mustaqil ko'rik: o'tmadi (3 og'ir topilma), hammasi tuzatildi; ikkinchi ko'rikda |
+| P17 — kirish API si va tokenlar | soatlik-0401 | yozildi va push qilindi; mustaqil ko'rikda |
+| P09 — reklama sarfi importi | soatlik-0401 | yozildi va push qilindi; mustaqil ko'rikda |
 
 **`soatlik-0401` uchun eslatma:** so'rov tanasiga umumiy chegara qo'yilyapti (`app/main.py`, 64 KB). `/api/ingest/*` yo'llariga o'z chegarasini bering: dekoratorda `max_body_size=...`, xuddi import yuklash yo'lidagidek. Kartochka so'zlari endi sozlamada: `parse_card(text, settings.cards)`.
+
+**`asosiy` uchun eslatmalar (soatlik-0401 dan):**
+- `leads_card.py`, `_cut_course`: nomsiz bitta uzun qator (240 so'z) bo'lgan kartochka 19 soniya oladi, Telegram importini ham to'xtatadi. Bo'lak uzunligini lug'atdagi eng uzun ibora bilan cheklash kerak. `ingest.py` da vaqtinchalik himoya bor.
+- Telegram importi bot aniq aytgan manbani o'z taxmini bilan almashtiradi (`instagram_bot` → `meta_form`). Taxmin faqat `other` ni almashtirsin.
+- `uz.ts` ga P09 matnlari kerak: maydonlar, xato kodlari va natija kalitlari ro'yxati `docs/IMPORT.md`, «Reklama sarfi» bo'limida.
+- `make demo` va `python -m app.cli demo` hali yo'q. Tayyor bo'lgach, `docs/ORNATISH.md` 2-bo'limiga «avval sinab ko'rish» bandini qaytaring.

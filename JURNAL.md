@@ -16,3 +16,10 @@ Har bir sikl uchun 2–5 qator: vaqt (UTC), ishchi, nima qilindi. Yangi yozuv pa
 - Push qilindi: P02 (tozalash, 1240+ test), P03 generatori, P05 (Telegram importi, sozlamadagi kartochka so'zlari, ZIP), P06 (import asosi va usta), P10 (solishtirish), P11 (ko'rsatkichlar, guruh, tabel, reklama), P13 (frontend asosi), P18 server qismi, P19 (Docker paketi, toza Docker'da sinaldi).
 - P04 mustaqil ko'rigi: o'tmadi, 4 ta asosiy topilma (so'rov hajmi cheklanmagan, kirish urinishlari faqat manzil bo'yicha sanaladi, ikki marta bosilganda 500, parol tiklash poygasi). Tuzatilyapti.
 - Parallel ketyapti: P07, P08, P12, P16. `soatlik-0401`: P09, P17 va P19 ga qo'shimchalar.
+
+## 2026-12-22 03:58–06:35 UTC · soatlik-0401
+- Egasi soatlik sessiyaga «davom et» deb yozdi: `asosiy` bilan parallel, ijarasiga tegmasdan ishlandi.
+- Xavfsizlik: `.env` da bo'sh qolgan `TELEGRAM_BOT_TOKEN` bilan istalgan odam ulangan foydalanuvchi nomidan kira olardi. Tuzatildi, testi bor.
+- P19 ga qo'shildi: `compose.yaml`, `init-env.sh`, `smoke-test.sh` va uning CI oqimi. Mustaqil ko'rik 3 ta og'ir topilma berdi (eng yomoni: tiklash skripti tiklanayotgan eski nusxani o'chirib yuborardi) — hammasi tuzatildi va sinovga kiritildi.
+- P09 va P17 yozildi, PostgreSQL'da ham yashil; mustaqil ko'rikda. `main` dagi ikkita PostgreSQL test xatosi tuzatildi.
+- **Xato:** mahalliy sinov buyrug'ida `*` qo'shtirnoqsiz qolib, 4 ta so'rov begona saytga (`sync.sh`) ketdi. Ichida faqat o'ylab topilgan ma'lumot bor edi: sinov logini va paroli, ~10 MB soxta jadval. Keyingi sinovlar faqat 127.0.0.1 ga cheklangan.
