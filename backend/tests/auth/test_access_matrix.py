@@ -1,0 +1,88 @@
+"""Which role can use which endpoint (TZ 4.11, 5.2: "har rol har bir yo'lga kira oladimi-yo'qmi").
+
+ADDING AN ENDPOINT: put one line into EXPECTED, sorted by path. Without it `test_table_is_complete` fails.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Literal
+
+import pytest
+from fastapi import FastAPI
+from fastapi.routing import iter_route_contexts
+from fastapi.testclient import TestClient
+
+from app.core.security import TokenKind, create_token
+from app.models.enums import Role
+from tests.auth.conftest import AddUser
+from tests.auth.helpers import bearer
+
+ADMIN = {Role.ADMIN}
+MANAGERS = {Role.ADMIN, Role.RAHBAR}  # everybody who sees all operators
+EVERYONE = {Role.ADMIN, Role.RAHBAR, Role.OPERATOR}
+
+EXPECTED: dict[tuple[str, str], set[Role] | Literal["public"]] = {
+    ("GET", "/api/audit"): ADMIN,
+    ("POST", "/api/auth/login"): "public",
+    ("POST", "/api/auth/logout"): "public",
+    ("GET", "/api/auth/me"): EVERYONE,
+    ("POST", "/api/auth/password"): EVERYONE,
+    ("POST", "/api/auth/refresh"): EVERYONE,  # by cookie
+    ("GET", "/api/docs"): "public",
+    ("GET", "/api/health"): "public",
+    ("GET", "/api/imports"): ADMIN,
+    ("POST", "/api/imports"): ADMIN,
+    ("GET", "/api/imports/freshness"): EVERYONE,
+    ("GET", "/api/imports/{batch_id}"): ADMIN,
+    ("POST", "/api/imports/{batch_id}/kind"): ADMIN,
+    ("POST", "/api/imports/{batch_id}/mapping"): ADMIN,
+    ("GET", "/api/imports/{batch_id}/preview"): ADMIN,
+    ("GET", "/api/openapi.json"): "public",
+    ("GET", "/api/users"): ADMIN,
+    ("POST", "/api/users"): ADMIN,
+    ("PATCH", "/api/users/{user_id}"): ADMIN,
+}
+
+
+def api_routes(app: FastAPI) -> set[tuple[str, str]]:
+    """(method, path) of everything below /api, including what the OpenAPI schema does not show."""
+    found = set()
+    for route in iter_route_contexts(app.routes):
+        path = route.path or ""
+        if path.startswith("/api"):
+            found |= {(method, path) for method in (route.methods or {"*"}) - {"HEAD"}}
+    return found
+
+
+def test_table_is_complete(client: TestClient) -> None:
+    assert isinstance(client.app, FastAPI)
+    routes = api_routes(client.app)
+    assert routes - EXPECTED.keys() == set(), "declare in EXPECTED who may use these endpoints"
+    assert EXPECTED.keys() - routes == set(), "these endpoints no longer exist"
+    in_order = sorted(EXPECTED, key=lambda endpoint: (endpoint[1], endpoint[0]))
+    assert list(EXPECTED) == in_order, "keep EXPECTED sorted by path, then by method"
+
+
+@pytest.mark.parametrize("role", [None, *Role], ids=lambda role: role or "anonymous")
+def test_access(client: TestClient, add_user: AddUser, role: Role | None) -> None:
+    """Calls every endpoint without a body and with ids that do not exist.
+
+    Whoever has access therefore gets an answer such as 200, 404 or 422, but never 401 or 403.
+    """
+    user = add_user(role) if role else None
+    headers = bearer(user) if user else {}
+    answers = {}
+    for method, path in EXPECTED:
+        client.cookies.clear()  # an earlier call may have replaced or removed it
+        if user:
+            client.cookies.set("tta_refresh", create_token(TokenKind.REFRESH, user.id, user.token_version))
+        url = re.sub(r"{[^}]+}", "999999", path)
+        answers[method, path] = client.request(method, url, headers=headers).status_code
+
+    refused = {endpoint for endpoint, status in answers.items() if status in {401, 403}}
+    assert refused == {
+        endpoint for endpoint, allowed in EXPECTED.items() if allowed != "public" and role not in allowed
+    }
+    if role is None:
+        assert {answers[endpoint] for endpoint in refused} == {401}  # "sign in", not "forbidden"

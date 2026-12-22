@@ -1,0 +1,62 @@
+"""The audit trail: who did what in the panel, when and from which address (TZ 4.10, 4.12)."""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from fastapi import Request
+from pydantic_core import to_jsonable_python
+from sqlalchemy.orm import Session
+
+from app.core.clock import utc_now
+from app.core.security import client_ip
+from app.models import AuditLog, User
+
+LOGIN = "login"
+LOGIN_FAILED = "login_failed"
+
+# International numbers with a plus sign, or local ones in any usual spelling: 001234567, 998 00 123-45-67.
+_PHONE = re.compile(
+    r"\+\d(?:[\s()-]*\d){8,14}"
+    r"|(?<!\d)(?:998[\s()-]*)?\d{2}[\s()-]*\d{3}[\s()-]*\d{2}[\s()-]*\d{2}(?!\d)"
+)
+
+
+def record(
+    db: Session,
+    action: str,
+    *,
+    user: User | None = None,
+    request: Request | None = None,
+    object_type: str | None = None,
+    object_id: str | int | None = None,
+    **detail: Any,
+) -> AuditLog:
+    """Add a line to the trail as part of the current transaction (the caller commits).
+
+    Never pass a password or a token. Phone numbers may hide in free text such as a search query, so
+    everything in `detail` that looks like one is masked here. Database rows are refused with an error:
+    they would bring all their columns along, a user's password hash included.
+    """
+    entry = AuditLog(
+        at=utc_now(),
+        user_id=user.id if user else None,
+        action=action,
+        object_type=object_type,
+        object_id=None if object_id is None else str(object_id),
+        ip=client_ip(request) if request else None,
+        detail=_without_phones(to_jsonable_python(detail)),
+    )
+    db.add(entry)
+    return entry
+
+
+def _without_phones(value: Any) -> Any:
+    if isinstance(value, str):
+        return _PHONE.sub("***", value)
+    if isinstance(value, dict):
+        return {key: _without_phones(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_without_phones(item) for item in value]
+    return value
