@@ -105,6 +105,7 @@ def _demo_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--password", help="uchala hisobning paroli; berilmasa, tasodifiy yaratiladi")
     parser.add_argument("--folder", type=Path, help="namunaviy fayllar papkasi (odatda DATA_DIR/namunalar)")
     parser.add_argument("--leads", type=int, default=8000, help="lidlar soni (odatda 8000)")
+    parser.add_argument("--days", type=int, default=184, help="necha kunlik tarix (odatda yarim yil)")
 
 
 def _demo(args: argparse.Namespace) -> int:
@@ -116,7 +117,13 @@ def _demo(args: argparse.Namespace) -> int:
 
     folder: Path = args.folder or get_settings().data_dir / "namunalar"
     password = args.password or _random_password()
-    config = WorldConfig(end=local_today(), leads=args.leads)
+    config = WorldConfig(
+        end=local_today(),
+        days=args.days,
+        leads=args.leads,
+        citizens=max(1500, args.leads * 3 // 16),
+        groups=max(40, args.leads // 200),
+    )
     print("Sintetik ma'lumot tayyorlanyapti, bir-ikki daqiqa kuting.", flush=True)
     try:
         for batch in demo.fill(get_sessionmaker(), folder, config, password):

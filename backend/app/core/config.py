@@ -6,32 +6,41 @@ live in the database instead, see `app/services/app_settings.py`.
 
 from __future__ import annotations
 
+import secrets
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, ValidationError, model_validator
+from pydantic_core import PydanticCustomError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 REPO_DIR = BACKEND_DIR.parent
-DEV_SECRET = "dev-only-secret-change-me-before-production"  # noqa: S105 - rejected when environment=prod
 MIN_SECRET_LENGTH = 32
+# Read by the person who installs the panel, like the messages of docker-compose.yml, hence in Uzbek.
+SECRET_KEY_HELP = (
+    f"SECRET_KEY yozilmagan yoki {MIN_SECRET_LENGTH} belgidan qisqa: .env faylidagi shu qatorga uzun "
+    "tasodifiy matn yozing (yaratish buyrug'i .env.example da)."
+)
 
 
 class Settings(BaseSettings):
     """Typed view of the environment. Names map to upper-case variables: `database_url` -> `DATABASE_URL`."""
 
     # An empty line such as `TELEGRAM_BOT_TOKEN=` in .env means "not set", not "set to an empty text".
+    # Error messages must not quote the values: they end up in the log, and some of the values are secrets.
     model_config = SettingsConfigDict(
-        env_file=(REPO_DIR / ".env", ".env"), extra="ignore", env_ignore_empty=True
+        env_file=(REPO_DIR / ".env", ".env"), extra="ignore", env_ignore_empty=True, hide_input_in_errors=True
     )
 
-    environment: Literal["dev", "test", "prod"] = "dev"
+    environment: Literal["dev", "test", "prod"] = "dev"  # "prod" insists on a SECRET_KEY
     database_url: str = f"sqlite:///{BACKEND_DIR / 'data' / 'panel.sqlite3'}"
     data_dir: Path = BACKEND_DIR / "data"
 
-    secret_key: SecretStr = SecretStr(DEV_SECRET)
+    # Signs the sessions. A default written here would be as public as this file: anybody could make an
+    # administrator's token with it. So a process without a key makes one up; its sessions end when it stops.
+    secret_key: SecretStr = Field(default_factory=lambda: SecretStr(secrets.token_urlsafe(48)))
     access_token_minutes: int = Field(default=30, ge=1, le=24 * 60)
     refresh_token_days: int = Field(default=30, ge=1, le=365)
     cookie_secure: bool = True
@@ -50,15 +59,16 @@ class Settings(BaseSettings):
     frontend_dist: Path = REPO_DIR / "frontend" / "dist"
 
     @model_validator(mode="after")
-    def _check_production(self) -> Settings:
-        if self.environment != "prod":
-            return self
-        secret = self.secret_key.get_secret_value()
-        if secret == DEV_SECRET or len(secret) < MIN_SECRET_LENGTH:
-            raise ValueError(
-                f"SECRET_KEY must be set and at least {MIN_SECRET_LENGTH} characters in production"
-            )
+    def _check_secret_key(self) -> Settings:
+        is_missing = self.environment == "prod" and self.has_temporary_key
+        if is_missing or len(self.secret_key.get_secret_value()) < MIN_SECRET_LENGTH:
+            raise PydanticCustomError("secret_key", SECRET_KEY_HELP)
         return self
+
+    @property
+    def has_temporary_key(self) -> bool:
+        """No SECRET_KEY was given, so this process has made one up."""
+        return "secret_key" not in self.model_fields_set
 
     @property
     def uploads_dir(self) -> Path:
@@ -71,4 +81,12 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    """The settings of this process. A mistake in them ends the program with a sentence, not a traceback."""
+    try:
+        return Settings()
+    except ValidationError as error:
+        problems = [
+            ": ".join([*(str(name).upper() for name in problem["loc"]), problem["msg"]])
+            for problem in error.errors()
+        ]
+        raise SystemExit("\n".join(problems)) from None

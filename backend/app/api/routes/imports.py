@@ -99,6 +99,8 @@ def _upload_schema() -> dict[str, Any]:
     status_code=status.HTTP_201_CREATED,
     responses={status.HTTP_200_OK: {"model": ImportUploadOut, "description": "The file was imported before"}},
     openapi_extra=_upload_schema(),
+    # Twice the size of the largest file: `receive_file` has to stop first, its answer names the allowed size.
+    max_body_size=2 * get_settings().max_upload_mb * MB,
 )
 def upload(
     file: Annotated[ReceivedFile, Depends(receive_file)],

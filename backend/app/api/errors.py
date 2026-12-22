@@ -2,6 +2,7 @@
 
 The body carries a code, never a sentence: `{"detail": {"code": "login_taken", "params": {}}}`. The frontend
 finds the text for the code in its dictionary and fills in `params`. Services may raise these errors too.
+Input that does not fit the schema of an endpoint is answered in FastAPI's shape: 422 with a list of problems.
 """
 
 from __future__ import annotations
@@ -10,8 +11,11 @@ from collections.abc import Mapping
 from typing import Any
 
 from fastapi import Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic_core import to_jsonable_python
+from starlette.exceptions import HTTPException
+from starlette.middleware.body_limit import MAX_BODY_SIZE_SCOPE_KEY
 
 
 class ApiError(Exception):
@@ -35,3 +39,25 @@ async def handle_api_error(_request: Request, error: ApiError) -> JSONResponse:
         status_code=error.status,
         headers=headers | dict(error.headers or {}),
     )
+
+
+async def handle_validation_error(_request: Request, error: RequestValidationError) -> JSONResponse:
+    """FastAPI's answer without what was typed: that may be a password. Of `ctx` only the limits are left."""
+    detail = [
+        {
+            "type": problem["type"],
+            "loc": problem["loc"],
+            "msg": problem["msg"],
+            "ctx": {
+                name: value for name, value in problem.get("ctx", {}).items() if type(value) in (int, float)
+            },
+        }
+        for problem in error.errors()
+    ]
+    return JSONResponse({"detail": detail}, status_code=422)
+
+
+async def handle_large_body(request: Request, _error: HTTPException) -> JSONResponse:
+    """The body exceeds the limit that applies to this endpoint, see MAX_BODY_SIZE in app/main.py."""
+    limit = request.scope[MAX_BODY_SIZE_SCOPE_KEY]
+    return await handle_api_error(request, ApiError(413, "body_too_large", max_kb=limit // 1024))

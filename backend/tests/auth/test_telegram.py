@@ -14,8 +14,9 @@ from pydantic import SecretStr
 from app.core.config import get_settings
 from app.models.enums import Role
 from app.services.telegram_auth import InitDataError, sign, telegram_user_id
+from app.services.users import MINI_APP
 from tests.auth.conftest import AddUser, Clock, Trail
-from tests.auth.helpers import error_of
+from tests.auth.helpers import error_of, sign_in
 
 BOT_TOKEN = "1000000001:synthetic-token-for-tests-only"
 TELEGRAM_ID = 7_000_000_123_456  # wider than 32 bits on purpose
@@ -42,8 +43,8 @@ def bot(monkeypatch: pytest.MonkeyPatch, clock: Clock) -> Clock:
     return clock
 
 
-def _sign_in(client: TestClient, data: str) -> Any:
-    return client.post("/api/auth/telegram", json={"init_data": data})
+def _sign_in(client: TestClient, data: str, headers: dict[str, str] | None = None) -> Any:
+    return client.post("/api/auth/telegram", json={"init_data": data}, headers=headers)
 
 
 def test_known_example_is_signed_as_telegram_does() -> None:
@@ -141,3 +142,26 @@ def test_forgeries_are_throttled_but_an_old_copy_is_not_an_attack(
     for _ in range(get_settings().login_max_attempts):
         assert error_of(_sign_in(client, init_data(hash="0")))[:2] == (401, "telegram_data_invalid")
     assert error_of(_sign_in(client, init_data()))[:2] == (429, "too_many_attempts")
+
+
+def test_forgeries_from_many_addresses_shut_nobody_out(
+    client: TestClient, add_user: AddUser, bot: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """All Mini App users are counted together, so failures elsewhere say nothing about one of them."""
+    monkeypatch.setattr(get_settings(), "trusted_proxy_count", 1)
+    add_user(telegram_id=TELEGRAM_ID)
+    for number in range(60):
+        address = {"X-Forwarded-For": f"203.0.113.{number}"}
+        assert _sign_in(client, init_data(hash="0"), address).status_code == 401
+    assert _sign_in(client, init_data(), {"X-Forwarded-For": "192.0.2.1"}).status_code == 200
+
+
+@pytest.mark.parametrize("login", ["telegram", MINI_APP])
+def test_no_password_guess_counts_as_a_forgery(
+    client: TestClient, add_user: AddUser, bot: Clock, login: str
+) -> None:
+    add_user(telegram_id=TELEGRAM_ID)
+    for _ in range(get_settings().login_max_attempts):
+        assert sign_in(client, login, "xato-parol").status_code == 401
+    assert sign_in(client, login).status_code == 429
+    assert _sign_in(client, init_data()).status_code == 200

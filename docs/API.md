@@ -224,7 +224,7 @@ Uchala son birga — yuborilgan yozuvlar soni. Bir so'rovda bitta ID ikki marta 
 | 503 | `busy` `{retry_after_seconds}` | Panelda import ketyapti yoki navbat to'la | ha, `Retry-After` sarlavhasidagi soniyadan keyin |
 | 500, 502, 504 | — | Panel yoki yo'ldagi nosozlik | ha, biroz kutib |
 
-Kodli xato shunday ko'rinadi: `{"detail": {"code": "scope_missing", "params": {"scope": "ingest:events"}}}`. Kodi yo'q javobning tanasi JSON bo'lmasligi mumkin, shuning uchun avval HTTP kodiga qarang. 422 javobida siz yuborgan ma'lumotning o'zi ham qaytadi: uni bot jurnaliga yozmang, ichida ism va telefon bor.
+Kodli xato shunday ko'rinadi: `{"detail": {"code": "scope_missing", "params": {"scope": "ingest:events"}}}`. Kodi yo'q javobning tanasi JSON bo'lmasligi mumkin, shuning uchun avval HTTP kodiga qarang. 422 javobida xato joyi (`loc`), turi (`type`) va chegarasi (`ctx`) yoziladi; siz yuborgan ma'lumotning o'zi qaytmaydi.
 
 ## Python'da namuna
 

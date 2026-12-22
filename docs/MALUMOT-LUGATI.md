@@ -138,7 +138,7 @@ Panelga kira oladigan odamlar.
 | `telegram_id` | butun son? | Odamning Telegram raqamli ID si: Mini App kirgan odamni shu bo'yicha taniydi. Bo'sh bo'lsa, Telegram orqali kira olmaydi |
 | `operator_id` | → operators? | Bu hisob qaysi operatorniki. `operator` roli o'z ko'rsatkichlarini shu bog'lanish orqali ko'radi, unda majburiy |
 | `is_active` | ha/yo'q | Yo'q bo'lsa, kira olmaydi. Hisob o'chirilmaydi: import tarixi va audit unga havola qiladi |
-| `token_version` | butun son | Kirish tokenlari avlodi. Parol almashsa yoki hisob faolsizlantirilsa, bittaga oshadi va avval berilgan tokenlar darhol ishlamay qoladi |
+| `token_version` | butun son | Kirish tokenlari avlodi. Parol almashsa, hisob faolsizlantirilsa yoki «hamma qurilmalardan chiqish» bosilsa, bittaga oshadi va avval berilgan tokenlar darhol ishlamay qoladi |
 | `last_login_at` | vaqt? | Oxirgi muvaffaqiyatli kirish; bo'sh — hali kirmagan |
 | `updated_at` | vaqt | Qator oxirgi o'zgargan vaqt |
 | `created_at` | vaqt | Hisob ochilgan vaqt |
@@ -809,7 +809,7 @@ Kim, qachon, nima qilgani: kirish, import, eksport, sozlama va hisoblar o'zgaris
 | `action` | matn | Harakat nomi, masalan `login`, `login_failed`, `import_done`, `user_updated` |
 | `object_type` | matn? | Nima ustida bajarilgani, masalan `user` yoki `import_batch` |
 | `object_id` | matn? | O'sha narsaning `id` si yoki kaliti. Kirish urinishlarida — loginning xeshi: odamlar login o'rniga parol yoki telefon yozib yuborishi mumkin |
-| `ip` | matn? | So'rov kelgan manzil (IPv4 yoki IPv6); buyruq qatoridan bo'lsa — bo'sh |
+| `ip` | matn? | So'rov kelgan manzil: IPv4 to'liq, IPv6 esa tarmog'i bilan (`/64`), chunki bitta qurilma manzilini tez-tez almashtiradi. Buyruq qatoridan bo'lsa — bo'sh |
 | `detail` | JSON | Qo'shimcha tafsilot, masalan nimalar o'zgargani. Parol va token yozilmaydi, telefonga o'xshash raqamlar yashiriladi |
 
 **Muhim indekslar:** `action` + `at` — kirish urinishlarini cheklash va tur bo'yicha filtr; `at`, `user_id` — jurnalni ko'rish.

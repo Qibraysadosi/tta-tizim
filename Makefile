@@ -18,8 +18,10 @@ setup: ## Create the Python virtualenv and install all dependencies
 dev: ## Run backend (8000) and frontend (5173) together
 	$(MAKE) -j2 dev-backend dev-frontend
 
+# One key for the whole run. The server would make up a new one at every reload, and that ends the session.
 dev-backend: migrate
-	cd backend && COOKIE_SECURE=false $(BIN)/uvicorn app.main:app --reload --port 8000
+	cd backend && SECRET_KEY=$$($(BIN)/python -c "import secrets; print(secrets.token_hex(32))") \
+		COOKIE_SECURE=false $(BIN)/uvicorn app.main:app --reload --port 8000
 
 dev-frontend:
 	$(NPM) run dev

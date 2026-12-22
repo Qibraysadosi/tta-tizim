@@ -65,6 +65,29 @@ def test_error_params_may_be_dates_but_not_rows(client: TestClient) -> None:
         client.get("/api/sinov-qator")
 
 
+def test_unexpected_error(client: TestClient) -> None:
+    """The user gets a code like for any other error, the details stay in the log."""
+    assert isinstance(client.app, FastAPI)
+
+    @client.app.get("/api/sinov")
+    def crash() -> None:
+        raise RuntimeError("maxfiy tafsilot")
+
+    response = TestClient(client.app, raise_server_exceptions=False).get("/api/sinov")
+    assert error_of(response) == (500, "server_error", {})
+    ordinary = client.get("/api/auth/me").headers
+    for name in (
+        "content-security-policy",
+        "permissions-policy",
+        "referrer-policy",
+        "x-content-type-options",
+    ):
+        assert response.headers[name] == ordinary[name]
+    assert response.headers["cache-control"] == "no-store"
+    with pytest.raises(RuntimeError, match="maxfiy tafsilot"):  # the server writes it into the log
+        client.get("/api/sinov")
+
+
 # --- Security headers ---------------------------------------------------------------------------------
 
 

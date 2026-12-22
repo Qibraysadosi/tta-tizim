@@ -24,7 +24,13 @@ Login = Annotated[
 TelegramId = Annotated[int, Field(ge=1, lt=2**52)]  # Bot API, `User.id`: at most 52 significant bits
 
 
-class UserCreate(BaseModel):
+class AccountInput(BaseModel):
+    """Refuses unknown fields: a misspelt one would otherwise change nothing and be answered with 200."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class UserCreate(AccountInput):
     """A new account. Without a password it can only be opened through Telegram."""
 
     full_name: FullName
@@ -36,7 +42,7 @@ class UserCreate(BaseModel):
     is_active: bool = True
 
 
-class UserUpdate(BaseModel):
+class UserUpdate(AccountInput):
     """Changes only the fields that are sent.
 
     `null` removes `operator_id` and `telegram_id`; for the other fields it means "leave as it is".

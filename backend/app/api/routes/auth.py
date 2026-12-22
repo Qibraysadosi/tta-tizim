@@ -2,7 +2,7 @@
 
 The browser gets a short-lived access token, which it keeps in memory, and a refresh token in a cookie that
 scripts cannot read and that is sent to these endpoints only. Both stop working as soon as the password
-changes or the account is deactivated (`users.token_version`).
+changes, the account is deactivated or its owner signs out everywhere (`users.token_version`).
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ COOKIE_PATH = "/api/auth"
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 RefreshToken = Annotated[str | None, Cookie(alias=COOKIE_NAME)]
+SignedIn = Annotated[CurrentUser, Depends(get_current_user)]
 
 
 async def _turnstile() -> AsyncIterator[None]:
@@ -69,23 +70,32 @@ def refresh(response: Response, db: Db, token: RefreshToken = None) -> SessionOu
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(request: Request, response: Response, db: Db, token: RefreshToken = None) -> None:
-    """Forget this browser. Works without a valid session too: leaving must never fail."""
+    """Forget this browser. Works without a valid session too: leaving must never fail.
+
+    Only the cookie goes. A copy of it somewhere else keeps working, see `/logout-everywhere`.
+    """
     user = users.user_from_token(db, token, TokenKind.REFRESH)
     if user:
         audit.record(db, "logout", user=user, request=request)
         db.commit()
-    response.delete_cookie(
-        COOKIE_NAME, path=COOKIE_PATH, secure=get_settings().cookie_secure, httponly=True, samesite="strict"
-    )
+    _delete_refresh_cookie(response)
+
+
+@router.post("/logout-everywhere", status_code=status.HTTP_204_NO_CONTENT)
+def logout_everywhere(request: Request, response: Response, db: Db, current: SignedIn) -> None:
+    """End all sessions of the account, this one included: for a computer left signed in or a copied cookie.
+
+    The Mini App signs its user in again by itself. When a phone is lost, an administrator has to remove the
+    link to Telegram as well.
+    """
+    users.end_sessions(db, current.row, request)
+    db.commit()
+    _delete_refresh_cookie(response)
 
 
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT, dependencies=[one_password_at_a_time])
 def change_password(
-    body: PasswordChange,
-    request: Request,
-    response: Response,
-    db: Db,
-    current: Annotated[CurrentUser, Depends(get_current_user)],
+    body: PasswordChange, request: Request, response: Response, db: Db, current: SignedIn
 ) -> None:
     """All other devices are signed out; this browser goes on with the new cookie (call `/refresh` next)."""
     users.change_password(db, current.row, body.current_password, body.new_password, request)
@@ -94,7 +104,7 @@ def change_password(
 
 
 @router.get("/me")
-def me(current: Annotated[CurrentUser, Depends(get_current_user)]) -> SessionUser:
+def me(current: SignedIn) -> SessionUser:
     return _describe(current.row)
 
 
@@ -120,6 +130,12 @@ def _set_refresh_cookie(response: Response, user: User) -> None:
         secure=get_settings().cookie_secure,
         httponly=True,
         samesite="strict",
+    )
+
+
+def _delete_refresh_cookie(response: Response) -> None:
+    response.delete_cookie(
+        COOKIE_NAME, path=COOKIE_PATH, secure=get_settings().cookie_secure, httponly=True, samesite="strict"
     )
 
 

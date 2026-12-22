@@ -11,7 +11,8 @@ from datetime import timedelta
 from typing import Any
 
 from fastapi import Request
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
@@ -35,6 +36,12 @@ from app.services.telegram_auth import InitDataError, telegram_user_id
 MIN_PASSWORD_LENGTH = 8
 # A whole office may share one address, so an address is allowed more failures than a single login.
 IP_LIMIT_FACTOR = 5
+# Failures of one login from all addresses together: whoever has many addresses to guess from is stopped too.
+LOGIN_LIMIT_FACTOR = 10
+# That limit spares the addresses where the login was used lately, or anybody could lock its owner out.
+KNOWN_ADDRESS_AGE = timedelta(days=90)
+# All sign-ins from the Mini App are counted under this name. It has capital letters, which no login has.
+MINI_APP = "Telegram Mini App"
 # For these fields of a change request null is a value ("remove"), not "leave as it is".
 REMOVABLE = {"operator_id", "telegram_id"}
 
@@ -62,8 +69,8 @@ def verify_credentials(db: Session, login: str, password: str, request: Request)
     keeps a digest of the login instead of its text: people do type passwords and phone numbers there.
     """
     digest = keyed_digest(login)
-    _limit_attempts(db, digest, client_ip(request))
-    user = db.scalar(select(User).where(User.login == login))
+    _limit_attempts(db, digest, client_ip(request), one_account=True)
+    user = db.scalar(_locked(select(User).where(User.login == login)))
     genuine = verify_password(password, user.password_hash if user else None)
     if user and user.is_active and genuine:
         return user
@@ -82,8 +89,8 @@ def sign_in_with_telegram(db: Session, init_data: str, request: Request) -> User
     # Empty is as good as absent: anybody can compute a signature made with an empty key.
     if not settings.telegram_bot_token:
         raise ApiError(503, "telegram_not_configured")
-    digest = keyed_digest("telegram")
-    _limit_attempts(db, digest, client_ip(request))
+    digest = keyed_digest(MINI_APP)
+    _limit_attempts(db, digest, client_ip(request), one_account=False)
     try:
         telegram_id = telegram_user_id(
             init_data,
@@ -106,28 +113,37 @@ def sign_in_with_telegram(db: Session, init_data: str, request: Request) -> User
     return user
 
 
-def _limit_attempts(db: Session, login_digest: str, ip: str | None) -> None:
-    """Refuse an attempt while the login (from this address) or the address has used up its failures."""
+def _limit_attempts(db: Session, login_digest: str, ip: str | None, *, one_account: bool) -> None:
+    """Refuse an attempt while one of the limits on failures is used up.
+
+    Counted are the failures of this login from this address since its last success there, of this address
+    with any login, and of this login from anywhere. The last number means nothing when many people share the
+    digest, hence `one_account`.
+    """
     settings = get_settings()
     limit = settings.login_max_attempts
     window = timedelta(minutes=settings.login_window_minutes)
     now = utc_now()
-    recent = (AuditLog.ip == ip, AuditLog.at > now - window)
-    last_success = (
-        select(func.coalesce(func.max(AuditLog.id), 0))
-        .where(AuditLog.action == audit.LOGIN, AuditLog.object_id == login_digest, *recent)
-        .scalar_subquery()
+    same_login, same_address = AuditLog.object_id == login_digest, AuditLog.ip == ip
+    last_success = db.scalar(
+        select(func.max(AuditLog.id)).where(
+            AuditLog.action == audit.LOGIN, same_login, same_address, AuditLog.at > now - KNOWN_ADDRESS_AGE
+        )
     )
-    of_address = (
-        select(AuditLog.at).where(AuditLog.action == audit.LOGIN_FAILED, *recent).order_by(AuditLog.id.desc())
+    failures = (
+        select(AuditLog.at)
+        .where(AuditLog.action == audit.LOGIN_FAILED, AuditLog.at > now - window)
+        .order_by(AuditLog.id.desc())
     )
-    of_login = of_address.where(AuditLog.object_id == login_digest, AuditLog.id > last_success)
+    counted = [
+        (failures.where(same_login, same_address, AuditLog.id > (last_success or 0)), limit),
+        (failures.where(same_address), limit * IP_LIMIT_FACTOR),
+    ]
+    if one_account and last_success is None:
+        counted.append((failures.where(same_login), limit * LOGIN_LIMIT_FACTOR))
 
     # A limit of N is used up when there is an N-th newest failure; that one has to leave the window first.
-    decisive = [
-        db.scalar(of_login.offset(limit - 1).limit(1)),
-        db.scalar(of_address.offset(limit * IP_LIMIT_FACTOR - 1).limit(1)),
-    ]
+    decisive = [db.scalar(query.offset(allowed - 1).limit(1)) for query, allowed in counted]
     blocking = [moment for moment in decisive if moment]
     if blocking:
         seconds = math.ceil((max(blocking) + window - now).total_seconds())
@@ -143,6 +159,13 @@ def user_from_token(db: Session, token: str | None, kind: TokenKind) -> User | N
     if claims and user and user.is_active and user.token_version == claims.version:
         return user
     return None
+
+
+def end_sessions(db: Session, user: User, request: Request) -> None:
+    """Sign an account out on every device, and wherever else a copy of its cookie may be."""
+    user = db.scalars(_locked(select(User).where(User.id == user.id))).one()
+    user.token_version += 1
+    audit.record(db, "logout_everywhere", user=user, request=request)
 
 
 # --- Passwords ----------------------------------------------------------------------------------------
@@ -178,10 +201,9 @@ def create_user(db: Session, data: UserCreate, *, actor: User | None, request: R
     user = User(**data.model_dump(exclude={"password"}), token_version=0)
     if data.password is not None:
         _set_password(user, data.password)
-    elif data.telegram_id is None:
-        raise ApiError(400, "password_required")
+    _check_way_in(user)
     db.add(user)
-    db.flush()
+    _store(db, login=data.login, telegram_id=data.telegram_id)
     audit.record(
         db,
         "user_created",
@@ -199,7 +221,10 @@ def update_user(
     db: Session, user_id: int, data: UserUpdate, *, actor: User | None, request: Request | None
 ) -> User:
     """Change an account. Accounts are never deleted: the trail and old imports refer to them."""
-    user = db.get(User, user_id)
+    # One change at a time: whoever wants to make one has to lock the oldest account first. Otherwise the last
+    # two admins could demote each other at the same moment, and requests could wait for each other for ever.
+    db.scalar(_locked(select(User).order_by(User.id).limit(1)))
+    user = db.scalar(_locked(select(User).where(User.id == user_id)))
     if user is None:
         raise ApiError(404, "user_not_found")
     sent = data.model_dump(exclude_unset=True, exclude={"password"})
@@ -219,6 +244,9 @@ def update_user(
         _set_password(user, data.password)
     if changes.get("is_active") is False:
         user.token_version += 1
+    if "telegram_id" in changes:
+        _check_way_in(user)
+    _store(db, login=changes.get("login"), telegram_id=changes.get("telegram_id"))
 
     changed = sorted(changes) + (["password"] if data.password is not None else [])
     if changed:
@@ -244,6 +272,22 @@ def _check_unique(db: Session, *, login: str | None, telegram_id: int | None) ->
         raise ApiError(409, "telegram_id_taken")
 
 
+def _store(db: Session, *, login: str | None, telegram_id: int | None) -> None:
+    """Write the account. Another request may have taken the login since `_check_unique` looked."""
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()  # PostgreSQL answers nothing more in a transaction with an error
+        _check_unique(db, login=login, telegram_id=telegram_id)
+        raise
+
+
+def _check_way_in(user: User) -> None:
+    """Without a password and without Telegram nobody could ever open the account."""
+    if user.password_hash is None and user.telegram_id is None:
+        raise ApiError(400, "password_required")
+
+
 def _check_operator(db: Session, role: Role, operator_id: int | None) -> None:
     """Operators see only their own figures, so the account must say which operator it belongs to."""
     if operator_id is None:
@@ -262,7 +306,21 @@ def _check_admin_rights(db: Session, user: User, changes: dict[str, Any], actor:
     if actor and actor.id == user.id and demoted:
         raise ApiError(409, "cannot_demote_self")
     if user.role == Role.ADMIN and user.is_active and (deactivated or demoted):
-        # The rows are locked, so two admins cannot demote each other at the same moment.
-        admins = select(User.id).where(User.role == Role.ADMIN, User.is_active).order_by(User.id)
-        if set(db.scalars(admins.with_for_update())) <= {user.id}:
+        others = select(User.id).where(User.role == Role.ADMIN, User.is_active, User.id != user.id)
+        if db.scalar(others.limit(1)) is None:
             raise ApiError(409, "last_admin")
+
+
+def _locked(accounts: Select[tuple[User]]) -> Select[tuple[User]]:
+    """The accounts as they are now, closed to all other changes until the end of the transaction.
+
+    Hashing a password takes a while. Without the lock, a password change that began before an administrator's
+    reset could be written after it and undo it, which is just what an intruder in the account would try.
+
+    FOR NO KEY UPDATE and not FOR UPDATE: every line of the audit trail refers to an account. A stronger lock
+    would hold up the lines of other requests, until two of these wait for each other.
+
+    SQLite, used for local work only, has no such locks. There two admins can even demote each other at the
+    same moment; `python -m app.cli create-admin` opens the panel again.
+    """
+    return accounts.with_for_update(key_share=True).execution_options(populate_existing=True)

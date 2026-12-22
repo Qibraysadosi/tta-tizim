@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import os
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select, text
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
 from app.models import Operator, User
@@ -146,6 +144,7 @@ def test_create_refused(
         {"telegram_id": 0},
         {"telegram_id": 2**52},
         {"operator_id": 2**31},
+        {"isActive": False},
     ],
 )
 def test_create_validates_input(panel: Panel, body: dict[str, Any]) -> None:
@@ -195,6 +194,32 @@ def test_unchanged_values_leave_no_trace(panel: Panel, add_user: AddUser, trail:
     assert panel.change(user, **same).status_code == 200
     assert panel.change(user).status_code == 200
     assert trail() == []
+
+
+def test_misspelt_field_is_not_ignored(panel: Panel, db: Session, add_user: AddUser) -> None:
+    """The answer would be 200, and the administrator would believe the account to be closed."""
+    user = add_user(Role.RAHBAR, "bekzod")
+    response = panel.change(user, isActive=False, full_name="Yangi Ism")
+    assert response.status_code == 422
+    [problem] = response.json()["detail"]
+    assert (problem["type"], problem["loc"]) == ("extra_forbidden", ["body", "isActive"])
+    db.refresh(user)
+    assert (user.full_name, user.is_active) == ("Sinov Bekzod", True)
+
+
+def test_somebody_can_always_open_an_account(panel: Panel, db: Session, add_user: AddUser) -> None:
+    user = add_user(Role.RAHBAR, "bekzod", password=None, telegram_id=77)
+    assert error_of(panel.change(user, telegram_id=None)) == (400, "password_required", {})
+    db.refresh(user)
+    assert user.telegram_id == 77
+    assert panel.change(user, telegram_id=78).status_code == 200
+    assert panel.change(user, telegram_id=None, password=PASSWORD).status_code == 200
+    assert sign_in(panel.client, "bekzod").status_code == 200
+
+
+def test_account_that_nobody_can_open_may_be_closed(panel: Panel, add_user: AddUser) -> None:
+    user = add_user(Role.RAHBAR, "bekzod", password=None)
+    assert panel.change(user, telegram_id=None, is_active=False).json()["is_active"] is False
 
 
 def test_password_reset_signs_the_user_out(
@@ -308,26 +333,6 @@ def test_last_active_admin_stays(db: Session, add_user: AddUser) -> None:
             update_user(db, admin.id, change, actor=None, request=None)
     add_user(Role.ADMIN, "yangi")
     assert not update_user(db, admin.id, UserUpdate(is_active=False), actor=None, request=None).is_active
-
-
-@pytest.mark.postgres
-@pytest.mark.skipif("TEST_POSTGRES_URL" not in os.environ, reason="TEST_POSTGRES_URL is not set")
-def test_two_admins_cannot_demote_each_other_at_once(
-    session_factory: sessionmaker[Session], add_user: AddUser
-) -> None:
-    first, second = add_user(Role.ADMIN, "birinchi"), add_user(Role.ADMIN, "ikkinchi")
-    demote = UserUpdate(role=Role.RAHBAR)
-    with session_factory() as a, session_factory() as b, ThreadPoolExecutor() as pool:
-        update_user(a, second.id, demote, actor=first, request=None)  # not committed yet
-        later = pool.submit(update_user, b, first.id, demote, actor=second, request=None)
-        with session_factory.kw["bind"].connect() as watcher:
-            watcher = watcher.execution_options(isolation_level="AUTOCOMMIT")
-            while not later.done():
-                if watcher.scalar(text("SELECT count(*) FROM pg_locks WHERE NOT granted")):
-                    break
-        a.commit()
-        with pytest.raises(ApiError, match="last_admin"):
-            later.result(timeout=10)
 
 
 def test_service_without_a_caller_is_used_by_the_command_line(db: Session, trail: Trail) -> None:

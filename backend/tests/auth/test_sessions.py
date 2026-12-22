@@ -181,6 +181,42 @@ def test_logout(client: TestClient, add_user: AddUser, trail: Trail) -> None:
     assert len(trail()) == 2
 
 
+def test_logout_everywhere(client: TestClient, db: Session, add_user: AddUser, trail: Trail) -> None:
+    """Unlike the ordinary one, it also ends sessions of which somebody else holds the cookie or the token."""
+    user, other = add_user(), add_user(login="bekzod")
+    headers = {"Authorization": f"Bearer {sign_in(client, 'aziza').json()['access_token']}"}
+    stolen = client.cookies[COOKIE]
+    client.post("/api/auth/logout")
+    use_cookie(client, stolen)
+    assert client.post("/api/auth/refresh").status_code == 200
+
+    response = client.post("/api/auth/logout-everywhere", headers=headers)
+    assert (response.status_code, response.content) == (204, b"")
+    assert response.headers["set-cookie"].startswith('tta_refresh="";')
+    assert error_of(client.get("/api/auth/me", headers=headers)) == NOT_AUTHENTICATED
+    use_cookie(client, stolen)
+    assert error_of(client.post("/api/auth/refresh")) == NOT_AUTHENTICATED
+
+    assert [(line.action, line.user_id) for line in trail()] == [
+        ("login", user.id),
+        ("logout", user.id),
+        ("logout_everywhere", user.id),
+    ]
+    assert client.get("/api/auth/me", headers=bearer(other)).status_code == 200
+    assert sign_in(client, "aziza").status_code == 200
+
+
+def test_logout_everywhere_needs_a_session(
+    client: TestClient, db: Session, add_user: AddUser, trail: Trail
+) -> None:
+    """The cookie is not enough: a forged form could otherwise sign people out."""
+    user = add_user()
+    use_cookie(client, create_token(TokenKind.REFRESH, user.id, 0))
+    assert error_of(client.post("/api/auth/logout-everywhere")) == NOT_AUTHENTICATED
+    db.refresh(user)
+    assert (user.token_version, trail()) == (0, [])
+
+
 # --- Password -----------------------------------------------------------------------------------------
 
 

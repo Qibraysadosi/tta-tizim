@@ -20,7 +20,7 @@ from app.main import create_app
 from app.models import User
 from app.models.enums import Role
 from tests.auth.conftest import AddUser, Clock, Trail
-from tests.auth.helpers import PASSWORD, error_of, sign_in
+from tests.auth.helpers import PASSWORD, bearer, error_of, sign_in
 
 LIMIT = 5  # settings.login_max_attempts
 WINDOW = 15  # settings.login_window_minutes
@@ -134,6 +134,8 @@ def test_old_hashes_are_renewed(client: TestClient, db: Session, add_user: AddUs
         '{"login": "azi\\u0000za", "password": "x"}',  # PostgreSQL has no NUL in texts
         '{"login": "aziza", "password": null}',
         '{"login": ["aziza"], "password": "x"}',
+        '{"login": NaN, "password": "x"}',  # these two cannot be repeated in a JSON answer
+        '{"login": "\\ud800", "password": "x"}',
         "[]",
         "{",
     ],
@@ -141,8 +143,16 @@ def test_old_hashes_are_renewed(client: TestClient, db: Session, add_user: AddUs
 def test_malformed_bodies(client: TestClient, trail: Trail, body: str) -> None:
     response = client.post("/api/auth/login", content=body, headers={"Content-Type": "application/json"})
     assert response.status_code == 422
-    assert isinstance(response.json()["detail"], list)  # FastAPI's own shape
+    for problem in response.json()["detail"]:
+        assert set(problem) == {"type", "loc", "msg", "ctx"}
+        assert all(type(limit) in (int, float) for limit in problem["ctx"].values())
     assert trail() == []
+
+
+def test_answer_does_not_repeat_the_password(client: TestClient) -> None:
+    response = sign_in(client, "aziza", "maxfiy" + "x" * 200)
+    assert response.json()["detail"][0]["loc"] == ["body", "password"]
+    assert "maxfiy" not in response.text
 
 
 def test_overlong_input(client: TestClient) -> None:
@@ -240,23 +250,95 @@ def test_one_address_trying_many_logins(
     assert sign_in(client, "aziza", x_forwarded_for="203.0.113.8").status_code == 200
 
 
-def test_parallel_guesses_do_not_slip_past_the_limit(tmp_path: Path) -> None:
+def test_one_login_from_many_addresses(
+    client: TestClient, add_user: AddUser, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Whoever takes a new address for every guess is stopped as well, but nobody can lock the owner out."""
+    monkeypatch.setattr(get_settings(), "trusted_proxy_count", 1)
+    add_user(login="aziza")
+    add_user(login="bekzod")
+    office, elsewhere = "198.51.100.7", "192.0.2.1"
+    assert sign_in(client, "aziza", x_forwarded_for=office).status_code == 200
+    for number in range(LIMIT * 10 - 1):
+        fail(client, x_forwarded_for=f"203.0.113.{number}")
+    clock.advance(minutes=5)
+    fail(client, x_forwarded_for=elsewhere)
+    assert_blocked(client, "aziza", 10 * 60, x_forwarded_for=elsewhere)
+    assert_blocked(client, "aziza", 10 * 60, x_forwarded_for="192.0.2.2")
+    assert sign_in(client, "bekzod", x_forwarded_for=elsewhere).status_code == 200
+    # The owner gets in from the usual address. The guesser gains nothing by that.
+    assert sign_in(client, "aziza", x_forwarded_for=office).status_code == 200
+    assert_blocked(client, "aziza", 10 * 60, x_forwarded_for=elsewhere)
+    clock.advance(minutes=10)
+    assert sign_in(client, "aziza", x_forwarded_for=elsewhere).status_code == 200
+
+
+def test_unknown_login_from_many_addresses(
+    client: TestClient, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same answers as for a real one, otherwise they would tell which logins exist."""
+    monkeypatch.setattr(get_settings(), "trusted_proxy_count", 1)
+    for number in range(LIMIT * 10):
+        fail(client, "nomalum", x_forwarded_for=f"203.0.113.{number}")
+    assert_blocked(client, "nomalum", WINDOW * 60, x_forwarded_for="192.0.2.1")
+
+
+@pytest.mark.parametrize(("days", "is_known"), [(89, True), (90, False)])
+def test_how_long_an_address_stays_known(
+    client: TestClient,
+    add_user: AddUser,
+    clock: Clock,
+    monkeypatch: pytest.MonkeyPatch,
+    days: int,
+    is_known: bool,
+) -> None:
+    monkeypatch.setattr(get_settings(), "trusted_proxy_count", 1)
+    add_user(login="aziza")
+    assert sign_in(client, "aziza", x_forwarded_for="198.51.100.7").status_code == 200
+    clock.advance(days=days)
+    for number in range(LIMIT * 10):
+        fail(client, x_forwarded_for=f"203.0.113.{number}")
+    answer = sign_in(client, "aziza", x_forwarded_for="198.51.100.7").status_code
+    assert answer == (200 if is_known else 429)
+
+
+def test_ipv6_network_counts_as_one_address(
+    client: TestClient, add_user: AddUser, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every connection has 2**64 addresses to choose from."""
+    monkeypatch.setattr(get_settings(), "trusted_proxy_count", 1)
+    add_user(login="aziza")
+    for number in range(LIMIT):
+        fail(client, x_forwarded_for=f"2001:db8:0:7:{number:x}::1")
+    assert_blocked(client, "aziza", WINDOW * 60, x_forwarded_for="2001:db8:0:7:ffff::1")
+    assert sign_in(client, "aziza", x_forwarded_for="2001:db8:0:8::1").status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("path", "body", "refusal"),
+    [
+        ("login", {"login": "aziza", "password": "xato"}, 401),
+        ("password", {"current_password": "xato", "new_password": "ogri-parol-1"}, 400),
+    ],
+)
+def test_parallel_guesses_do_not_slip_past_the_limit(
+    tmp_path: Path, path: str, body: dict[str, str], refusal: int
+) -> None:
     """Needs a database with one connection per session, unlike the shared in-memory one."""
     engine = build_engine(f"sqlite:///{tmp_path / 'parallel.sqlite3'}")
     Base.metadata.create_all(engine)
     sessions = sessionmaker(engine, expire_on_commit=False)
+    user = User(
+        role=Role.ADMIN, login="aziza", full_name="Aziza", password_hash=security.hash_password(PASSWORD)
+    )
     with sessions.begin() as db:
-        db.add(
-            User(
-                role=Role.ADMIN,
-                login="aziza",
-                full_name="Aziza",
-                password_hash=security.hash_password(PASSWORD),
-            )
-        )
+        db.add(user)
     app = create_app()
     app.dependency_overrides[get_sessionmaker] = lambda: sessions
+
+    def guess(_number: int) -> int:
+        return client.post(f"/api/auth/{path}", json=body, headers=bearer(user)).status_code
+
     with TestClient(app) as client, ThreadPoolExecutor(20) as pool:
-        answers = pool.map(lambda n: sign_in(client, "aziza", f"xato-parol-{n}").status_code, range(20))
-        assert Counter(answers) == {401: LIMIT, 429: 20 - LIMIT}
+        assert Counter(pool.map(guess, range(20))) == {refusal: LIMIT, 429: 20 - LIMIT}
     engine.dispose()

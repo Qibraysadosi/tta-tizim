@@ -12,6 +12,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.core.security import TokenKind, create_token
 from app.models.enums import Role
@@ -28,6 +29,7 @@ EXPECTED: dict[tuple[str, str], set[Role] | Literal["public"]] = {
     ("GET", "/api/audit"): ADMIN,
     ("POST", "/api/auth/login"): "public",
     ("POST", "/api/auth/logout"): "public",
+    ("POST", "/api/auth/logout-everywhere"): EVERYONE,
     ("GET", "/api/auth/me"): EVERYONE,
     ("POST", "/api/auth/password"): EVERYONE,
     ("POST", "/api/auth/refresh"): EVERYONE,  # by cookie
@@ -107,17 +109,19 @@ def test_table_is_complete(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize("role", [None, *Role], ids=lambda role: role or "anonymous")
-def test_access(client: TestClient, add_user: AddUser, role: Role | None) -> None:
+def test_access(client: TestClient, db: Session, add_user: AddUser, role: Role | None) -> None:
     """Calls every endpoint without a body and with ids that do not exist.
 
     Whoever has access therefore gets an answer such as 200, 404 or 422, but never 401 or 403.
     """
     user = add_user(role) if role else None
-    headers = bearer(user) if user else {}
+    headers = {}
     answers = {}
     for method, path in EXPECTED:
-        client.cookies.clear()  # an earlier call may have replaced or removed it
+        client.cookies.clear()  # an earlier call may have replaced it, removed it or ended the session
         if user:
+            db.refresh(user)
+            headers = bearer(user)
             client.cookies.set("tta_refresh", create_token(TokenKind.REFRESH, user.id, user.token_version))
         url = re.sub(r"{[^}]+}", "999999", path)
         answers[method, path] = client.request(method, url, headers=headers).status_code

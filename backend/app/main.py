@@ -1,25 +1,34 @@
-"""Application factory: the API, the built frontend and the security headers around both."""
+"""Application factory: the API, the built frontend, and what applies to every request and answer."""
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException
-from starlette.responses import Response
+from starlette.middleware.body_limit import RequestBodyLimitResponder
+from starlette.responses import JSONResponse, Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app import __version__
 from app.api import create_api_router
-from app.api.errors import ApiError, handle_api_error
+from app.api.errors import ApiError, handle_api_error, handle_large_body, handle_validation_error
 from app.core.config import get_settings
 from app.db.session import get_sessionmaker
 from app.services.importers import service as import_jobs
 
+logger = logging.getLogger(__name__)
+
 DOCS_PATH = "/api/docs"
+
+# JSON is read into memory before anybody asks who sent it, so it has to stay small. An endpoint that needs
+# more says so in its decorator, or a group of them on its router: `max_body_size=2 * MB`.
+MAX_BODY_SIZE = 64 * 1024
 
 # Only our own files, plus the script that every Telegram Mini App has to load. Telegram's web clients
 # show Mini Apps in a frame, all other sites are not allowed to.
@@ -43,6 +52,8 @@ DOCS_POLICY = CONTENT_POLICY | {
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Clean up after the previous run before the first request is accepted."""
+    if get_settings().has_temporary_key:
+        logger.warning("SECRET_KEY is not set: everybody has to sign in again after the next restart")
     sessions = app.dependency_overrides.get(get_sessionmaker, get_sessionmaker)()
     import_jobs.on_startup(sessions)
     yield
@@ -60,8 +71,12 @@ def create_app() -> FastAPI:
         swagger_ui_oauth2_redirect_url=None,
         lifespan=lifespan,
     )
+    app.add_middleware(BodyLimit)
     app.add_middleware(SecurityHeaders)
     app.exception_handler(ApiError)(handle_api_error)
+    app.exception_handler(RequestValidationError)(handle_validation_error)
+    app.exception_handler(413)(handle_large_body)
+    app.exception_handler(Exception)(handle_crash)
     app.include_router(create_api_router(), prefix="/api")
     if settings.frontend_dist.is_dir():
         # The router's fallback and not a mount at "/", which would also swallow "405 Method Not Allowed".
@@ -99,6 +114,40 @@ def _security_headers(path: str) -> dict[str, str]:
     if _is_api(path):
         headers["Cache-Control"] = "no-store"
     return headers
+
+
+async def handle_crash(request: Request, _error: Exception) -> JSONResponse:
+    """The answer to an unexpected error, which itself goes to the log.
+
+    It is sent from outside of all middleware, so the security headers have to be added here.
+    """
+    headers = _security_headers(request.scope["path"])
+    return await handle_api_error(request, ApiError(500, "server_error", headers=headers))
+
+
+class BodyLimit:
+    """Stops reading a body that exceeds MAX_BODY_SIZE or the `max_body_size` of its endpoint."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        await _BodyCounter(self.app, MAX_BODY_SIZE)(scope, receive, send)
+
+
+class _BodyCounter(RequestBodyLimitResponder):
+    """The framework's own counter, except that our answers get through.
+
+    When a request declares too large a body, the original puts a plain text in place of whatever the endpoint
+    answers, and the error code would never arrive.
+    """
+
+    async def send_with_limit(self, message: Message) -> None:
+        self.response_started = True
+        await self.send(message)
 
 
 class Frontend(StaticFiles):

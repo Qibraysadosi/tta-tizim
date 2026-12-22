@@ -30,4 +30,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
 ENTRYPOINT ["sh", "/usr/local/bin/panel-entrypoint"]
 # One process on purpose: background imports and their lock live in its memory (docs/ARXITEKTURA.md).
 # No access log: the addresses contain search texts, that is, people's names and phone numbers.
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-server-header", "--timeout-graceful-shutdown", "20"]
+# No proxy headers: the application reads X-Forwarded-For itself, as far as TRUSTED_PROXY_COUNT allows.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-server-header", "--no-proxy-headers", "--timeout-graceful-shutdown", "20"]

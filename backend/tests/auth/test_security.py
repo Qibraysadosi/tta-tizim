@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -10,7 +11,7 @@ from argon2 import PasswordHasher
 from fastapi import Request
 
 from app.core import security
-from app.core.config import get_settings
+from app.core.config import REPO_DIR, get_settings
 from app.core.security import TokenClaims, TokenKind, client_ip, create_token, read_token, verify_password
 from app.core.security import _hasher as production_hasher  # bound before the fixture replaces it
 
@@ -127,7 +128,9 @@ CLIENT = "203.0.113.7"
         (1, [f"6.6.6.6,{CLIENT} "], CLIENT),
         (1, ["noma'lum"], SOCKET),
         (1, [f"{CLIENT}, "], SOCKET),
-        (1, ["2001:DB8::0:1"], "2001:db8::1"),
+        (1, ["2001:DB8:0:7::0:1"], "2001:db8:0:7::/64"),  # its owner can change the rest at will
+        (1, ["2001:db8:0:7:1:2:3:4"], "2001:db8:0:7::/64"),
+        (1, [f"::ffff:{CLIENT}"], CLIENT),  # IPv4 written as IPv6
         (2, [f"6.6.6.6, {CLIENT}, 198.51.100.1"], CLIENT),
         (2, [f"6.6.6.6, {CLIENT}", "198.51.100.1"], CLIENT),  # the header may come in several lines
         (2, [CLIENT], SOCKET),  # fewer hops than configured: one proxy was bypassed
@@ -139,6 +142,19 @@ def test_client_ip(
     monkeypatch.setattr(get_settings(), "trusted_proxy_count", proxies)
     headers = [(b"x-forwarded-for", line.encode()) for line in forwarded]
     assert client_ip(Request({"type": "http", "headers": headers, "client": (SOCKET, 50000)})) == expected
+
+
+def test_address_of_a_direct_ipv6_connection() -> None:
+    request = Request({"type": "http", "headers": [], "client": ("2001:db8:0:7::1", 50000)})
+    assert client_ip(request) == "2001:db8:0:7::/64"
+
+
+def test_container_leaves_forwarded_addresses_to_us() -> None:
+    """uvicorn would believe local callers, whatever TRUSTED_PROXY_COUNT says."""
+    lines = (REPO_DIR / "deploy" / "Dockerfile").read_text("utf-8").splitlines()
+    [command] = [json.loads(line.removeprefix("CMD ")) for line in lines if line.startswith("CMD ")]
+    assert command[0] == "uvicorn"
+    assert "--no-proxy-headers" in command
 
 
 def test_client_ip_without_a_connection() -> None:

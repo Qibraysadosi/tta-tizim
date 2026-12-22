@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from enum import StrEnum
 from functools import cache
-from ipaddress import ip_address
+from ipaddress import IPv4Address, ip_address, ip_network
 
 import jwt
 from argon2 import PasswordHasher
@@ -96,21 +96,34 @@ def keyed_digest(text: str) -> str:
 
 
 def client_ip(request: Request) -> str | None:
-    """Address of the person's device, as far as it can be trusted.
+    """Where the person is connected from, as far as it can be trusted.
 
     Every proxy appends the address it was contacted from to X-Forwarded-For. Only the last
     `trusted_proxy_count` entries come from our own proxies; whatever stands further left was sent by the
     caller and may be invented. Without a usable entry the address of the connection itself is taken.
+
+    uvicorn has to run with `--no-proxy-headers`. Otherwise it believes the header of every caller on the same
+    machine and puts the invented address in place of the connection's before we see it.
     """
     connection = request.client.host if request.client else None
     hops = get_settings().trusted_proxy_count
     forwarded = ",".join(request.headers.getlist("x-forwarded-for")).split(",")
-    if not hops or len(forwarded) < hops:
-        return connection
+    trusted = forwarded[-hops] if 0 < hops <= len(forwarded) else ""
+    return _canonical(trusted) or _canonical(connection or "") or connection
+
+
+def _canonical(address: str) -> str | None:
+    """What counts as one caller: an IPv4 address or an IPv6 network (/64). None when the text is no address.
+
+    Inside its network an IPv6 device picks addresses freely: most take a new one every day, and a guesser
+    could take one for every attempt.
+    """
     try:
-        return str(ip_address(forwarded[-hops].strip()))
+        parsed = ip_address(address.strip())
     except ValueError:
-        return connection
+        return None
+    ipv4 = parsed if isinstance(parsed, IPv4Address) else parsed.ipv4_mapped
+    return str(ipv4 or ip_network((parsed, 64), strict=False))
 
 
 def _secret() -> str:

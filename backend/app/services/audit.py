@@ -16,10 +16,12 @@ from app.models import AuditLog, User
 LOGIN = "login"
 LOGIN_FAILED = "login_failed"
 
-# International numbers with a plus sign, or local ones in any usual spelling: 001234567, 998 00 123-45-67.
+# International numbers with a plus sign, or local ones in any usual spelling: 001234567, 998 00 123-45-67,
+# 00.123.45.67. Phones and word processors like to replace the hyphens with typographic dashes.
+_GAP = r"[\s()./‐‑‒–—−-]*"
 _PHONE = re.compile(
-    r"\+\d(?:[\s()-]*\d){8,14}"
-    r"|(?<!\d)(?:998[\s()-]*)?\d{2}[\s()-]*\d{3}[\s()-]*\d{2}[\s()-]*\d{2}(?!\d)"
+    rf"\+\d(?:{_GAP}\d){{8,14}}"
+    rf"|(?<!\d)(?:998{_GAP})?\d{{2}}{_GAP}\d{{3}}{_GAP}\d{{2}}{_GAP}\d{{2}}(?!\d)"
 )
 
 

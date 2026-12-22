@@ -82,6 +82,28 @@ curl http://127.0.0.1:8010/api/health
 
 `{"status":"ok", …}` chiqsa, panel ishlayapti. Hozircha u faqat shu serverning ichidan ochiladi.
 
+### Avval o'ylab topilgan ma'lumotda ko'rmoqchi bo'lsangiz
+
+Demo nusxa asosiy panelga aralashmaydi: bazasi ham, porti ham alohida.
+
+```sh
+cd /root/tta-tizim
+export COMPOSE_PROJECT_NAME=tta-panel-demo PANEL_PORT=8019
+docker compose up -d --build --wait
+docker compose exec app python -m app.cli demo
+```
+
+Oxirgi buyruq 8 000 ta soxta lidni yuklaydi (1–2 daqiqa) va uchta hisob (`admin`, `rahbar`, `operator`) parolini ko'rsatadi. Kompyuteringizdan ko'rish: `ssh -L 8019:127.0.0.1:8019 root@SERVER_IP`, so'ng brauzerda `http://localhost:8019`.
+
+Ko'rib bo'lgach, demo nusxani bazasi bilan birga o'chiring va oynani yoping:
+
+```sh
+cd /root/tta-tizim
+export COMPOSE_PROJECT_NAME=tta-panel-demo PANEL_PORT=8019
+docker compose down --volumes
+exit
+```
+
 ## 3. Domen va HTTPS
 
 **1-qadam.** Domen boshqaruvida `panel` nomli **A** yozuv qo'shing, qiymati — server IP manzili.
@@ -263,7 +285,7 @@ docker compose logs --tail 60 app
 |---|---|
 | `no configuration file provided` yoki `.env: no such file` | Boshqa papkadasiz: `cd /root/tta-tizim`. Papka to'g'ri bo'lsa, `.env` yo'q: 2-bo'lim, 2-qadam |
 | `POSTGRES_PASSWORD .env faylida yozilmagan` | `.env` da qiymat bo'sh qolgan. Saqlab qo'ygan nusxangizdan qaytaring. Panel hali ishga tushmagan bo'lsa: `rm .env && sh deploy/init-env.sh` |
-| `SECRET_KEY must be set…` | `.env` da `SECRET_KEY` bo'sh yoki 32 belgidan qisqa |
+| `SECRET_KEY yozilmagan yoki 32 belgidan qisqa…` | Xabarda aytilganidek: `.env` dagi `SECRET_KEY` ni to'ldiring |
 | `password authentication failed for user "tta"` | `.env` dagi parol bazanikidan boshqa, masalan `.env` yo'qolib, yangisi yaratilgan. **Ma'lumot joyida, hech narsani o'chirmang.** Jadval ostidagi buyruq bazaga yangi parolni beradi |
 | `port is already allocated`, `address already in use` | Port band: `.env` da `PANEL_PORT` ni o'zgartiring, Caddy sozlamasida ham |
 | Sahifa yangilansa, qayta kirish so'raydi | Panel `http://` orqali ochilgan. HTTPS dan foydalaning |
