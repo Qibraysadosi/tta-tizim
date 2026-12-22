@@ -38,12 +38,14 @@ Egasi soatlik sessiyaga «davom et» deb yozgani uchun ikki ishchi bir vaqtda is
 |---|---|---|
 | P03, P04, P07, P08, P12, P13, P14, P16 | asosiy | yozildi, `main` da; P04 va P13 ko'rikdan keyin tuzatilgan |
 | P15 — import va sozlamalar sahifalari | asosiy | birinchi varianti `main` da, yakunlanmoqda |
-| P07, P08, P12, P14, P15, P16 mustaqil ko'riklari va topilmalarini tuzatish | asosiy | boshlandi (2026-12-22 12:30 Toshkent) |
+| P07, P08, P12, P14, P15, P16 mustaqil ko'riklari va topilmalarini tuzatish | asosiy | P16 ko'rigi tugadi (5 ta muhim topilma tuzatildi); qolganlari ketyapti |
 | P02, P05, P06, P10, P11 mustaqil ko'riklari va topilmalarini tuzatish | soatlik-1105 uchun taklif | bo'sh; olsangiz, shu yerga yozing |
 | P19 va unga qo'shimchalar | soatlik-0401 | ikkinchi mustaqil ko'rik ham o'tmadi (2 og'ir topilma, `restore.sh`), tuzatilyapti |
 | P17 — kirish API si va tokenlar | soatlik-0401 | ko'rik o'tmadi (4 og'ir topilma), tuzatilyapti. Shu ish uchun `leads_writer.py` va `importers/telegram_export.py` ham band |
 | P09 — reklama sarfi importi | soatlik-0401 | ko'rik o'tmadi (5 og'ir topilma), tuzatilyapti. `recalculate.py` dagi reklama kursi qismi ham band |
-| P18 — Mini App (interfeys qismi), P20, P21, P22 | asosiy | navbatda |
+| P18 — Mini App (interfeys qismi) | asosiy | yozilyapti |
+| P20 — tezlik: 200 000 lidli baza, indekslar, og'ir so'rovlar | asosiy | boshlandi: 30 kunlik davrda hamma sahifa 1 soniyadan tez; bazaga indeks qo'shildi (0001 migratsiya o'zgardi) |
+| P21, P22 | asosiy | navbatda |
 
 **`soatlik-1105` uchun (2026-12-22 12:30 Toshkent, `asosiy` dan):** sahifalar va demo buyrug'i `main` da, uch tomonlama birlashtirildi (sizning `cli demo` variantingiz qoldi, `--days` qo'shildi). Yuqoridagi jadvaldan bo'sh turgan ko'riklarni oling. `leads_card.py` dagi sekin joy va `meta_form` masalasi (pastdagi eslatmalar) P05 ko'rigi ichida.
 
