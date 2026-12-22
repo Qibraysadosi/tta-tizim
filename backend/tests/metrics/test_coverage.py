@@ -2,10 +2,10 @@
 
 lead  course  district   citizen
 1     Massaj  Yunusobod  found
-2     Massaj  Yunusobod  found
+2     Massaj  Yunusobod  found, to be checked
 3     Massaj  Chilonzor  not found
-4     SMM     Chilonzor  found, but gone from the latest voucher list
-5     –       –          found
+4     SMM     Chilonzor  found, to be checked, but gone from the latest voucher list
+5     –       –          found, one of several namesakes
 6     SMM     Yunusobod  not checked yet (no row in `matches`)
 """
 
@@ -17,7 +17,7 @@ from typing import NamedTuple
 import pytest
 from sqlalchemy.orm import Session
 
-from app.models.enums import ParseState
+from app.models.enums import MatchFlag, ParseState
 from app.services.metrics.coverage import Coverage, coverage_by, voucher_coverage
 from app.services.metrics.filters import UNKNOWN, Filters, GroupBy
 from tests.factories import make_citizen, make_course, make_district, make_lead, make_match
@@ -40,11 +40,12 @@ def ids(db: Session) -> Ids:
     first, second = (make_lead(db, course_id=massaj, district_id=yunusobod) for _ in range(2))
     citizen = make_citizen(db)
     make_match(db, first, citizen)
-    make_match(db, second, citizen)  # two applications of one person: both leads are covered
+    # two applications of one person: both leads are covered
+    make_match(db, second, citizen, flags=[MatchFlag.CHECK])
     make_match(db, make_lead(db, course_id=massaj, district_id=chilonzor))
     retired = make_citizen(db, is_active=False)
-    make_match(db, make_lead(db, course_id=smm, district_id=chilonzor), retired)
-    make_match(db, make_lead(db), make_citizen(db))
+    make_match(db, make_lead(db, course_id=smm, district_id=chilonzor), retired, flags=[MatchFlag.CHECK])
+    make_match(db, make_lead(db), make_citizen(db), flags=[MatchFlag.MULTIPLE])
     make_lead(db, course_id=smm, district_id=yunusobod)
     make_match(db, make_lead(db, parse_state=ParseState.UNRECOGNIZED), citizen)
     return Ids(massaj, smm, yunusobod, chilonzor)
@@ -52,15 +53,16 @@ def ids(db: Session) -> Ids:
 
 def test_coverage_of_a_day(db: Session, ids: Ids) -> None:
     coverage = voucher_coverage(db, TODAY)
-    assert coverage == Coverage(leads=6, found=3)  # 1, 2 and 5
+    assert coverage == Coverage(leads=6, found=3, to_check=1)  # 1, 2 and 5; to check: 2
     assert coverage.found_share == 0.5
 
 
 def test_coverage_by_district_and_course(db: Session, ids: Ids) -> None:
     by_district = {
-        g.key: (g.coverage.found, g.coverage.leads) for g in coverage_by(db, TODAY, GroupBy.DISTRICT)
+        g.key: (g.coverage.found, g.coverage.to_check, g.coverage.leads)
+        for g in coverage_by(db, TODAY, GroupBy.DISTRICT)
     }
-    assert by_district == {ids.yunusobod: (2, 3), ids.chilonzor: (0, 2), None: (1, 1)}
+    assert by_district == {ids.yunusobod: (2, 1, 3), ids.chilonzor: (0, 0, 2), None: (1, 0, 1)}
     by_course = coverage_by(db, TODAY, GroupBy.COURSE)
     assert [(g.key, g.coverage.found, g.coverage.leads) for g in by_course] == [
         (ids.massaj, 2, 3),
@@ -72,9 +74,9 @@ def test_coverage_by_district_and_course(db: Session, ids: Ids) -> None:
 
 def test_coverage_with_filters(db: Session, ids: Ids) -> None:
     here = Filters(DAY, DAY, course_ids=(ids.massaj, UNKNOWN), district_ids=(ids.yunusobod, ids.chilonzor))
-    assert voucher_coverage(db, here) == Coverage(leads=3, found=2)
+    assert voucher_coverage(db, here) == Coverage(leads=3, found=2, to_check=1)
     nobody = voucher_coverage(db, Filters(DAY, DAY, course_ids=(999,)))
-    assert nobody == Coverage(leads=0, found=0)
+    assert nobody == Coverage(leads=0, found=0, to_check=0)
     assert nobody.found_share is None
 
 
@@ -87,6 +89,6 @@ def test_empty_period_has_no_coverage(db: Session, ids: Ids) -> None:
 def test_without_a_voucher_list_coverage_is_unknown_not_zero(db: Session) -> None:
     make_match(db, make_lead(db))
     coverage = voucher_coverage(db, TODAY)
-    assert coverage == Coverage(leads=1, found=None)
+    assert coverage == Coverage(leads=1, found=None, to_check=None)
     assert coverage.found_share is None
     assert [g.coverage.found for g in coverage_by(db, TODAY, GroupBy.COURSE)] == [None]

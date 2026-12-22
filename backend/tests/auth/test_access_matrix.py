@@ -23,6 +23,7 @@ MANAGERS = {Role.ADMIN, Role.RAHBAR}  # everybody who sees all operators
 EVERYONE = {Role.ADMIN, Role.RAHBAR, Role.OPERATOR}
 
 EXPECTED: dict[tuple[str, str], set[Role] | Literal["public"]] = {
+    ("GET", "/api/ads"): MANAGERS,
     ("GET", "/api/audit"): ADMIN,
     ("POST", "/api/auth/login"): "public",
     ("POST", "/api/auth/logout"): "public",
@@ -31,6 +32,10 @@ EXPECTED: dict[tuple[str, str], set[Role] | Literal["public"]] = {
     ("POST", "/api/auth/refresh"): EVERYONE,  # by cookie
     ("POST", "/api/auth/telegram"): "public",
     ("GET", "/api/docs"): "public",
+    ("GET", "/api/funnel"): MANAGERS,
+    ("GET", "/api/groups"): MANAGERS,
+    ("GET", "/api/groups/exam"): MANAGERS,
+    ("GET", "/api/groups/{group_id}"): MANAGERS,
     ("GET", "/api/health"): "public",
     ("GET", "/api/imports"): ADMIN,
     ("POST", "/api/imports"): ADMIN,
@@ -39,7 +44,16 @@ EXPECTED: dict[tuple[str, str], set[Role] | Literal["public"]] = {
     ("POST", "/api/imports/{batch_id}/kind"): ADMIN,
     ("POST", "/api/imports/{batch_id}/mapping"): ADMIN,
     ("GET", "/api/imports/{batch_id}/preview"): ADMIN,
+    ("GET", "/api/leads"): EVERYONE,
+    ("GET", "/api/leads/{lead_id}"): EVERYONE,
+    ("GET", "/api/matching"): MANAGERS,
+    ("GET", "/api/meta"): EVERYONE,
     ("GET", "/api/openapi.json"): "public",
+    ("GET", "/api/operators"): EVERYONE,
+    ("GET", "/api/operators/daily"): EVERYONE,
+    ("GET", "/api/overview"): EVERYONE,
+    ("GET", "/api/quality"): MANAGERS,
+    ("GET", "/api/tabel"): MANAGERS,
     ("GET", "/api/users"): ADMIN,
     ("POST", "/api/users"): ADMIN,
     ("PATCH", "/api/users/{user_id}"): ADMIN,

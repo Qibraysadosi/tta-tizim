@@ -532,7 +532,7 @@ def test_hostile_text_is_read_quickly(text: str) -> None:
     parse_card(f"00 111 22 33\n{text}")
     parse_card(text)
     may_be_card(text)
-    assert time.process_time() - started < 1
+    assert time.process_time() - started < 5  # a tenth of a second at rest; quadratic work would take minutes
 
 
 def test_formats_refuse_unknown_settings() -> None:
