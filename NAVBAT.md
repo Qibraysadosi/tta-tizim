@@ -8,7 +8,7 @@ Bir-biriga bog'liq bo'lmagan paketlar parallel bajariladi. Band matni o'zgartiri
 - [x] P01 — Baza modellari va migratsiyalar
 - [ ] P02 — Tozalash moduli: telefon, ism, kurs, tuman
 - [ ] P03 — Sintetik ma'lumot generatori (make demo)
-- [ ] P04 — Kirish, foydalanuvchilar, rollar, audit
+- [x] P04 — Kirish, foydalanuvchilar, rollar, audit
 - [ ] P05 — Telegram eksporti importi va lid kartochkasi parseri
 - [ ] P06 — «Kursga yozilganlar» importi va ustun moslash ustasi
 - [ ] P07 — Vaucher ro'yxati importi
@@ -17,7 +17,7 @@ Bir-biriga bog'liq bo'lmagan paketlar parallel bajariladi. Band matni o'zgartiri
 - [ ] P10 — Solishtirish dvigateli (Q1–Q3 qoidalari)
 - [ ] P11 — Ko'rsatkichlar qatlami va kpi_daily
 - [ ] P12 — API yo'llari
-- [ ] P13 — Frontend asosi: tartib, kirish, navigatsiya, i18n, mavzu
+- [x] P13 — Frontend asosi: tartib, kirish, navigatsiya, i18n, mavzu
 - [ ] P14 — Sahifalar 2–7: bosh sahifa, lidlar, operatorlar, voronka, vaucher solishtirish, guruhlar
 - [ ] P15 — Sahifalar 8–12: tabel, reklama, hisobotlar, import, sozlamalar
 - [ ] P16 — Eksportlar: Excel, PDF, Word tabel
