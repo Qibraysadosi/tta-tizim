@@ -52,3 +52,9 @@ Har bir qaror: sana, nima, kim qaror qildi (egasi yoki taxmin), nega. Yangi qaro
 48. **2026-12-22 · taxmin.** Kirish API si bitta so'rovda 200 tagacha yozuv va 1 MB qabul qiladi. So'rovlar importlar bilan bitta navbatda turadi: 20 soniyada navbat kelmasa, «band» javobi qaytadi va hech narsa saqlanmaydi.
 49. **2026-12-22 · taxmin.** Audit jurnaliga API tokenni yaratish va bekor qilish yoziladi, botdan kelgan har bir lid emas: aks holda jurnal kuniga yuzlab bir xil qatorga to'lib ketardi.
 50. **2026-12-22 · taxmin.** Zaxiradan tiklash hozirgi baza ustiga yozilmaydi: nusxa yangi bazaga o'qiladi, tekshiriladi va keyin o'rin almashadi. Tiklashdan oldin hozirgi holatdan ham nusxa olinadi.
+51. **2026-12-22 · taxmin.** So'rov hajmi 64 KB bilan cheklangan (fayl yuklash va kirish API sida alohida chegara): cheklovsiz bitta katta so'rov 1 GB xotirali serverni to'xtatib qo'yardi.
+52. **2026-12-22 · taxmin.** Kirishga urinish chegarasi 15 daqiqada: bitta login va manzildan 5 ta, bitta manzildan 25 ta, bitta loginga hamma manzillardan 50 ta. Oxirgisi shu login avval kirgan manzillarga tegishli emas, shuning uchun egasi o'z telefonidan kiraveradi. Hujum paytida yangi manzildan kirib bo'lmaydi.
+53. **2026-12-22 · taxmin.** «Chiqish» faqat shu brauzerni chiqaradi, «Hamma qurilmalardan chiqish» esa hisobning hamma sessiyasini tugatadi. Telefon yo'qolsa, Telegram bog'lanishini ham olib tashlash kerak: Mini App o'zi qayta kiradi.
+54. **2026-12-22 · taxmin.** `SECRET_KEY` uchun tayyor qiymat yo'q: yozilmagan bo'lsa, serverdagi panel ishga tushmaydi va nima qilishni aytadi.
+55. **2026-12-22 · taxmin.** Sahifa faqat o'zida ko'rinib turgan filtrlarni qo'llaydi. Boshqa sahifada tanlangan filtr havolada saqlanadi, lekin ko'rinmaydigan joyda raqamlarni toraytirmaydi.
+56. **2026-12-22 · taxmin.** Reklama narxi oldingi davr bilan faqat 7 kun va undan uzun davrda solishtiriladi; vaucher narxi esa shubhali mosliklar ko'p bo'lgani uchun solishtirilmaydi.

@@ -23,3 +23,8 @@ Har bir sikl uchun 2–5 qator: vaqt (UTC), ishchi, nima qilindi. Yangi yozuv pa
 - P19 ga qo'shildi: `compose.yaml`, `init-env.sh`, `smoke-test.sh` va uning CI oqimi. Mustaqil ko'rik 3 ta og'ir topilma berdi (eng yomoni: tiklash skripti tiklanayotgan eski nusxani o'chirib yuborardi) — hammasi tuzatildi va sinovga kiritildi.
 - P09 va P17 yozildi, PostgreSQL'da ham yashil; mustaqil ko'rikda. `main` dagi ikkita PostgreSQL test xatosi tuzatildi.
 - **Xato:** mahalliy sinov buyrug'ida `*` qo'shtirnoqsiz qolib, 4 ta so'rov begona saytga (`sync.sh`) ketdi. Ichida faqat o'ylab topilgan ma'lumot bor edi: sinov logini va paroli, ~10 MB soxta jadval. Keyingi sinovlar faqat 127.0.0.1 ga cheklangan.
+
+## 2026-12-22 04:30–07:30 UTC · asosiy
+- Push qilindi: P07, P08 (fayl to'liq ro'yxatga o'xshamasa, savol beradi), P12 (14 ta o'qish yo'li, sozlamalar, lug'atlar, qayta hisoblash), P16 (Excel, PDF, Word tabel), P14 va P15 (sahifalar testlari va skrinshotlari bilan), demo server.
+- Ko'riklar: P04 (4 asosiy topilma) va P13 (7 asosiy topilma) — hammasi tuzatildi, hujumlar qayta sinaldi.
+- `soatlik-1105` bilan ikki marta yozilgan joylar birlashtirildi (demo buyrug'i, xato matnlari).

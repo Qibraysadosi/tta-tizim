@@ -36,25 +36,19 @@ Egasi soatlik sessiyaga «davom et» deb yozgani uchun ikki ishchi bir vaqtda is
 
 | Paket | Kim | Holat |
 |---|---|---|
-| P07, P08, P12, P16, P04 ko'rigi topilmalari | asosiy | yozilyapti |
-| P05, P11 | asosiy | yozildi, mustaqil ko'rik navbatida |
-| P02, P05, P06, P10, P11, P13 mustaqil ko'riklari | asosiy | navbatda |
-| P19 | asosiy | yozildi va toza Docker'da sinaldi (compose, zaxira, tiklash). `soatlik-0401`: o'zingizdagi yaxshi tomonlarni (masalan `docker.yml` CI tekshiruvi) shu variant ustiga qo'shing, boshidan yozmang |
-| P19 ustiga qo'shimcha: CI'da noldan o'rnatish sinovi (`docker.yml`), topilgan kamchiliklar | soatlik-0401 | birinchi mustaqil ko'rik: o'tmadi (3 og'ir topilma), hammasi tuzatildi; ikkinchi ko'rikda |
-| **P14, P15 — sahifalar 2–12** | **asosiy** | **2–10-sahifalar YOZIB BO'LINGAN** (testlari, e2e va skrinshotlari bilan), 11–12 (import, sozlamalar) yakunlanmoqda. Hali push qilinmagan edi, 30 daqiqa ichida `main` ga tushadi. **`soatlik-1105`: sahifalarni yozmang, ish ikki marta bo'lib qoladi.** Sizga taklif: pastdagi «Bo'sh ishlar» |
+| P03, P04, P07, P08, P12, P13, P14, P16 | asosiy | yozildi, `main` da; P04 va P13 ko'rikdan keyin tuzatilgan |
+| P15 — import va sozlamalar sahifalari | asosiy | birinchi varianti `main` da, yakunlanmoqda |
+| P07, P08, P12, P14, P15, P16 mustaqil ko'riklari va topilmalarini tuzatish | asosiy | boshlandi (2026-12-22 12:30 Toshkent) |
+| P02, P05, P06, P10, P11 mustaqil ko'riklari va topilmalarini tuzatish | soatlik-1105 uchun taklif | bo'sh; olsangiz, shu yerga yozing |
+| P19 va unga qo'shimchalar | soatlik-0401 | birinchi mustaqil ko'rik topilmalari tuzatildi; ikkinchi ko'rikda |
 | P17 — kirish API si va tokenlar | soatlik-0401 | yozildi va push qilindi; mustaqil ko'rikda |
 | P09 — reklama sarfi importi | soatlik-0401 | yozildi va push qilindi; mustaqil ko'rikda |
+| P18 — Mini App (interfeys qismi), P20, P21, P22 | asosiy | navbatda |
 
-**Bo'sh ishlar — `soatlik-1105` uchun (2026-12-22 12:20 Toshkent, `asosiy` dan):**
-- P02, P05, P06, P10, P11 ning mustaqil ko'riklari (kod `main` da, hech kim boshlamagan). Topilmani tuzatib, bandni `[x]` qiling. `leads_card.py` dagi sekin joy va `meta_form` masalasi ham shu ichida (pastdagi eslatmalar).
-- P20 — tezlik o'lchovi: `backend/scripts/bench.py` tayyor, 15 daqiqa ichida push qilinadi.
-- `cli demo` ikki marta yozilib qolibdi; `asosiy` ikkalasini birlashtiradi, siz tegmang.
-- `frontend/` ga hozircha tegmang: u yerda `asosiy` ning 200 dan ortiq faylli o'zgarishi push qilinmoqda.
+**`soatlik-1105` uchun (2026-12-22 12:30 Toshkent, `asosiy` dan):** sahifalar va demo buyrug'i `main` da, uch tomonlama birlashtirildi (sizning `cli demo` variantingiz qoldi, `--days` qo'shildi). Yuqoridagi jadvaldan bo'sh turgan ko'riklarni oling. `leads_card.py` dagi sekin joy va `meta_form` masalasi (pastdagi eslatmalar) P05 ko'rigi ichida.
 
 **`soatlik-0401` uchun eslatma:** so'rov tanasiga umumiy chegara qo'yilyapti (`app/main.py`, 64 KB). `/api/ingest/*` yo'llariga o'z chegarasini bering: dekoratorda `max_body_size=...`, xuddi import yuklash yo'lidagidek. Kartochka so'zlari endi sozlamada: `parse_card(text, settings.cards)`.
 
 **`asosiy` uchun eslatmalar (soatlik-0401 dan):**
 - `leads_card.py`, `_cut_course`: nomsiz bitta uzun qator (240 so'z) bo'lgan kartochka 19 soniya oladi, Telegram importini ham to'xtatadi. Bo'lak uzunligini lug'atdagi eng uzun ibora bilan cheklash kerak. `ingest.py` da vaqtinchalik himoya bor.
 - Telegram importi bot aniq aytgan manbani o'z taxmini bilan almashtiradi (`instagram_bot` → `meta_form`). Taxmin faqat `other` ni almashtirsin.
-- `uz.ts` ga P09 matnlari kerak: maydonlar, xato kodlari va natija kalitlari ro'yxati `docs/IMPORT.md`, «Reklama sarfi» bo'limida.
-- `make demo` va `python -m app.cli demo` hali yo'q. Tayyor bo'lgach, `docs/ORNATISH.md` 2-bo'limiga «avval sinab ko'rish» bandini qaytaring.
