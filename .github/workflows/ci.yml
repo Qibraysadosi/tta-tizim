@@ -67,3 +67,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Browser tests (Google Chrome, mocked API)
+        run: npm run e2e:shell
