@@ -1,3 +1,94 @@
+@import "@fontsource-variable/golos-text";
+@import "./styles/tokens.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Same widths as Golos Text, so the page does not jump when the web font arrives */
+@font-face {
+  font-family: "Golos fallback";
+  src: local("Arial"), local("Roboto");
+  size-adjust: 106%;
+}
+
+:root {
+  --topbar-height: 3.25rem;
+  --bottomnav-height: 3.625rem;
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
+}
+
+@layer base {
+  html {
+    @apply bg-ground font-sans text-ink;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    /* Not on <html>: that would change what 1rem means for every size in the panel */
+    @apply text-body;
+    /* Figures line up in every list, tile and table */
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: break-word;
+  }
+
+  /* A modal dialog is open: the page behind it must not scroll */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* A chart is focusable too, and browsers outline any SVG that was merely tapped */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  /* On a framed field the ring takes the place of the frame */
+  :is(input, select):focus-visible {
+    outline-offset: -1px;
+  }
+
+  /* Containers that receive focus only from code (page heading, dialog) need no ring */
+  [tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
+  button,
+  a,
+  select,
+  summary,
+  label {
+    touch-action: manipulation;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--accent);
+  }
+}
+
+@layer utilities {
+  /* The visible height of a phone screen; browsers before 2023 do not know `dvh` and use the first line */
+  .min-h-viewport {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -14,9 +14,12 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "e2e": "playwright test",
+    "e2e:shell": "playwright test --config playwright.shell.config.ts",
+    "e2e:shots": "playwright test --config playwright.shots.config.ts",
     "api-types": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {
+    "@fontsource-variable/golos-text": "5.3.1",
     "@tanstack/react-query": "5.108.9",
     "react": "18.3.1",
     "react-dom": "18.3.1",

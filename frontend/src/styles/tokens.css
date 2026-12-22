@@ -1,0 +1,177 @@
+/*
+ * Design tokens: the only place where colours are defined. tailwind.config.ts maps them to class names.
+ *
+ * Idea: the centre's own paper forms. Light theme is a ruled register sheet (white paper, blue-grey rules,
+ * dark blue ink); dark theme is the blackboard (green-black board, chalk). Sheets are divided by hairlines,
+ * not by floating cards. Colour carries meaning only: petrol = action, five pencil colours = lead status.
+ *
+ * Every text/background pair is at least 4.5:1 and every chart mark at least 3:1 on `--sheet`.
+ * Status and series colours are pairwise distinguishable with protanopia and deuteranopia (OKLab dE >= 8).
+ */
+:root {
+  color-scheme: light;
+
+  /* Surfaces, from the page background up to things that float above it */
+  --ground: #eaf2f3;
+  --sheet: #ffffff;
+  --sunken: #f3f7f8;
+  --raised: #ffffff;
+  --tabs: #dbe7ea;
+
+  /* Lines: `rule` separates content, `rule-strong` outlines controls (3:1) */
+  --rule: #cfdde1;
+  --rule-strong: #748b91;
+
+  /* Text levels */
+  --ink: #0f2931;
+  --ink-2: #3b545d;
+  --ink-3: #516972;
+
+  /* Action colour */
+  --accent: #036279;
+  --accent-strong: #004d60;
+  --accent-soft: #ddf1f6;
+  --on-accent: #ffffff;
+
+  /* Good, attention, bad */
+  --success: #03663e;
+  --success-soft: #dff5e7;
+  --warn: #7a5103;
+  --warn-soft: #fbedcd;
+  --danger: #ac281b;
+  --danger-soft: #ffe9e5;
+  --on-danger: #ffffff;
+
+  /* Lead status: mark (bars, dots), text on the soft fill, soft fill (badges) */
+  --keladi: #00764f;
+  --keladi-text: #016242;
+  --keladi-soft: #def5e8;
+  --oylayapti: #b58c00;
+  --oylayapti-text: #6a5102;
+  --oylayapti-soft: #f7eed8;
+  --kotarmadi: #5e7dc8;
+  --kotarmadi-text: #304d99;
+  --kotarmadi-soft: #e8effe;
+  --rad-etdi: #c52f15;
+  --rad-etdi-text: #8c2f1f;
+  --rad-etdi-soft: #fee9e5;
+  --raqam-yoq: #6f3a78;
+  --raqam-yoq-text: #72357c;
+  --raqam-yoq-soft: #f8e8fb;
+  --holatsiz: #b4c0c3;
+  --holatsiz-text: #3b545d;
+  --holatsiz-soft: #e9eff1;
+
+  /* Chart series that are not statuses, in fixed order; `other` is for the folded tail */
+  --series-1: #00a2c7;
+  --series-2: #8b3e09;
+  --series-3: #7955bf;
+  --series-4: #648900;
+  --series-5: #005f8a;
+  --series-6: #de628a;
+  --series-other: #8b9ba0;
+
+  --shadow-float: 0 1px 2px rgb(15 41 49 / 0.08), 0 12px 32px -8px rgb(15 41 49 / 0.28);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ground: #0d1d18;
+  --sheet: #162922;
+  --sunken: #1d312a;
+  --raised: #1f342d;
+  --tabs: #081510;
+
+  --rule: #32463f;
+  --rule-strong: #6f867d;
+
+  --ink: #eaf3ed;
+  --ink-2: #bdcbc4;
+  --ink-3: #9baca5;
+
+  --accent: #72d1e7;
+  --accent-strong: #9de5f7;
+  --accent-soft: #164049;
+  --on-accent: #04232c;
+
+  --success: #7fdba8;
+  --success-soft: #204531;
+  --warn: #f3c672;
+  --warn-soft: #4a3917;
+  --danger: #fba094;
+  --danger-soft: #592e28;
+  --on-danger: #2c0a06;
+
+  --keladi: #3fb785;
+  --keladi-text: #a4e5c4;
+  --keladi-soft: #214434;
+  --oylayapti: #d58d16;
+  --oylayapti-text: #ead297;
+  --oylayapti-soft: #473a1b;
+  --kotarmadi: #6196e4;
+  --kotarmadi-text: #c1d4fe;
+  --kotarmadi-soft: #2f3b56;
+  --rad-etdi: #d34635;
+  --rad-etdi-text: #ffc4b8;
+  --rad-etdi-soft: #53322b;
+  --raqam-yoq: #a25cac;
+  --raqam-yoq-text: #eec3f4;
+  --raqam-yoq-soft: #48334b;
+  --holatsiz: #586761;
+  --holatsiz-text: #bdcbc4;
+  --holatsiz-soft: #2a3b35;
+
+  --series-1: #29aed4;
+  --series-2: #cd845d;
+  --series-3: #897ae1;
+  --series-4: #767a27;
+  --series-5: #0276ae;
+  --series-6: #b3487e;
+  --series-other: #7b8a84;
+
+  --shadow-float: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+}
+
+/*
+ * Inside Telegram (src/lib/telegram.ts sets `data-telegram`) the neutral surfaces, text and action colour follow
+ * the user's Telegram theme. Secondary text and rules are mixed from Telegram's own text and background, because
+ * its "hint" colour is often too pale to read. Status and series colours stay ours: they carry meaning.
+ */
+@supports (color: color-mix(in srgb, red, blue)) {
+  :root[data-telegram] {
+    --tg-sheet: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color));
+    --tg-ink: var(--tg-theme-text-color);
+
+    --ground: var(--tg-theme-secondary-bg-color, var(--tg-theme-bg-color));
+    --sheet: var(--tg-sheet);
+    --raised: var(--tg-sheet);
+    --sunken: color-mix(in srgb, var(--tg-ink) 4%, var(--tg-sheet));
+    --tabs: color-mix(in srgb, var(--tg-ink) 6%, var(--ground));
+
+    --rule: color-mix(in srgb, var(--tg-ink) 14%, var(--tg-sheet));
+    --rule-strong: color-mix(in srgb, var(--tg-ink) 50%, var(--tg-sheet));
+
+    --ink: var(--tg-ink);
+    --ink-2: color-mix(in srgb, var(--tg-ink) 78%, var(--tg-sheet));
+    --ink-3: color-mix(in srgb, var(--tg-ink) 66%, var(--tg-sheet));
+
+    --holatsiz: color-mix(in srgb, var(--tg-ink) 34%, var(--tg-sheet));
+    --holatsiz-text: var(--ink-2);
+    --holatsiz-soft: color-mix(in srgb, var(--tg-ink) 9%, var(--tg-sheet));
+
+    /* Telegram's button colour is darkened so that white labels on it reach 4.5:1 */
+    --accent: color-mix(in srgb, var(--tg-theme-button-color) 80%, black);
+    --accent-strong: color-mix(in srgb, var(--tg-theme-button-color) 64%, black);
+    --accent-soft: color-mix(in srgb, var(--tg-theme-button-color) 16%, var(--tg-sheet));
+    --on-accent: var(--tg-theme-button-text-color, white);
+  }
+
+  /* On a dark theme the action colour is also used for text, so it is lightened and carries dark labels */
+  :root[data-telegram][data-theme="dark"] {
+    --accent: color-mix(in srgb, var(--tg-theme-button-color) 50%, white);
+    --accent-strong: color-mix(in srgb, var(--tg-theme-button-color) 34%, white);
+    --accent-soft: color-mix(in srgb, var(--tg-theme-button-color) 26%, var(--tg-sheet));
+    --on-accent: #10181d;
+  }
+}
