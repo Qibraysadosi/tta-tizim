@@ -41,6 +41,7 @@ export const home = {
   "home.alert.students_behind_pace": "ta o'quvchi hozirgidek qatnashsa, imtihonga qo'yilmaydi ({groups}\u00a0ta\u00a0guruhda)",
   "home.alert.neglected_leads": "ta lidga {hours} ish soatidan beri hech kim javob bermagan",
   "home.alert.import_failed": "ta fayl yuklanmay qoldi: {source}",
+  "home.unknown_file": "turi aniqlanmagan fayl",
   "home.alert.import_stale": "kundan beri yangilanmagan: {source}",
   "home.alert.import_missing": "Hali yuklanmagan: {source}",
   "home.alert.unrecognized_cards": "ta kartochkani panel o'qiy olmadi (30 kunda, {share})",

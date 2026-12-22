@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -31,10 +32,13 @@ SHARE = "0.0%"
 GROWTH = "+0.0%;-0.0%;0.0%"
 POINTS = f'+0.0" {t.POINTS}";-0.0" {t.POINTS}";0.0" {t.POINTS}"'
 DURATION = "[h]:mm"
+MINUTES_PER_DAY = 24 * 60
 DAY = "dd.mm.yyyy"
 
 FONT = "Calibri"
 LINE = 15.0  # height of a line of text, in points
+# What XML does not allow: openpyxl knows the control characters, but not the last two.
+_NOT_IN_XML = re.compile(f"{ILLEGAL_CHARACTERS_RE.pattern}|[\ufffe\uffff]")
 HAIRLINE = Border(bottom=Side(style="thin", color=look.RULE))
 
 
@@ -95,13 +99,16 @@ def put(cell: Cell, value: Value) -> None:
     if value is None:
         value = t.DASH
     if isinstance(value, str):
-        value = ILLEGAL_CHARACTERS_RE.sub("", value) or None
+        value = _NOT_IN_XML.sub("", value) or None
     cell.value = value
     if value and isinstance(value, str):
         cell.data_type = "s"
 
 
 def fill(cell: Cell, value: Value, number_format: str = TEXT, emphasis: Emphasis = Emphasis.PLAIN) -> None:
+    if number_format == DURATION and isinstance(value, float):
+        # The format cuts the seconds off; the panel and the PDF round them.
+        value = int(value * MINUTES_PER_DAY + 0.5) / MINUTES_PER_DAY
     put(cell, value)
     its_look = look_of(number_format, emphasis)
     cell.font, cell.fill, cell.border = its_look.font, its_look.fill, HAIRLINE
@@ -133,7 +140,7 @@ def new_book(title: str, author: str, *, write_only: bool = False) -> Workbook:
     if not write_only:
         book.remove(book.worksheets[0])
     book.properties.title = title
-    book.properties.creator = author
+    book.properties.creator = _NOT_IN_XML.sub("", author)
     return book
 
 

@@ -10,8 +10,9 @@ from collections.abc import Iterable, Iterator
 from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal
+from functools import cache
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.core.clock import local_day, local_today, utc_now
@@ -39,8 +40,8 @@ from app.schemas.overview import (
 from app.services.app_settings import AppSettings
 from app.services.importers.freshness import source_freshness
 from app.services.metrics import operators
-from app.services.metrics.ads import ad_summary
-from app.services.metrics.coverage import voucher_coverage
+from app.services.metrics.ads import AdSummary, ad_summary
+from app.services.metrics.coverage import Coverage, voucher_coverage
 from app.services.metrics.daily import daily_series
 from app.services.metrics.exam import ExamLists, ExamMark, Student, exam_lists
 from app.services.metrics.filters import Filters, change
@@ -72,9 +73,11 @@ def build_overview(db: Session, filters: Filters, settings: AppSettings, *, sees
     A lead that nobody has touched belongs to no operator. So with an operator filter the share of processed
     leads would always be 100 % and the neglected ones 0; they are left out, and the work itself is shown.
     """
+    # Tiles, costs and alerts ask for the same numbers: the database counts each of them once.
+    count_leads, count_vouchers = cache(lead_counts), cache(voucher_coverage)
     previous, today = filters.previous(), local_today()
     of_operators = bool(filters.operator_ids)
-    counts, counts_before = lead_counts(db, filters), lead_counts(db, previous)
+    counts, counts_before = count_leads(db, filters), count_leads(db, previous)
     neglected = None if of_operators else neglected_leads(db, filters, settings, limit=0)
     exam = exam_lists(db, settings, filters.course_ids, recent_only=True) if sees_all else None
     week = _days(filters, today - today.weekday() * DAY, today)
@@ -85,11 +88,11 @@ def build_overview(db: Session, filters: Filters, settings: AppSettings, *, sees
         as_of=data_as_of(db),
         tiles=OverviewTiles(
             today_leads=_count_tile(
-                _leads(lead_counts(db, _days(filters, today, today))),
-                _leads(lead_counts(db, _days(filters, today - DAY, today - DAY))),
+                _leads(count_leads(db, _days(filters, today, today))),
+                _leads(count_leads(db, _days(filters, today - DAY, today - DAY))),
             ),
             week_keladi=_count_tile(
-                _keladi(lead_counts(db, week)), _keladi(lead_counts(db, _week_before(week)))
+                _keladi(count_leads(db, week)), _keladi(count_leads(db, _week_before(week)))
             ),
             leads=LeadsTile(
                 **dict(_count_tile(_leads(counts), _leads(counts_before))),
@@ -102,9 +105,14 @@ def build_overview(db: Session, filters: Filters, settings: AppSettings, *, sees
             neglected=NeglectedTile(
                 count=neglected.count if neglected else None, hours=settings.leads.neglect_hours
             ),
-            voucher_coverage=_coverage_tile(db, filters, previous),
+            voucher_coverage=_coverage_tile(count_vouchers(db, filters), count_vouchers(db, previous)),
             not_admitted=len(exam.not_admitted) if exam else None,
-            cost_per_lead=_cost_tile(db, filters, previous) if sees_all else None,
+            cost_per_lead=_cost_tile(
+                ad_summary(db, filters, count_leads=count_leads, count_vouchers=count_vouchers),
+                ad_summary(db, previous, count_leads=count_leads, count_vouchers=count_vouchers),
+            )
+            if sees_all
+            else None,
         ),
         statuses=StatusCounts.model_validate(counts.statuses) if counts else None,
         work=_work(db, filters, week, month, settings) if of_operators else None,
@@ -153,8 +161,7 @@ def _share_tile(value: float | None, previous: float | None) -> ShareTile:
     return ShareTile(value=value, previous=previous, change=points)
 
 
-def _coverage_tile(db: Session, filters: Filters, previous: Filters) -> CoverageTile:
-    coverage, before = voucher_coverage(db, filters), voucher_coverage(db, previous)
+def _coverage_tile(coverage: Coverage | None, before: Coverage | None) -> CoverageTile:
     return CoverageTile(
         **dict(
             _share_tile(coverage.found_share if coverage else None, before.found_share if before else None)
@@ -165,9 +172,8 @@ def _coverage_tile(db: Session, filters: Filters, previous: Filters) -> Coverage
     )
 
 
-def _cost_tile(db: Session, filters: Filters, previous: Filters) -> CostTile:
-    summary = ad_summary(db, filters)
-    before = {costs.currency: costs.per_lead for costs in ad_summary(db, previous).costs}
+def _cost_tile(summary: AdSummary, previous: AdSummary) -> CostTile:
+    before = {costs.currency: costs.per_lead for costs in previous.costs}
 
     def number(amount: Decimal | None) -> float | None:
         return None if amount is None else float(amount)
@@ -261,7 +267,8 @@ def _import_alerts(db: Session, settings: AppSettings) -> Iterator[Alert]:
             yield _alert(AlertCode.IMPORT_STALE, source=source.kind, days=days)
     success = aliased(ImportBatch)
     repeated = exists().where(
-        success.kind == ImportBatch.kind,
+        # A file that nobody could read has no kind: any later success shows that its owner has moved on.
+        or_(success.kind == ImportBatch.kind, ImportBatch.kind.is_(None)),
         success.status == ImportStatus.DONE,
         success.created_at > ImportBatch.created_at,
     )
@@ -276,7 +283,7 @@ def _import_alerts(db: Session, settings: AppSettings) -> Iterator[Alert]:
         .order_by(ImportBatch.kind)
     )
     for kind, count in db.execute(failures):
-        yield _alert(AlertCode.IMPORT_FAILED, count, source=kind)
+        yield _alert(AlertCode.IMPORT_FAILED, count, **({"source": kind} if kind else {}))
 
 
 def _card_alerts(db: Session, month: Filters) -> Iterator[Alert]:

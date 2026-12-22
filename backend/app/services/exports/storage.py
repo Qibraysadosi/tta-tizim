@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import re
 import secrets
+from contextlib import suppress
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -94,8 +95,9 @@ def remove_leftovers(db: Session) -> None:
     limit = (utc_now() - LEFTOVER_AGE).timestamp()
     for path in get_settings().reports_dir.glob("*"):
         is_ours = _STORED_NAME.fullmatch(path.name) and path.name not in known
-        if is_ours and path.stat().st_mtime < limit:
-            path.unlink(missing_ok=True)
+        with suppress(FileNotFoundError):  # another request may be removing it at the same moment
+            if is_ours and path.stat().st_mtime < limit:
+                path.unlink()
 
 
 def _get(db: Session, report_id: int) -> ReportFile:

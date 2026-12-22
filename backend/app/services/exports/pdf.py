@@ -139,8 +139,11 @@ def _register_fonts() -> None:
 
 
 def _printable(text: str) -> str:
-    """Without the characters the font does not have: a display name from Telegram may bring emoji along."""
-    font = pdfmetrics.getFont(REGULAR)
+    """Without the characters the font does not have: a display name from Telegram may bring emoji along.
+
+    It also lacks U+02BB, which Uzbek keyboards write in o' and g'; the quotation mark U+2018 looks the same.
+    """
+    font, text = pdfmetrics.getFont(REGULAR), text.replace("\u02bb", "\u2018")
     assert isinstance(font, TTFont)
     return "".join(char for char in text if ord(char) in font.face.charToGlyph).strip() or t.DASH
 

@@ -5,6 +5,7 @@ Amounts in different currencies are never added up, so every result names its cu
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
@@ -15,9 +16,9 @@ from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.models import AdSpend, Source
 from app.models.enums import SourceCode
-from app.services.metrics.coverage import voucher_coverage
+from app.services.metrics.coverage import Coverage, voucher_coverage
 from app.services.metrics.filters import UNKNOWN, Filters, share
-from app.services.metrics.leads import lead_counts
+from app.services.metrics.leads import LeadCounts, lead_counts
 
 
 class NoSpend(StrEnum):
@@ -54,6 +55,8 @@ class AdSummary:
     reason: NoSpend | None
     first_day: date | None = None
     last_day: date | None = None
+    leads: LeadCounts | None = None  # what the spend was divided by; None: nothing arrived in these days
+    coverage: Coverage | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,8 +92,17 @@ class AdResult:
         return _cost(self.spend, self.reported_leads)
 
 
-def ad_summary(db: Session, filters: Filters) -> AdSummary:
-    """Spend of the period and what the leads with the same filters cost."""
+def ad_summary(
+    db: Session,
+    filters: Filters,
+    *,
+    count_leads: Callable[[Session, Filters], LeadCounts | None] = lead_counts,
+    count_vouchers: Callable[[Session, Filters], Coverage | None] = voucher_coverage,
+) -> AdSummary:
+    """Spend of the period and what the leads with the same filters cost.
+
+    A page that shows these counts anyway can pass functions that remember them.
+    """
     if not _is_attributable(db, filters):
         return AdSummary((), NoSpend.NOT_ATTRIBUTABLE)
     query = select(AdSpend.currency, func.sum(AdSpend.spend)).where(*_conditions(filters))
@@ -99,7 +111,7 @@ def ad_summary(db: Session, filters: Filters) -> AdSummary:
         return AdSummary((), NoSpend.NO_DATA)
     first, last = _reported_days(db)
     covered = replace(filters, first=max(filters.first, first), last=min(filters.last, last))
-    counts, coverage = lead_counts(db, covered), voucher_coverage(db, covered)
+    counts, coverage = count_leads(db, covered), count_vouchers(db, covered)
     leads = counts.leads if counts else None
     keladi = counts.statuses.keladi if counts else None
     found = coverage.found if coverage else None
@@ -107,7 +119,7 @@ def ad_summary(db: Session, filters: Filters) -> AdSummary:
         AdCosts(currency, spend, _cost(spend, leads), _cost(spend, keladi), _cost(spend, found))
         for currency, spend in spent
     ]
-    return AdSummary(tuple(costs), None, covered.first, covered.last)
+    return AdSummary(tuple(costs), None, covered.first, covered.last, counts, coverage)
 
 
 def daily_spend(db: Session, filters: Filters) -> list[SpendDay]:

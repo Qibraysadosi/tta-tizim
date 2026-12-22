@@ -70,6 +70,7 @@ describe("alerts", () => {
     ],
     [alert("neglected_leads", 10, { hours: 1.5 }), "10 ta lidga 1,5 ish soatidan beri hech kim javob bermagan"],
     [alert("import_failed", 2, { source: "voucher" }), "2 ta fayl yuklanmay qoldi: Vaucher ro'yxati"],
+    [alert("import_failed", 1, {}), "1 ta fayl yuklanmay qoldi: turi aniqlanmagan fayl"],
     [alert("import_stale", null, { source: "ads", days: 12 }), "12 kundan beri yangilanmagan: Reklama sarfi"],
     [alert("import_missing", null, { source: "attendance" }), "Hali yuklanmagan: Davomat"],
     [alert("unrecognized_cards", 43, { share: 0.0632 }), "43 ta kartochkani panel o'qiy olmadi (30 kunda, 6,3%)"],

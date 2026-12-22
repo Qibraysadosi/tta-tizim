@@ -26,7 +26,7 @@ from app.core.clock import utc_now
 from app.schemas.indicators import NamedDistrict
 from app.services.app_settings import TabelSettings
 from app.services.exports import texts as t
-from app.services.exports.formats import month, number
+from app.services.exports.formats import NBSP, month, number
 from app.services.metrics.filters import UNKNOWN
 from app.services.metrics.tabel import TabelData, TabelRow
 
@@ -37,6 +37,8 @@ PAGE_WIDTH, PAGE_HEIGHT = 29.7, 21.0
 INNER = PAGE_WIDTH - 2 * MARGIN
 NUMBER_WIDTH, DAY_WIDTH, TOTAL_WIDTH = 0.8, 0.62, 1.2  # the names get the rest
 APPROVAL_LEFT = 17.5  # where the block of the director begins
+SIGNATURE_END = 12  # where the line for the signature of the responsible person ends
+LONG_TITLE = 40  # characters; a longer one would leave no room for the signature on the same line
 
 # Paragraph styles of the table; the rest of the document uses the style "Normal".
 CELL, NAME, HEAD = "Tabel", "TabelName", "TabelHead"
@@ -45,6 +47,8 @@ CELL, NAME, HEAD = "Tabel", "TabelName", "TabelHead"
 def write_tabel(
     data: TabelData, districts: str, signers: TabelSettings, organization: str, stream: BinaryIO
 ) -> None:
+    signers = signers.model_copy(update={name: _visible(text) for name, text in signers})
+    organization, districts = _visible(organization), _visible(districts)
     document = Document()
     _set_up(document, organization, f"{t.TABEL}, {month(data.year, data.month)}")
     _approval(document, signers)
@@ -150,9 +154,11 @@ def _heading(document: WordDocument, organization: str, its_month: str, district
 
 def _signature(paragraph: Paragraph, signers: TabelSettings) -> None:
     """The responsible person; without a name in the settings there is a line to write it by hand."""
-    paragraph.add_run(f"{signers.responsible_title} ")
+    title = paragraph.add_run(f"{signers.responsible_title} ")
+    if len(signers.responsible_title) > LONG_TITLE:
+        title.add_break()
     paragraph.paragraph_format.space_before = Pt(18)
-    _add_blank(paragraph, 12)
+    _add_blank(paragraph, SIGNATURE_END)
     if signers.responsible_name:
         paragraph.add_run(f" {signers.responsible_name}")
         return
@@ -282,5 +288,5 @@ def _cell(
 
 
 def _visible(text: str) -> str:
-    """Control characters from an imported file are not allowed in XML."""
-    return "".join(char for char in text if char.isprintable())
+    """Control characters, from an imported file or pasted into the settings, are not allowed in XML."""
+    return "".join(char for char in text if char.isprintable() or char == NBSP)

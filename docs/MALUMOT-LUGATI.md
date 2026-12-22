@@ -315,7 +315,7 @@ Ariza takror sanaladi, agar asosiy telefoni oldingi arizaniki bilan bir xil bo'l
 
 **Yagona kalitlar:** `external_id`; `thread_external_id`.
 
-**Muhim indekslar:** `received_day` bilan juft holda `course_id`, `district_id`, `source_id`, `current_status` — davr hisobotlari; `received_at` — ro'yxat tartibi va qarovsiz lidlar; `responder_id` — operatorning lidlari; `parse_state` — tanilmaganlar ro'yxati; `name_key`, `duplicate_of_id` — takror arizalar.
+**Muhim indekslar:** `received_day` — davr hisobotlari; `first_response_at` — operatorlarning javob vaqti (PostgreSQL da ikkalasining ichida hisobotga kerakli qisqa ustunlar ham bor, shuning uchun uzun matnli qatorlar o'qilmaydi); `received_at` — ro'yxat tartibi va qarovsiz lidlar; `responder_id` — operatorning lidlari; `parse_state` — tanilmaganlar ro'yxati; `name_key`, `duplicate_of_id` — takror arizalar.
 
 ### `lead_phones`
 
@@ -373,7 +373,7 @@ Operatorlar lid ustida qilgan ishlar tarixi.
 
 **Yagona kalit:** `external_id`.
 
-**Muhim indekslar:** `lead_id` + `occurred_at` — lid tarixi; `operator_id` + `occurred_day` va `occurred_day` + `kind` — operatorlar jadvali; `raw_actor_id` — operatorni keyin bog'lash.
+**Muhim indekslar:** `lead_id` + `occurred_at` — lid tarixi; `occurred_day` — operatorlar jadvali (PostgreSQL da unga kerakli ustunlar bilan); `operator_id` + `occurred_day` — bitta operatorning ishi; `raw_actor_id` — operatorni keyin bog'lash.
 
 ## 5. Yozilganlar, vaucher tizimi va solishtirish
 
@@ -510,7 +510,7 @@ Davomat: imtihonga qo'yish sharti va oylik tabel shundan hisoblanadi.
 
 **Yagona kalit:** `citizen_id` + `group_id` + `day` — tuzatilgan fayl qayta yuklansa, soat yangilanadi.
 
-**Muhim indeks:** `group_id` + `day` — guruh davomati.
+**Muhim indekslar:** `citizen_id` + `group_id` + `day` — tinglovchining o'z guruhidagi soatlari (PostgreSQL da `hours` ham indeksning ichida); `group_id` + `day` — guruh davomati.
 
 ### `matches`
 
@@ -552,7 +552,7 @@ Lid yoki jadval qatori vaucher tizimida bormi — solishtirish natijasi (TZ 4.6)
 
 **Yagona kalitlar:** `lead_id`; `sheet_enrollment_id`.
 
-**Muhim indekslar:** `is_found` + `rule` — sahifa filtri; `citizen_id` — fuqaroga bog'langan lidlar.
+**Muhim indekslar:** `lead_id` — hisobotlarda lidga ulash (PostgreSQL da natija ustunlari bilan); `is_found` + `rule` — sahifa filtri; `citizen_id` — fuqaroga bog'langan lidlar.
 
 ## 6. Reklama va ko'rsatkichlar
 

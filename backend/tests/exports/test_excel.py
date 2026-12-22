@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Course, Operator
 from app.models.enums import LeadStatus
+from app.services.app_settings import AppSettings, LeadSettings
 from app.services.exports.excel import write_period_report
 from app.services.exports.report_data import load_period_report
 from app.services.metrics.filters import UNKNOWN, Filters
@@ -98,10 +99,10 @@ def test_summary(db: Session, world: World) -> None:
         about("Vaucher qamrovi", 2 / 3, 1 / 3, 33.3),
         ("Shundan «tekshirib ko'ring»", 1, 0, "—"),
         ("Reklama (7–10-dekabr bo'yicha)",),
-        ("Sarf", 18, 6, 2),
+        ("Sarf", 18, 6, "—"),  # four days against six: not compared, like on the page "Reklama"
         about("Bitta lid narxi", 3.6, 2, 0.8),  # five leads until the 10th
         ("Bitta «keladi» narxi", 9, 6, 0.5),
-        ("Bitta vaucher narxi", 4.5, 6, -0.25),
+        ("Bitta vaucher narxi", 4.5, 6, "—"),  # many matches are doubtful (QARORLAR 56)
         ("O'quvchilar",),
         ("Imtihonga qo'yilmaydiganlar", 1),
         ("Xavf ostida: imkonsiz", 1),
@@ -299,6 +300,15 @@ def test_filters_are_named(db: Session, world: World) -> None:
     assert ("Sarf", "—", "—", "—") in summary
     assert ("Reklama sarfini tanlangan filtr bo'yicha ajratib bo'lmaydi.",) in summary
     assert ("Bu songa filtrlardan faqat kurs ta'sir qiladi.",) in summary
+    assert ("Imtihonga qo'yilmaydiganlar", 0) in summary  # Aliyeva studies massage
+    assert ("Xavf ostida: imkonsiz", 1) in summary
+
+
+def test_the_limit_of_neglect_comes_from_the_settings(db: Session, world: World) -> None:
+    settings, stream = AppSettings(leads=LeadSettings(neglect_hours=7.5)), BytesIO()
+    write_period_report(load_period_report(db, WEEK, settings), "Haftalik hisobot", stream)
+    titles = [row[0] for row in rows(load_workbook(stream)["Xulosa"])]
+    assert "Qarovsiz lidlar (7,5 ish soatidan beri javobsiz)" in titles
 
 
 def test_operator_filter(db: Session, world: World) -> None:
@@ -333,6 +343,39 @@ def test_adverts_of_the_whole_period(db: Session, world: World) -> None:
     assert ("Bitta lid narxi", 3.6, "—", "—") in summary  # no adverts from the 3rd to the 6th
     assert ("Reklama",) in summary
     assert not any("reklama hisobi" in str(row[0]).lower() for row in summary)
+
+
+def test_adverts_are_compared_like_on_their_page(db: Session, world: World) -> None:
+    """QARORLAR 56: prices from a week on, the sum only when every day of both periods is covered."""
+    make_ad(db, date(2026, 11, 30), "4.00")
+    make_ad(db, date(2026, 12, 13), "2.00")
+    db.commit()
+    summary = rows(weekly(db)["Xulosa"])
+    assert ("Sarf", 20, 10, 1) in summary
+    assert not any("reklama hisobi" in str(row[0]).lower() for row in summary)
+    assert ("Bitta vaucher narxi", 5, 10, "—") in summary
+    one_day = rows(weekly(db, Filters(date(2026, 12, 8), date(2026, 12, 8)))["Xulosa"])
+    assert ("Sarf", 5, 10, "—") in one_day
+    assert about("Bitta lid narxi", 5, 10 / 3, "—") in one_day
+
+
+def test_columns_are_wide_enough_for_the_amounts(db: Session, world: World) -> None:
+    """In a column that is too narrow Excel shows ### in place of a number."""
+    make_ad(db, date(2026, 12, 8), "12450300", currency="UZS")
+    db.commit()
+    sheet = weekly(db)["Kunlar"]
+    title = next(cell for cell in sheet[2] if cell.value == "Reklama sarfi, so'm")
+    assert sheet.column_dimensions[title.column_letter].width >= len("12 450 300 so'm") + 2
+
+
+def test_times_are_rounded_like_in_the_panel(db: Session, world: World) -> None:
+    """The format [h]:mm only cuts the seconds off: 754 seconds would be 12 minutes here and 13 in the PDF."""
+    lead = make_lead(db, "Karimov Ali", received_at=december(12, "10:00"))
+    aziz = make_operator(db, "Aziz")
+    make_event(db, lead, operator=aziz, occurred_at=lead.received_at + timedelta(seconds=754), text="keladi")
+    refresh(db)
+    row = next(row for row in rows(weekly(db)["Operatorlar"]) if row[0] == "Aziz")
+    assert row[10:] == (minutes(13),) * 6
 
 
 def test_two_currencies(db: Session, world: World) -> None:

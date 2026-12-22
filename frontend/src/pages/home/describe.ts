@@ -15,7 +15,8 @@ export function describeAlert({ code, count, params }: Alert): { number: string 
     number: typeof number === "number" ? formatNumber(number) : null,
     text: t(`home.alert.${code}`, {
       ...params,
-      source: params.source === undefined ? "" : t(`source.${params.source}` as MessageKey),
+      // A file that could not even be recognised belongs to no source
+      source: t(params.source === undefined ? "home.unknown_file" : (`source.${params.source}` as MessageKey)),
       share: formatPercent(Number(params.share)),
     }),
   };

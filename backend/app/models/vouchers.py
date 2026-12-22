@@ -110,7 +110,7 @@ class Attendance(Base):
 
     __tablename__ = "attendance"
     __table_args__ = (
-        UniqueConstraint("citizen_id", "group_id", "day"),
+        UniqueConstraint("citizen_id", "group_id", "day", postgresql_include=["hours"]),
         Index("ix_attendance_group_id_day", "group_id", "day"),
     )
 

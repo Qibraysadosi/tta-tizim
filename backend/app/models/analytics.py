@@ -6,7 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Numeric, String
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, FileText, JsonType, TimestampMixin, code_column
@@ -22,11 +22,13 @@ class Match(Base):
     __tablename__ = "matches"
     __table_args__ = (
         CheckConstraint("(lead_id IS NULL) <> (sheet_enrollment_id IS NULL)", name="one_subject"),
+        # Reports join the result to all leads of a period and need nothing but these columns.
+        UniqueConstraint("lead_id", postgresql_include=["is_found", "citizen_id", "rule", "flags"]),
         Index("ix_matches_is_found_rule", "is_found", "rule"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    lead_id: Mapped[int | None] = mapped_column(ForeignKey("leads.id", ondelete="CASCADE"), unique=True)
+    lead_id: Mapped[int | None] = mapped_column(ForeignKey("leads.id", ondelete="CASCADE"))
     sheet_enrollment_id: Mapped[int | None] = mapped_column(
         ForeignKey("sheet_enrollments.id", ondelete="CASCADE"), unique=True
     )

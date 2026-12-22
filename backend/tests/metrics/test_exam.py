@@ -19,7 +19,7 @@ import random
 from collections.abc import Iterable
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import pytest
 from sqlalchemy.orm import Session
@@ -138,7 +138,7 @@ def test_limits_come_from_the_settings() -> None:
 
 # ---------------------------------------------------------------------------------------------- groups
 def test_states_of_all_groups(db: Session, world: World) -> None:
-    assert group_states(db, SETTINGS, today=TODAY) == [
+    assert group_states(db, SETTINGS, today=TODAY)[0] == [
         GroupState(
             group_id=world.smm_1.id,
             code="SMM-01",
@@ -200,16 +200,37 @@ def test_states_of_all_groups(db: Session, world: World) -> None:
 
 def test_groups_of_chosen_courses(db: Session, world: World) -> None:
     def codes(*course_ids: int) -> list[str]:
-        return [group.code for group in group_states(db, SETTINGS, course_ids, today=TODAY)]
+        return [group.code for group in group_states(db, SETTINGS, course_ids, today=TODAY)[0]]
 
     assert codes(world.massaj) == ["MAS-02", "MAS-01"]
     assert codes(world.smm, UNKNOWN) == ["SMM-01", "X-1"]
     assert codes(999) == []
 
 
+def test_a_page_of_the_groups(db: Session, world: World) -> None:
+    def page(settings: AppSettings = SETTINGS, **options: Any) -> tuple[list[str], int]:
+        groups, total = group_states(db, settings, today=TODAY, **options)
+        return [group.code for group in groups], total
+
+    assert page(limit=2) == (["SMM-01", "MAS-02"], 4)
+    assert page(limit=2, offset=2) == (["MAS-01", "X-1"], 4)
+    assert page(limit=2, offset=4) == ([], 4)
+    assert page(is_finished=True) == (["MAS-01"], 1)
+    assert page(is_finished=False, limit=1, offset=1) == (["MAS-02"], 3)
+    # The database draws the line exactly where `exam_mark` does.
+    world.mas_1.held_hours = Decimal("119.90")
+    db.flush()
+    for hours, is_finished in ((119.89, True), (119.9, True), (119.901, False), (119.91, False)):
+        settings = AppSettings(exam=ExamSettings(group_hours=hours, min_attendance_hours=1))
+        assert page(settings, is_finished=True) == ((["MAS-01"], 1) if is_finished else ([], 0))
+        state = group_state(db, settings, world.mas_1.id)
+        assert state is not None
+        assert state.is_finished == is_finished
+
+
 def test_one_group(db: Session, world: World) -> None:
     state = group_state(db, SETTINGS, world.mas_2.id, today=TODAY)
-    assert state == group_states(db, SETTINGS, today=TODAY)[1]
+    assert state == group_states(db, SETTINGS, today=TODAY)[0][1]
     assert group_state(db, SETTINGS, 999) is None
 
 
@@ -229,19 +250,19 @@ def test_nobody_is_judged_without_the_attendance_of_the_group(db: Session, world
     state = group_state(db, SETTINGS, old.id)
     assert state is not None
     assert (state.students, state.is_finished, state.average_attendance) == (2, True, None)
-    assert _marks(group_students(db, SETTINGS, old.id)) == [
+    assert _marks(group_students(db, SETTINGS, [old.id])) == [
         ("ESKI-1", "Aliyev Vali", None),
         ("ESKI-1", "Karimova Dilnoza", None),
     ]
     assert "ESKI-1" not in {student.group_code for student in _lists(db).not_admitted}
     # As soon as one absence is known, the lessons are: now both are really short of hours.
     enrol(db, old, "Zokirov Bobur", "4")
-    assert [student.mark for student in group_students(db, SETTINGS, old.id)] == ["not_admitted"] * 3
+    assert [student.mark for student in group_students(db, SETTINGS, [old.id])] == ["not_admitted"] * 3
 
 
 # -------------------------------------------------------------------------------------------- students
 def test_students_of_a_group_by_name(db: Session, world: World) -> None:
-    students = group_students(db, SETTINGS, world.mas_2.id)
+    students = group_students(db, SETTINGS, [world.mas_2.id])
     assert [(student.full_name, student.attended_hours, student.mark) for student in students] == [
         ("Aliyev Vali", Decimal(30), "pace"),
         ("Zokirov Bobur", Decimal("44.5"), "pace"),
@@ -261,8 +282,8 @@ def test_students_of_a_group_by_name(db: Session, world: World) -> None:
         held_hours=Decimal(90),
         mark=ExamMark.PACE,
     )
-    assert _marks(group_students(db, SETTINGS, world.smm_1.id)) == [("SMM-01", "Usmonova Lola", None)]
-    assert group_students(db, SETTINGS, 999) == []
+    assert _marks(group_students(db, SETTINGS, [world.smm_1.id])) == [("SMM-01", "Usmonova Lola", None)]
+    assert group_students(db, SETTINGS, [999]) == []
 
 
 def test_tenths_of_an_hour_add_up_exactly(db: Session) -> None:
@@ -272,7 +293,7 @@ def test_tenths_of_an_hour_add_up_exactly(db: Session) -> None:
     for day in range(1, 11):
         make_attendance(db, student, date(2026, 12, day), "0.1")
     settings = AppSettings(exam=ExamSettings(group_hours=2, min_attendance_hours=1))
-    assert [student.mark for student in group_students(db, settings, group.id)] == [ExamMark.GOOD]
+    assert [student.mark for student in group_students(db, settings, [group.id])] == [ExamMark.GOOD]
 
 
 # ----------------------------------------------------------------------------------------------- lists
@@ -328,7 +349,7 @@ def test_other_limits_give_other_lists(db: Session, world: World) -> None:
 
 def test_without_any_attendance_there_are_no_lists(db: Session) -> None:
     """Two empty lists would say that everybody is fine."""
-    assert group_states(db, SETTINGS) == []
+    assert group_states(db, SETTINGS) == ([], 0)
     assert exam_lists(db, SETTINGS) is None
     enrol(db, make_group(db, held_hours=120), "Karimova Dilnoza")
     assert exam_lists(db, SETTINGS) is None

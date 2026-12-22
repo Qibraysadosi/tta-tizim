@@ -374,14 +374,35 @@ def upgrade() -> None:
         batch_op.create_index(batch_op.f("ix_leads_name_key"), ["name_key"], unique=False)
         batch_op.create_index(batch_op.f("ix_leads_parse_state"), ["parse_state"], unique=False)
         batch_op.create_index(batch_op.f("ix_leads_received_at"), ["received_at"], unique=False)
-        batch_op.create_index("ix_leads_received_day_course_id", ["received_day", "course_id"], unique=False)
         batch_op.create_index(
-            "ix_leads_received_day_current_status", ["received_day", "current_status"], unique=False
+            "ix_leads_received_day",
+            ["received_day"],
+            unique=False,
+            postgresql_include=[
+                "id",
+                "parse_state",
+                "course_id",
+                "district_id",
+                "source_id",
+                "current_status",
+                "events_count",
+                "duplicate_of_id",
+            ],
         )
         batch_op.create_index(
-            "ix_leads_received_day_district_id", ["received_day", "district_id"], unique=False
+            "ix_leads_first_response_at",
+            ["first_response_at"],
+            unique=False,
+            postgresql_include=[
+                "parse_state",
+                "course_id",
+                "district_id",
+                "source_id",
+                "responder_id",
+                "first_response_sec",
+                "first_response_work_sec",
+            ],
         )
-        batch_op.create_index("ix_leads_received_day_source_id", ["received_day", "source_id"], unique=False)
         batch_op.create_index(batch_op.f("ix_leads_responder_id"), ["responder_id"], unique=False)
 
     op.create_table(
@@ -505,7 +526,20 @@ def upgrade() -> None:
     with op.batch_alter_table("lead_events", schema=None) as batch_op:
         batch_op.create_index(batch_op.f("ix_lead_events_import_batch_id"), ["import_batch_id"], unique=False)
         batch_op.create_index("ix_lead_events_lead_id_occurred_at", ["lead_id", "occurred_at"], unique=False)
-        batch_op.create_index("ix_lead_events_occurred_day_kind", ["occurred_day", "kind"], unique=False)
+        batch_op.create_index(
+            "ix_lead_events_occurred_day",
+            ["occurred_day"],
+            unique=False,
+            postgresql_include=[
+                "lead_id",
+                "operator_id",
+                "kind",
+                "status_code",
+                "occurred_at",
+                "time_estimated",
+                "removed_at",
+            ],
+        )
         batch_op.create_index(
             "ix_lead_events_operator_id_occurred_day", ["operator_id", "occurred_day"], unique=False
         )
@@ -631,7 +665,11 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_attendance")),
         sa.UniqueConstraint(
-            "citizen_id", "group_id", "day", name=op.f("uq_attendance_citizen_id_group_id_day")
+            "citizen_id",
+            "group_id",
+            "day",
+            name=op.f("uq_attendance_citizen_id_group_id_day"),
+            postgresql_include=["hours"],
         ),
     )
     with op.batch_alter_table("attendance", schema=None) as batch_op:
@@ -670,7 +708,11 @@ def upgrade() -> None:
             ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_matches")),
-        sa.UniqueConstraint("lead_id", name=op.f("uq_matches_lead_id")),
+        sa.UniqueConstraint(
+            "lead_id",
+            name=op.f("uq_matches_lead_id"),
+            postgresql_include=["is_found", "citizen_id", "rule", "flags"],
+        ),
         sa.UniqueConstraint("sheet_enrollment_id", name=op.f("uq_matches_sheet_enrollment_id")),
     )
     with op.batch_alter_table("matches", schema=None) as batch_op:
@@ -712,7 +754,7 @@ def downgrade() -> None:
         batch_op.drop_index(batch_op.f("ix_lead_events_status_code"))
         batch_op.drop_index(batch_op.f("ix_lead_events_raw_actor_id"))
         batch_op.drop_index("ix_lead_events_operator_id_occurred_day")
-        batch_op.drop_index("ix_lead_events_occurred_day_kind")
+        batch_op.drop_index("ix_lead_events_occurred_day")
         batch_op.drop_index("ix_lead_events_lead_id_occurred_at")
         batch_op.drop_index(batch_op.f("ix_lead_events_import_batch_id"))
 
@@ -731,10 +773,8 @@ def downgrade() -> None:
     op.drop_table("sheet_enrollments")
     with op.batch_alter_table("leads", schema=None) as batch_op:
         batch_op.drop_index(batch_op.f("ix_leads_responder_id"))
-        batch_op.drop_index("ix_leads_received_day_source_id")
-        batch_op.drop_index("ix_leads_received_day_district_id")
-        batch_op.drop_index("ix_leads_received_day_current_status")
-        batch_op.drop_index("ix_leads_received_day_course_id")
+        batch_op.drop_index("ix_leads_first_response_at")
+        batch_op.drop_index("ix_leads_received_day")
         batch_op.drop_index(batch_op.f("ix_leads_received_at"))
         batch_op.drop_index(batch_op.f("ix_leads_parse_state"))
         batch_op.drop_index(batch_op.f("ix_leads_name_key"))

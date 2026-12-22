@@ -17,11 +17,36 @@ class Lead(TimestampMixin, Base):
     """One lead card from the channel. Never deleted or merged; repeats point to the first lead."""
 
     __tablename__ = "leads"
+    # Reports read a few short columns of all leads of a period. With these inside the index, PostgreSQL
+    # need not open the rows, which are long because of the text of the card.
     __table_args__ = (
-        Index("ix_leads_received_day_course_id", "received_day", "course_id"),
-        Index("ix_leads_received_day_district_id", "received_day", "district_id"),
-        Index("ix_leads_received_day_source_id", "received_day", "source_id"),
-        Index("ix_leads_received_day_current_status", "received_day", "current_status"),
+        Index(
+            "ix_leads_received_day",
+            "received_day",
+            postgresql_include=[
+                "id",
+                "parse_state",
+                "course_id",
+                "district_id",
+                "source_id",
+                "current_status",
+                "events_count",
+                "duplicate_of_id",
+            ],
+        ),
+        Index(
+            "ix_leads_first_response_at",
+            "first_response_at",
+            postgresql_include=[
+                "parse_state",
+                "course_id",
+                "district_id",
+                "source_id",
+                "responder_id",
+                "first_response_sec",
+                "first_response_work_sec",
+            ],
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -111,7 +136,19 @@ class LeadEvent(Base):
     __table_args__ = (
         Index("ix_lead_events_lead_id_occurred_at", "lead_id", "occurred_at"),
         Index("ix_lead_events_operator_id_occurred_day", "operator_id", "occurred_day"),
-        Index("ix_lead_events_occurred_day_kind", "occurred_day", "kind"),
+        Index(  # everything the report about operators needs, see the indexes of `Lead`
+            "ix_lead_events_occurred_day",
+            "occurred_day",
+            postgresql_include=[
+                "lead_id",
+                "operator_id",
+                "kind",
+                "status_code",
+                "occurred_at",
+                "time_estimated",
+                "removed_at",
+            ],
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

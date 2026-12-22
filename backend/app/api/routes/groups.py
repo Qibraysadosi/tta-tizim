@@ -50,16 +50,20 @@ def list_groups(
 ) -> GroupPage:
     """Held hours, number of students, average attendance and how many students have a problem."""
     settings, names = load_settings(db), course_names(db)
-    states = group_states(db, settings, search.course_id)
-    if search.progress:
-        finished = search.progress == GroupProgress.FINISHED
-        states = [state for state in states if state.is_finished == finished]
-    problems: defaultdict[int, list[Student]] = defaultdict(list)
-    for student in _with_problem(exam_lists(db, settings, search.course_id)):
-        problems[student.group_id].append(student)
+    states, total = group_states(
+        db,
+        settings,
+        search.course_id,
+        is_finished=None if search.progress is None else search.progress == GroupProgress.FINISHED,
+        limit=paging.page_size,
+        offset=paging.offset,
+    )
+    students: defaultdict[int, list[Student]] = defaultdict(list)
+    for student in group_students(db, settings, [state.group_id for state in states]):
+        students[student.group_id].append(student)
     return GroupPage(
-        items=[_group(state, problems[state.group_id], names) for state in states[_part(paging)]],
-        total=len(states),
+        items=[_group(state, students[state.group_id], names) for state in states],
+        total=total,
         page=paging.page,
         page_size=paging.page_size,
         limits=ExamLimits.model_validate(settings.exam),
@@ -75,7 +79,9 @@ def list_problems(
     lists = exam_lists(db, settings, search.course_id, recent_only=not search.all_groups)
     students = [s for s in _with_problem(lists) if not search.mark or s.mark in search.mark]
     return StudentPage(
-        items=[_student(student, names) for student in students[_part(paging)]],
+        items=[
+            _student(student, names) for student in students[paging.offset : paging.offset + paging.page_size]
+        ],
         total=len(students),
         page=paging.page,
         page_size=paging.page_size,
@@ -90,16 +96,12 @@ def show_group(group_id: RowId, db: Db) -> GroupDetail:
     state = group_state(db, settings, group_id)
     if state is None:
         raise ApiError(404, "not_found")
-    students = group_students(db, settings, group_id)
+    students = group_students(db, settings, [group_id])
     return GroupDetail(
         group=_group(state, students, names),
         students=[_student(student, names) for student in students],
         limits=ExamLimits.model_validate(settings.exam),
     )
-
-
-def _part(paging: PageQuery) -> slice:
-    return slice(paging.offset, paging.offset + paging.page_size)
 
 
 def _with_problem(lists: ExamLists | None) -> list[Student]:
@@ -116,7 +118,6 @@ def _count(students: Iterable[Student]) -> ProblemCounts:
 
 
 def _group(state: GroupState, students: Iterable[Student], names: Names) -> GroupRow:
-    """`students` are at least those who have a problem."""
     return GroupRow(
         id=state.group_id,
         code=state.code,

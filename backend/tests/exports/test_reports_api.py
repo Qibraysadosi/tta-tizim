@@ -141,6 +141,13 @@ def test_every_kind(rahbar: Reports, world: World) -> None:
 @pytest.mark.parametrize(
     ("order", "name", "period"),
     [
+        # The day and the week that have just begun: today itself is not in the future.
+        ({"kind": "daily_pdf", "day": "2026-12-15"}, "Kunlik xulosa 15.12.2026.pdf", ("2026-12-15",) * 2),
+        (
+            {"kind": "weekly_xlsx", "from": "2026-12-15", "to": "2026-12-21"},
+            "Haftalik hisobot 15.12.2026-15.12.2026.xlsx",
+            ("2026-12-15",) * 2,
+        ),
         # A week that is not over ends today: no zeros for days to come.
         (
             {"kind": "weekly_xlsx", "from": "2026-12-14", "to": "2026-12-20"},
@@ -294,11 +301,14 @@ def test_lost_file(rahbar: Reports, admin: Reports, world: World, files: Path) -
     assert admin.delete(report).status_code == 204
 
 
-@pytest.mark.parametrize("stored_name", ["../secret.txt", "/etc/passwd", "secret.txt", "", "a" * 31])
+@pytest.mark.parametrize(
+    "stored_name", ["../secret.txt", "/etc/passwd", "secret.txt", "", "a" * 31, f"{'a' * 32}/../secret.txt"]
+)
 def test_a_changed_row_opens_no_other_file(
     rahbar: Reports, admin: Reports, db: Session, data_dir: Path, files: Path, stored_name: str
 ) -> None:
     files.mkdir()
+    (files / ("a" * 32)).mkdir()
     for folder in (data_dir, files):
         (folder / "secret.txt").write_text("sir")
     row = ReportFile(kind=ReportKind.DAILY_PDF, file_name="x.pdf", stored_name=stored_name)
@@ -327,7 +337,7 @@ def test_a_failure_leaves_no_file(
 def test_leftovers_are_removed(rahbar: Reports, world: World, files: Path) -> None:
     """Files that never got a row: old ones go when the next document is made."""
     kept = rahbar.make(DAILY)
-    old, fresh, foreign = files / ("a" * 32), files / ("b" * 32), files / "eslatma.txt"
+    old, fresh, foreign = files / ("a" * 32), files / ("b" * 32), files / f"{'c' * 32}.txt"
     two_days_ago = time.time() - 2 * 24 * 3600
     for path in (old, fresh, foreign):
         path.write_text("x")

@@ -38,7 +38,9 @@ from app.services.metrics.ads import (
     campaigns,
     daily_spend,
 )
+from app.services.metrics.coverage import Coverage
 from app.services.metrics.filters import UNKNOWN, Filters
+from app.services.metrics.leads import LeadCounts, StatusCounts
 from tests.factories import (
     make_ad,
     make_citizen,
@@ -141,6 +143,8 @@ def test_costs_of_a_week(db: Session, world: World) -> None:
         reason=None,
         first_day=december(14),
         last_day=december(20),
+        leads=LeadCounts(8, 8, 0, StatusCounts(keladi=3, rad_etdi=1, no_status=4)),
+        coverage=Coverage(leads=8, found=2, to_check=0),
     )
 
 

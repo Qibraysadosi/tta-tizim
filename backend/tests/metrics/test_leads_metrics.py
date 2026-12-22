@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import os
 from dataclasses import astuple
 from datetime import date, datetime, timedelta
 from typing import NamedTuple
 
 import pytest
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.clock import utc_now
@@ -276,17 +274,6 @@ def test_response_times_of_a_few_leads(db: Session, week: Week) -> None:
     nobody = response_times(db, Filters(date(2026, 11, 1), date(2026, 11, 30)))
     assert nobody.leads == 0
     assert nobody.calendar == nobody.working == Durations(None, None, None)
-
-
-@pytest.mark.postgres
-@pytest.mark.skipif("TEST_POSTGRES_URL" not in os.environ, reason="TEST_POSTGRES_URL is not set")
-def test_percentiles_equal_those_of_postgresql(db: Session, week: Week) -> None:
-    column = Lead.first_response_sec
-    query = select(*(func.percentile_cont(part).within_group(column) for part in (0.5, 0.9))).where(
-        Lead.received_day.between(WEEK.first, WEEK.last)
-    )
-    calendar = response_times(db, WEEK).calendar
-    assert (calendar.median, calendar.p90) == pytest.approx(tuple(db.execute(query).one()))
 
 
 # ----------------------------------------------------------------------------------------- the last moment

@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 
 from app.models import Course, Operator, Organization
 from app.models.enums import LeadStatus
+from app.services.app_settings import AppSettings, LeadSettings
+from app.services.exports import look, pdf
 from app.services.exports.pdf import WIDTH, write_daily_summary
 from app.services.exports.report_data import DailySummary, load_daily_summary
 from app.services.metrics.ads import AdCosts, AdSummary
@@ -97,6 +99,11 @@ def test_doubtful_matches_and_a_neglected_lead(db: Session, world: World) -> Non
     assert "Tanilmagan kurs 1" in friday
 
 
+def test_the_limit_of_neglect_comes_from_the_settings(db: Session, world: World) -> None:
+    text = lines(load_daily_summary(db, MONDAY, AppSettings(leads=LeadSettings(neglect_hours=7.5))))
+    assert "3 ta lid 7,5 ish soatidan beri javobsiz" in text
+
+
 def test_a_day_without_data(db: Session, world: World) -> None:
     text = lines(daily(db, date(2026, 12, 13)))
     assert text[4:9] == [
@@ -133,6 +140,35 @@ def test_no_voucher_list_yet(db: Session) -> None:
     refresh(db)
     text = lines(daily(db))
     assert "vaucher ro'yxati yuklanmagan sarf haqida ma'lumot yo'q" in text
+
+
+def test_bars_are_as_long_as_their_numbers(
+    db: Session, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Statuses: 2 "keladi", 1 "ko'tarmadi", 3 without. Courses: SMM 2, massage 1, not recognised 3."""
+    for clock in ("13:00", "14:00", "15:00"):
+        make_lead(db, f"Nurova {clock}", received_at=december(7, clock), raw_course="ingliz tili")
+    refresh(db)
+    statuses, courses, draw = [], [], pdf._Pen.box
+
+    def box(pen: pdf._Pen, x: float, width: float, height: float, color: str, **options: float) -> None:
+        if height == 16:
+            statuses.append(width)
+        elif color == look.SERIES:
+            courses.append(width)
+        draw(pen, x, width, height, color, **options)
+
+    monkeypatch.setattr(pdf._Pen, "box", box)
+    read(daily(db))
+    assert [width / statuses[1] for width in statuses[:3]] == pytest.approx([2, 1, 3])
+    assert courses[:3] == [80, 40, 120]
+
+
+def test_the_apostrophe_of_uzbek_keyboards(db: Session, world: World) -> None:
+    """U+02BB is not in the font; without it O'tkir would become Otkir."""
+    db.get_one(Operator, world.aziza).display_name = "O\u02bbtkir G\u02bbaniyev"
+    db.commit()
+    assert "O\u2018tkir G\u2018aniyev 2 2 15 daqiqa" in lines(daily(db))
 
 
 def test_two_currencies(db: Session, world: World) -> None:

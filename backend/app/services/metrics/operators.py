@@ -112,25 +112,40 @@ def work_pairs(
         LeadEvent.status_code.is_not(None),
         LeadEvent.removed_at.is_(None),
     )
-    latest = func.max(LeadEvent.occurred_at).filter(stands)
-    has_guess = func.count().filter(stands, LeadEvent.time_estimated) > 0
+    # Without OFFSET 0 PostgreSQL would merge the two queries and work `stands` out again for every status.
+    events = (
+        select(
+            *(column.label(name) for name, column in keys.items()),
+            LeadEvent.lead_id,
+            case((stands, LeadEvent.status_code)).label("status"),
+            case((stands, LeadEvent.occurred_at)).label("set_at"),
+            and_(stands, LeadEvent.time_estimated).label("is_guess"),
+            (LeadEvent.kind == EventKind.COMMENT).label("is_comment"),
+        )
+        .where(*conditions)
+        .offset(0)
+        .subquery()
+        .c
+    )
+    latest = func.max(events.set_at)
+    has_guess = func.count().filter(events.is_guess) > 0
 
     def decides(status: LeadStatus) -> ColumnElement[bool]:
-        own = func.max(LeadEvent.occurred_at).filter(stands, LeadEvent.status_code == status)
+        own = func.max(events.set_at).filter(events.status == status)
         return or_(own == latest, and_(own.is_not(None), has_guess))
 
     status = case(
         *((decides(code), literal(code, LeadEvent.status_code.type)) for code in settings.status_map.priority)
     )
+    groups = [events[name] for name in keys]
     return (
         select(
-            *(column.label(name) for name, column in keys.items()),
-            LeadEvent.lead_id,
+            *groups,
+            events.lead_id,
             status.label("status"),
-            func.count().filter(LeadEvent.kind == EventKind.COMMENT).label("comments"),
+            func.count().filter(events.is_comment).label("comments"),
         )
-        .where(*conditions)
-        .group_by(*keys.values(), LeadEvent.lead_id)
+        .group_by(*groups, events.lead_id)
         .subquery()
     )
 

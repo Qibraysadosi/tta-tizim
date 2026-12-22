@@ -16,7 +16,7 @@ from app.models.enums import LeadStatus
 from app.services.exports import look
 from app.services.exports import texts as t
 from app.services.exports.charts import daily_chart, ranking_chart
-from app.services.exports.formats import currency_sign, moment, number, period, short_period, weekday
+from app.services.exports.formats import currency_sign, moment, money, number, period, short_period, weekday
 from app.services.exports.report_data import GroupRow, PeriodNumbers, PeriodReport, label
 from app.services.exports.xlsx import (
     COUNT,
@@ -45,6 +45,7 @@ from app.services.metrics.operators import Work
 
 SECONDS_PER_DAY = 86_400  # Excel counts time in days
 SATURDAY = 5
+COMPARABLE_DAYS = 7  # shorter periods differ by chance (QARORLAR 56)
 MAX_BARS = 12  # more courses than that would not be readable in a chart; the table has them all
 
 STATUS_COLUMNS = [Column(name, 12, group=t.STATUSES) for name in t.STATUS_NAMES.values()]
@@ -114,7 +115,7 @@ def _summary_sheet(book: Workbook, report: PeriodReport, title: str) -> Workshee
     page.header(columns)
     page.set_widths(columns)
     currencies = sorted({costs.currency for n in (report.current, report.previous) for costs in n.ads.costs})
-    ad_days = _ad_days(report.current, filters)
+    ad_days, hidden = _ad_days(report.current, filters), _not_compared(report)
     sections: dict[str, Callable[[PeriodNumbers], list[Line]]] = {
         t.LEADS_SECTION: lambda numbers: _lead_lines(numbers, report.neglect_hours),
         t.STATUSES: _status_lines,
@@ -125,7 +126,7 @@ def _summary_sheet(book: Workbook, report: PeriodReport, title: str) -> Workshee
     for section, lines_of in sections.items():
         page.section(columns, section)
         for now, earlier in zip(lines_of(report.current), lines_of(report.previous), strict=True):
-            _compare(page, now, earlier)
+            _compare(page, now, earlier, is_compared=now[0] not in hidden)
     page.section(columns, t.STUDENTS)
     for name, students in _student_lines(report):
         page.line(columns, [name, students, "", ""])
@@ -133,7 +134,20 @@ def _summary_sheet(book: Workbook, report: PeriodReport, title: str) -> Workshee
     return page.sheet
 
 
-def _compare(page: SheetWriter, now: Line, earlier: Line) -> None:
+def _not_compared(report: PeriodReport) -> frozenset[str]:
+    """Advertising is compared like on the page "Reklama" (QARORLAR 56): never the price of a voucher, prices
+    only from a week on, and the sum only when the reports cover every day of both periods.
+    """
+    filters = report.heading.filters
+    hidden = {t.PER_VOUCHER}
+    if filters.days < COMPARABLE_DAYS:
+        hidden |= {t.SPEND, t.PER_LEAD, t.PER_KELADI}
+    if _ad_days(report.current, filters) or _ad_days(report.previous, filters.previous()):
+        hidden.add(t.SPEND)
+    return frozenset(hidden)
+
+
+def _compare(page: SheetWriter, now: Line, earlier: Line, *, is_compared: bool = True) -> None:
     """Shares are compared in percentage points, all other numbers by their growth (docs/KORSATKICHLAR.md)."""
     title, number_format, value = now
     before = earlier[2]
@@ -141,6 +155,8 @@ def _compare(page: SheetWriter, now: Line, earlier: Line) -> None:
         growth = None if value is None or before is None else round((value - before) * 100, 1) or 0
     else:
         growth = change(value, before)
+    if not is_compared:
+        growth = None
     growth_format = POINTS if number_format == SHARE else GROWTH
     cells = ((title, TEXT), (value, number_format), (before, number_format), (growth, growth_format))
     for position, (content, its_format) in enumerate(cells, start=1):
@@ -257,6 +273,7 @@ def _days_sheet(book: Workbook, report: PeriodReport) -> SheetWriter:
         return page
     spend = {(day.day, day.currency): day.spend for day in report.spend}
     currencies = sorted({currency for _day, currency in spend})
+    spent = {costs.currency: costs.spend for costs in report.current.ads.costs}
     columns = [
         Column(t.DAY_COLUMN, 12, DAY),
         Column(t.WEEKDAY, 13, TEXT),
@@ -266,7 +283,10 @@ def _days_sheet(book: Workbook, report: PeriodReport) -> SheetWriter:
         Column(t.PROCESSED_SHARE, 11, SHARE),
         *STATUS_COLUMNS,
         Column(t.IN_VOUCHER, 11),
-        *(Column(_spend_title(currency), 11, money_format(currency)) for currency in currencies),
+        *(
+            Column(_spend_title(currency), _spend_width(spent[currency], currency), money_format(currency))
+            for currency in currencies
+        ),
     ]
     page.header(columns)
     page.set_widths(columns)
@@ -283,7 +303,6 @@ def _days_sheet(book: Workbook, report: PeriodReport) -> SheetWriter:
             *(spend[day.day, currency] for currency in currencies),
         ]
         page.line(columns, values, Emphasis.QUIET if day.day.weekday() >= SATURDAY else Emphasis.PLAIN)
-    spent = {costs.currency: costs.spend for costs in report.current.ads.costs}
     totals = [
         t.TOTAL,
         "",
@@ -522,6 +541,11 @@ def _days(seconds: float | None) -> float | None:
 
 def _spend_title(currency: str) -> str:
     return t.SPEND_IN.format(currency=currency_sign(currency)) if currency else t.SPEND
+
+
+def _spend_width(total: Decimal, currency: str) -> float:
+    """Wide enough for the total, the longest amount: in a narrower column Excel shows ### instead of it."""
+    return max(11, len(money(total, currency)) + 3)
 
 
 def _unknown_last(groups: Iterable[Keyed]) -> list[Keyed]:

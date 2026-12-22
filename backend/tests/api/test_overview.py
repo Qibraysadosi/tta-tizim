@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -235,6 +235,17 @@ def test_state_of_the_imports(db: Session, rahbar: Panel) -> None:
     ]
     missing = [a["params"] for a in rahbar.get("/overview")["alerts"] if a["code"] == "import_missing"]
     assert missing == [{"source": "attendance"}]
+
+
+def test_files_that_could_not_be_recognised(db: Session, rahbar: Panel) -> None:
+    morning, noon = tashkent("2026-12-22", "09:00"), tashkent("2026-12-22", "12:00")
+    _batch(db, ImportKind.ADS, ImportStatus.DONE, morning)
+    _batch(db, None, ImportStatus.FAILED, noon)
+    db.commit()
+    assert _alerts(rahbar) == [("import_failed", "warning", 1, {}, "import")]
+    _batch(db, ImportKind.TELEGRAM, ImportStatus.DONE, noon + timedelta(minutes=5))  # the right file
+    db.commit()
+    assert _alerts(rahbar) == []
 
 
 # ---------------------------------------------------------------------------------------- for an operator

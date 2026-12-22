@@ -1,6 +1,7 @@
 """One week of a small training centre, worked out by hand: Monday 7 to Sunday 13 December 2026.
 
 lead    arrived           name              course       district   source  what happened
+olim    Sat  7 Nov 10:00  Ergashev Olim     Massaj       Yunusobod  meta    -
 anvar   Tue  1 Dec 10:00  Toshev Anvar      Massaj       Yunusobod  meta    10:30 Aziza "keladi"
 lola    Wed  2 Dec 10:00  Nazarova Lola     Massaj       Chilonzor  meta    10:30 Malika "ko'tarmadi"
 umid    Sun  6 Dec 10:00  Qodirov Umid      Vizaj        Yunusobod  meta    -
@@ -18,7 +19,8 @@ komil   Mon 14 Dec 09:00  Yusupov Komil     Massaj       Yunusobod  meta    -
 In the voucher system: Anvar and Dilnoza (are studying), Vali (has finished), Nodira (to be checked).
 Adverts: 6 $ on 1 December, 10 $ on the 7th, 5 $ on the 8th, 3 $ on the 10th; then the report ends.
 Students: Aliyeva has 50 of 120 hours of a finished group; in a group with 90 hours held Boboyev has 20 hours
-(cannot reach 60 any more) and Choriyev 40 (will not at this pace).
+(cannot reach 60 any more) and Choriyev 40 (will not at this pace). The group of Eshonov ended in October,
+so he is not in the numbers of today. Olim came one day before "the last 30 days" of 7 December.
 """
 
 from __future__ import annotations
@@ -76,6 +78,8 @@ def build_world(db: Session) -> World:
     aziza, malika = make_operator(db, "Aziza"), make_operator(db, "Malika")
     keladi, kotarmadi, site = LeadStatus.KELADI, LeadStatus.KOTARMADI, SourceCode.SITE
 
+    november = tashkent(date(2026, 11, 7), "10:00")
+    make_lead(db, "Ergashev Olim", received_at=november, course_id=massaj, district_id=yunusobod)
     anvar = make_lead(
         db, "Toshev Anvar", received_at=december(1, "10:00"), course_id=massaj, district_id=yunusobod
     )
@@ -157,6 +161,8 @@ def build_world(db: Session) -> World:
         ("Choriyev Davron", running, "40"),
     ):
         make_attendance(db, make_citizen(db, name, group_id=group.id), date(2026, 12, 10), hours)
+    former = make_group(db, "MAS-00", course_id=massaj, held_hours=120)
+    make_attendance(db, make_citizen(db, "Eshonov Eldor", group_id=former.id), date(2026, 10, 1), "10")
     refresh(db)
     return World(massaj, smm, vizaj, yunusobod, chilonzor, aziza.id, malika.id)
 

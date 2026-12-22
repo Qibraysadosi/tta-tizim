@@ -105,6 +105,11 @@ def test_rows_of_the_sheet(db: Session, world: World) -> None:
     db.commit()
     document = documents.matching_table(db, WEEK, MatchSearch(subject=MatchSubject.SHEET), full_phones=True)
     assert (document.first_day, document.last_day) == (None, None)  # the sheet knows no dates
+    in_chilonzor = Filters(WEEK.first, WEEK.last, district_ids=(world.chilonzor,))
+    whole = documents.matching_table(
+        db, in_chilonzor, MatchSearch(subject=MatchSubject.SHEET), full_phones=True
+    )
+    assert "filtr" not in whole.file_name  # nor districts: such a filter leaves nobody out
     assert rows(table(db, MatchSearch(subject=MatchSubject.SHEET)))[1:] == [
         ("Umarov Aziz", "00 000 00", "Massaj", "yo'q", None, None),
         ("Saidova Lola", "00 000 00", "Massaj", "yo'q", None, None),
@@ -122,8 +127,10 @@ def test_no_voucher_list_yet(db: Session, world: World) -> None:
 def test_strange_leads(db: Session, world: World) -> None:
     formula = '=HYPERLINK("http://example.com","Bosing")'
     nameless = make_lead(db, "", received_at=december(13, "12:00"), phones=[phone(7)])
-    make_match(db, nameless, flags=[MatchFlag.NO_NAME])
-    strange = make_lead(db, "Karimov Ali", received_at=december(13, "13:00"), raw_course="+1\x0b@SUM(A1)")
+    make_match(db, nameless, flags=[MatchFlag.NO_NAME, MatchFlag.MULTIPLE])  # several, but nobody found
+    strange = make_lead(
+        db, "Karimov Ali", received_at=december(13, "13:00"), raw_course="+1\x0b@SUM(A1)\uffff"
+    )
     strange.full_name = formula
     db.commit()
     sheet = table(db)

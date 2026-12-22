@@ -151,8 +151,29 @@ def test_signers() -> None:
 
 
 def test_control_characters_do_not_break_the_file() -> None:
-    document = sheet(month(2026, 12, [("Aliyev\x0b Vali\x00", {1: "4"})]))
+    """Word puts a vertical tab on the clipboard for a line break; a non-breaking space may stay."""
+    signers = TabelSettings(
+        director_name="M.\u00a0K.\x0b Karimbekova", responsible_title="Mas'ul\uffff xodim"
+    )
+    document = sheet(month(2026, 12, [("Aliyev\x0b Vali\x00", {1: "4"})]), signers)
     assert cells(document.tables[0].rows[2])[1] == "Aliyev Vali"
+    assert document.paragraphs[2].text == "\t M.\u00a0K. Karimbekova"
+    assert cells(document.tables[0].rows[-1])[0].startswith("Mas'ul xodim ")
+
+
+@pytest.mark.parametrize("name", ["", "B. B. Boboyeva"])
+def test_a_long_title_leaves_room_for_the_signature(name: str) -> None:
+    """The line goes from one place of the page to another: behind a title that ends later there is none."""
+    title = "Toshkent ta'lim akademiyasi o'quv bo'limi boshlig'i, davomat uchun mas'ul xodim"
+    row = sheet(DECEMBER, TabelSettings(responsible_title=title, responsible_name=name)).tables[0].rows[-1]
+    marks = [
+        mark.tag
+        for mark in row._tr.iter(qn("w:t"), qn("w:br"), qn("w:tab"))
+        if mark.getparent().tag == qn("w:r")
+    ]
+    assert marks[:3] == [qn("w:t"), qn("w:br"), qn("w:tab")]
+    short = sheet(DECEMBER, TabelSettings(responsible_name=name)).tables[0].rows[-1]
+    assert not short._tr.xpath(".//w:br")
 
 
 def test_districts_by_region() -> None:

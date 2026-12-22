@@ -7,10 +7,11 @@ from dataclasses import dataclass, fields
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, Float, Label, Row, Select, SQLColumnExpression, func, literal, select
+from sqlalchemy import ColumnElement, Float, Label, Row, Select, SQLColumnExpression, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core.clock import utc_now
+from app.db.functions import percentile
 from app.models import Lead, LeadEvent
 from app.models.enums import LeadStatus
 from app.services.app_settings import AppSettings
@@ -182,47 +183,24 @@ def response_query(
 
     One row, or one per value of the given columns: `operator_id=Lead.responder_id` adds such a column.
     """
-    groups = list(keys.values())
 
-    def ranked(seconds: InstrumentedAttribute[int | None], name: str) -> list[Label[int]]:
-        position = func.row_number().over(partition_by=groups, order_by=seconds) - 1
-        return [seconds.label(name), position.label(f"{name}_position")]
-
-    known = (
-        select(
-            *(column.label(name) for name, column in keys.items()),
-            (func.count().over(partition_by=groups) - 1).label("last"),
-            *ranked(Lead.first_response_sec, "calendar"),
-            *ranked(Lead.first_response_work_sec, "working"),
-        )
-        .where(*conditions, Lead.first_response_sec.is_not(None))
-        .subquery()
-        .c
-    )
-
-    def summary(name: str) -> list[Label[float]]:
-        seconds, position = known[name], known[f"{name}_position"]
+    def summary(name: str, seconds: InstrumentedAttribute[int | None]) -> list[Label[float]]:
         return [
             func.avg(seconds, type_=Float).label(f"{name}_average"),
-            _percentile(0.5, seconds, position, known.last).label(f"{name}_median"),
-            _percentile(0.9, seconds, position, known.last).label(f"{name}_p90"),
+            percentile(0.5, seconds).label(f"{name}_median"),
+            percentile(0.9, seconds).label(f"{name}_p90"),
         ]
 
-    names = [known[name] for name in keys]
-    leads = func.count().label("leads")
-    return select(*names, leads, *summary("calendar"), *summary("working")).group_by(*names)
-
-
-def _percentile(
-    fraction: float, value: ColumnElement[Any], position: ColumnElement[int], last: ColumnElement[int]
-) -> ColumnElement[float]:
-    """Interpolated between the two nearest values, exactly like percentile_cont, which SQLite does not have.
-
-    `position` is the place of a value in the sorted list, from 0 to `last`. The wanted place lies between two
-    values, and the closer one of them is, the more it weighs. All others are at least one step away.
-    """
-    weight = 1 - func.abs(position - literal(fraction) * last)
-    return func.sum(value * weight).filter(weight > 0)
+    return (
+        select(
+            *(column.label(name) for name, column in keys.items()),
+            func.count().label("leads"),
+            *summary("calendar", Lead.first_response_sec),
+            *summary("working", Lead.first_response_work_sec),
+        )
+        .where(*conditions, Lead.first_response_sec.is_not(None))
+        .group_by(*keys.values())
+    )
 
 
 def _count_query(filters: Filters) -> Select[Any]:

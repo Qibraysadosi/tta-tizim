@@ -24,15 +24,11 @@ from app.services.metrics.filters import UNKNOWN, share
 
 # People of other institutions and people who are gone from the latest voucher list are not our students.
 OUR_STUDENT: ColumnElement[bool] = and_(VoucherCitizen.is_ours, VoucherCitizen.is_active)
-# All hours of a citizen in a group, summed up before the joins: these then have one row per student.
+# Hours of a student. Those collected in an earlier group stay there and do not count in the present one.
 _ATTENDED = (
-    select(Attendance.citizen_id, Attendance.group_id, func.sum(Attendance.hours).label("hours"))
-    .group_by(Attendance.citizen_id, Attendance.group_id)
-    .subquery()
-)
-# Hours a student collected in an earlier group stay there and do not count in the present one.
-_IN_OWN_GROUP = and_(
-    _ATTENDED.c.citizen_id == VoucherCitizen.id, _ATTENDED.c.group_id == VoucherCitizen.group_id
+    select(func.coalesce(func.sum(Attendance.hours), 0))
+    .where(Attendance.citizen_id == VoucherCitizen.id, Attendance.group_id == VoucherCitizen.group_id)
+    .scalar_subquery()
 )
 _NEWEST_FIRST = VoucherGroup.starts_on.desc().nulls_last(), VoucherGroup.code
 
@@ -90,10 +86,23 @@ class ExamLists:
 
 
 def group_states(
-    db: Session, settings: AppSettings, course_ids: Collection[int] = (), *, today: date | None = None
-) -> list[GroupState]:
-    """Groups of the chosen courses (0: not recognised), of all courses without a choice; newest first."""
-    return _states(db, settings, today, *_of_courses(course_ids))
+    db: Session,
+    settings: AppSettings,
+    course_ids: Collection[int] = (),
+    *,
+    is_finished: bool | None = None,
+    limit: int | None = None,
+    offset: int = 0,
+    today: date | None = None,
+) -> tuple[list[GroupState], int]:
+    """A page of the groups of the chosen courses (0: not recognised), newest first, and their number."""
+    conditions = _of_courses(course_ids)
+    if is_finished is not None:
+        finished = VoucherGroup.held_hours >= _limit(settings.exam.group_hours)
+        conditions.append(finished if is_finished else ~finished)
+    total = db.scalar(select(func.count()).select_from(VoucherGroup).where(*conditions)) or 0
+    page = select(VoucherGroup.id).where(*conditions).order_by(*_NEWEST_FIRST).limit(limit).offset(offset)
+    return _states(db, settings, today, VoucherGroup.id.in_(db.scalars(page).all())), total
 
 
 def group_state(
@@ -103,9 +112,9 @@ def group_state(
     return next(iter(_states(db, settings, today, VoucherGroup.id == group_id)), None)
 
 
-def group_students(db: Session, settings: AppSettings, group_id: int) -> list[Student]:
-    """Students of one group by name."""
-    return _by_name(_students(db, settings, VoucherGroup.id == group_id))
+def group_students(db: Session, settings: AppSettings, group_ids: Collection[int]) -> list[Student]:
+    """Students of these groups: the newest group first, inside a group by name."""
+    return _by_name(_students(db, settings, VoucherGroup.id.in_(group_ids)))
 
 
 def exam_lists(
@@ -187,10 +196,9 @@ def _states(
             VoucherGroup.planned_hours,
             VoucherGroup.held_hours,
             func.count(VoucherCitizen.id).label("students"),
-            func.coalesce(func.sum(_ATTENDED.c.hours), 0).label("attended"),
+            func.sum(_ATTENDED).label("attended"),
         )
         .outerjoin(VoucherCitizen, and_(VoucherCitizen.group_id == VoucherGroup.id, OUR_STUDENT))
-        .outerjoin(_ATTENDED, _IN_OWN_GROUP)
         .where(*conditions)
         .group_by(VoucherGroup.id)
         .order_by(*_NEWEST_FIRST)
@@ -229,10 +237,9 @@ def _students(db: Session, settings: AppSettings, *conditions: ColumnElement[boo
             VoucherGroup.code,
             VoucherGroup.course_id,
             VoucherGroup.held_hours,
-            func.coalesce(_ATTENDED.c.hours, 0).label("attended"),
+            _ATTENDED.label("attended"),
         )
         .join(VoucherGroup, VoucherGroup.id == VoucherCitizen.group_id)
-        .outerjoin(_ATTENDED, _IN_OWN_GROUP)
         .where(OUR_STUDENT, *conditions)
         .order_by(*_NEWEST_FIRST, VoucherCitizen.id)
     )
