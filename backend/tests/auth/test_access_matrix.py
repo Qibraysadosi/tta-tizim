@@ -21,6 +21,7 @@ from tests.auth.helpers import bearer
 ADMIN = {Role.ADMIN}
 MANAGERS = {Role.ADMIN, Role.RAHBAR}  # everybody who sees all operators
 EVERYONE = {Role.ADMIN, Role.RAHBAR, Role.OPERATOR}
+BOTS: set[Role] = set()  # no panel user at all: the ingest API is opened by tokens of its own
 
 EXPECTED: dict[tuple[str, str], set[Role] | Literal["public"]] = {
     ("GET", "/api/ads"): MANAGERS,
@@ -44,6 +45,8 @@ EXPECTED: dict[tuple[str, str], set[Role] | Literal["public"]] = {
     ("POST", "/api/imports/{batch_id}/kind"): ADMIN,
     ("POST", "/api/imports/{batch_id}/mapping"): ADMIN,
     ("GET", "/api/imports/{batch_id}/preview"): ADMIN,
+    ("POST", "/api/ingest/lead-events"): BOTS,
+    ("POST", "/api/ingest/leads"): BOTS,
     ("GET", "/api/leads"): EVERYONE,
     ("GET", "/api/leads/{lead_id}"): EVERYONE,
     ("GET", "/api/matching"): MANAGERS,
@@ -75,6 +78,9 @@ EXPECTED: dict[tuple[str, str], set[Role] | Literal["public"]] = {
     ("POST", "/api/settings/unrecognized/assign"): ADMIN,
     ("PUT", "/api/settings/{section}"): ADMIN,
     ("GET", "/api/tabel"): MANAGERS,
+    ("GET", "/api/tokens"): ADMIN,
+    ("POST", "/api/tokens"): ADMIN,
+    ("POST", "/api/tokens/{token_id}/revoke"): ADMIN,
     ("GET", "/api/users"): ADMIN,
     ("POST", "/api/users"): ADMIN,
     ("PATCH", "/api/users/{user_id}"): ADMIN,

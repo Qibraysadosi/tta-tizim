@@ -16,6 +16,7 @@ def create_api_router() -> APIRouter:
         groups,
         health,
         imports,
+        ingest,
         leads,
         matching,
         meta,
@@ -25,6 +26,7 @@ def create_api_router() -> APIRouter:
         reports,
         settings,
         tabel,
+        tokens,
         users,
     )
 
@@ -45,6 +47,8 @@ def create_api_router() -> APIRouter:
     api_router.include_router(reports.router)
     api_router.include_router(settings.router)
     api_router.include_router(dictionaries.router)
+    api_router.include_router(ingest.router)
+    api_router.include_router(tokens.router)
     api_router.include_router(users.router)
     api_router.include_router(users.audit_router)
     return api_router
