@@ -156,7 +156,7 @@ Bitta xabardagi muammo — `telegram_bad_message` (`row` — xabarning chatdagi 
 
 `lead_events.raw_actor_id`: odamlar uchun `operators.telegram_id` bilan bir xil raqam, anonim adminlar uchun `channel<raqam>`.
 
-**O'lchov** (2026-12-22, sintetik 100 MB guruh eksporti: 78,5 ming lid va shuncha izoh, reaksiya; SQLite): jarayonning eng katta xotirasi 217 MB, protsessor vaqti 41 soniya. Taqqoslash uchun shu faylni `json.load` bilan ochishning o'zi 790 MB oladi. 8 000 lid va 14 700 hodisa — taxminan 11 soniya.
+**O'lchov** (2026-12-22, sintetik 100 MB guruh eksporti: 78,5 ming lid va shuncha izoh, reaksiya; SQLite): jarayonning eng katta xotirasi 215 MB, protsessor vaqti 42 soniya. Taqqoslash uchun shu faylni `json.load` bilan ochishning o'zi 790 MB oladi. 8 000 lid va 14 700 hodisa — taxminan 9 soniya.
 
 ### Format haqida nima aniq, nima yo'q
 

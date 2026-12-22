@@ -117,7 +117,7 @@ def test_q3_covers_full_names_that_q1_did_not_find_but_asks_to_check() -> None:
 
 # --- likeness of names --------------------------------------------------------------------------------
 
-ONE_SLIP = name_similarity(parse_name("Karimiva Dilnoza"), parse_name("Karimova Dilnoza"))
+ONE_SLIP = round(name_similarity(parse_name("Karimiva Dilnoza"), parse_name("Karimova Dilnoza")), 4)
 
 
 @pytest.mark.parametrize(
@@ -493,8 +493,31 @@ def test_the_order_of_the_voucher_list_does_not_matter() -> None:
         assert [matcher.match(visitor) for visitor in visitors] == expected
 
 
-def test_the_quick_search_overlooks_nobody() -> None:
-    """The index only looks at promising names; comparing with everybody must give the same answers."""
+@pytest.mark.parametrize(
+    ("written", "official"),
+    [
+        ("Karimiva Dilnoza", "Каримова Дилноза"),  # a wrong letter
+        ("Dilnoza Karimva", "Каримова Дилноза"),  # a missing letter
+        ("Karimoiva Dilnoza", "Каримова Дилноза"),  # an extra letter
+        ("Dilnzoa Karimova", "Каримова Дилноза"),  # two swapped letters
+        ("Karimov Dilnoza", "Каримова Дилноза"),
+        ("Dilnozaxon Karimova", "Каримова Дилноза"),
+        ("Karimov Alijon", "Каримов Али"),  # an ending after three letters
+        ("Umidjon Karimov", "Каримов Умид"),  # an ending that melts into the name: "umijun"
+        ("Kurbanov Umid", "Қурбонов Умид"),
+        ("Atabek Gasanov", "Ҳасанов Отабек"),  # both words in Russian spelling
+    ],
+)
+def test_the_index_leads_to_every_kind_of_alike_name(written: str, official: str) -> None:
+    """The search only compares names that share a form; `name_similarity` promises what alike names share."""
+    likeness = round(name_similarity(parse_name(written), parse_name(official)), 4)
+    assert MatchingSettings().check_threshold <= likeness < MatchingSettings().exact_threshold
+    result = match(lead(written), [citizen(1, official)])
+    assert (result.rule, result.confidence, result.flags) == (Q1, likeness, (CHECK,))
+
+
+def test_the_index_overlooks_nobody() -> None:
+    """Comparing with everybody must give the same answers."""
     pairs = random.Random(1).sample(build_pairs(), 300)
     citizens = [citizen(i, pair.official) for i, pair in enumerate(pairs, 1)]
     matcher = Matcher(citizens, MatchingSettings(check_threshold=0.85, q3_enabled=False))

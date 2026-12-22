@@ -606,11 +606,11 @@ Oldindan hisoblangan kunlik sonlar: bosh sahifa va grafiklar tez ochilishi uchun
 | `raqam_yoq` | butun son | Joriy holati «raqam yo'q» bo'lgan lidlar |
 | `oylayapti` | butun son | Joriy holati «o'ylayapti» bo'lgan lidlar |
 | `no_status` | butun son | Holatsiz lidlar: reaksiya yo'q yoki u holat bildirmaydi |
-| `in_voucher` | butun son | Vaucher tizimida «bor» deb topilgan lidlar (`matches.is_found`) |
+| `in_voucher` | butun son | Vaucher tizimida «bor» deb topilgan lidlar (`matches.is_found`, fuqaro ro'yxatda faol) |
 | `studying` | butun son | Topilgan fuqarosining holati `oqiyapti` bo'lgan lidlar |
 | `finished` | butun son | Topilgan fuqarosining holati `tugatgan` bo'lgan lidlar |
 
-Bu yerda faqat kunlar bo'yicha qo'shsa bo'ladigan sonlar turadi: davr uchun qiymat — kunlar yig'indisi. Mediana va noyob odamlar soni qo'shilmaydi, ular har safar `leads` dan hisoblanadi. Operator kesimida holat ustunlari lidning joriy holatini emas, shu operatorning o'zi qo'ygan oxirgi holatni sanaydi (QARORLAR 20).
+Lid kesimlarida (hammasi, kurs, tuman, manba) sonlar kunlar bo'yicha qo'shiladi: davr uchun qiymat — kunlar yig'indisi. Operator kesimida qo'shilmaydi: ikki kun ishlangan bitta lid ikki marta sanaladi, shuning uchun u faqat kunlik grafik uchun. Mediana va noyob odamlar soni qo'shilmaydi, ular har safar `leads` dan hisoblanadi. Operator kesimida holat ustunlari lidning joriy holatini emas, shu operatorning o'zi qo'ygan oxirgi holatni sanaydi (QARORLAR 20).
 
 **`dimension` kodlari** (`KpiDimension`)
 

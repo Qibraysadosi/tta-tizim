@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -16,7 +15,7 @@ from app.core import security
 from app.core.config import get_settings
 from app.core.security import TokenClaims, TokenKind, read_token
 from app.db.base import Base
-from app.db.session import build_engine, get_db
+from app.db.session import build_engine, get_sessionmaker
 from app.main import create_app
 from app.models import User
 from app.models.enums import Role
@@ -256,12 +255,7 @@ def test_parallel_guesses_do_not_slip_past_the_limit(tmp_path: Path) -> None:
             )
         )
     app = create_app()
-
-    def own_session() -> Iterator[Session]:
-        with sessions() as session:
-            yield session
-
-    app.dependency_overrides[get_db] = own_session
+    app.dependency_overrides[get_sessionmaker] = lambda: sessions
     with TestClient(app) as client, ThreadPoolExecutor(20) as pool:
         answers = pool.map(lambda n: sign_in(client, "aziza", f"xato-parol-{n}").status_code, range(20))
         assert Counter(answers) == {401: LIMIT, 429: 20 - LIMIT}

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException
@@ -13,6 +16,8 @@ from app import __version__
 from app.api import create_api_router
 from app.api.errors import ApiError, handle_api_error
 from app.core.config import get_settings
+from app.db.session import get_sessionmaker
+from app.services.importers import service as import_jobs
 
 DOCS_PATH = "/api/docs"
 
@@ -35,6 +40,14 @@ DOCS_POLICY = CONTENT_POLICY | {
 }
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Clean up after the previous run before the first request is accepted."""
+    sessions = app.dependency_overrides.get(get_sessionmaker, get_sessionmaker)()
+    import_jobs.on_startup(sessions)
+    yield
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     docs = settings.enable_docs
@@ -45,6 +58,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
         openapi_url="/api/openapi.json" if docs else None,
         swagger_ui_oauth2_redirect_url=None,
+        lifespan=lifespan,
     )
     app.add_middleware(SecurityHeaders)
     app.exception_handler(ApiError)(handle_api_error)

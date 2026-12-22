@@ -15,10 +15,10 @@ from app.models import Lead, LeadEvent
 from app.models.enums import LeadStatus
 from app.services.app_settings import AppSettings
 from app.services.metrics.filters import (
-    GROUP_COLUMNS,
     Filters,
     GroupBy,
     GroupKey,
+    grouped,
     lead_conditions,
     nothing_arrived,
     share,
@@ -123,24 +123,13 @@ def data_as_of(db: Session, now: datetime | None = None) -> datetime | None:
 
 def lead_counts(db: Session, filters: Filters) -> LeadCounts | None:
     """The main numbers of a period; None when nothing at all arrived in it."""
-    counts = _lead_counts(db.execute(select(*lead_counters()).where(*lead_conditions(filters))).one())
+    counts = _lead_counts(db.execute(_count_query(filters)).one())
     return counts if counts.leads or not nothing_arrived(db, filters) else None
 
 
 def breakdown(db: Session, filters: Filters, by: GroupBy) -> list[LeadGroup]:
-    """The same numbers per course, district, source, status (largest group first) or day (in order).
-
-    Groups without leads are not listed. Persons do not add up: one can apply for two courses.
-    """
-    key = GROUP_COLUMNS[by]
-    order = [key] if by == GroupBy.DAY else [func.count().desc(), key.nulls_last()]
-    query = (
-        select(key.label("key"), *lead_counters())
-        .where(*lead_conditions(filters))
-        .group_by(key)
-        .order_by(*order)
-    )
-    return [LeadGroup(row.key, _lead_counts(row)) for row in db.execute(query)]
+    """The same numbers per group. Persons do not add up: one person can apply for two courses."""
+    return [LeadGroup(row.key, _lead_counts(row)) for row in db.execute(grouped(_count_query(filters), by))]
 
 
 def response_times(db: Session, filters: Filters) -> ResponseTimes:
@@ -176,17 +165,6 @@ def neglected_leads(
         for lead_id, received_at in db.execute(page)
     )
     return Neglected(as_of, count, leads)
-
-
-def lead_counters() -> list[Label[int]]:
-    """Columns of a (grouped) query over `Lead`, named like the fields of `LeadCounts` and `StatusCounts`."""
-    person = func.coalesce(Lead.duplicate_of_id, Lead.id)
-    return [
-        func.count().label("leads"),
-        func.count(person.distinct()).label("persons"),
-        func.count().filter(Lead.events_count > 0).label("processed"),
-        *status_counters(Lead.current_status),
-    ]
 
 
 def status_counters(status: SQLColumnExpression[LeadStatus | None]) -> list[Label[int]]:
@@ -245,6 +223,16 @@ def _percentile(
     """
     weight = 1 - func.abs(position - literal(fraction) * last)
     return func.sum(value * weight).filter(weight > 0)
+
+
+def _count_query(filters: Filters) -> Select[Any]:
+    person = func.coalesce(Lead.duplicate_of_id, Lead.id)
+    return select(
+        func.count().label("leads"),
+        func.count(person.distinct()).label("persons"),
+        func.count().filter(Lead.events_count > 0).label("processed"),
+        *status_counters(Lead.current_status),
+    ).where(*lead_conditions(filters))
 
 
 def _lead_counts(row: Row[Any]) -> LeadCounts:

@@ -207,7 +207,8 @@ def test_order_of_statuses_decides_when_a_time_is_only_a_guess(db: Session) -> N
     assert _own_status(db, changed) == StatusCounts(kotarmadi=1)
 
 
-def test_guessed_time_of_a_removed_reaction_or_a_comment_changes_nothing(db: Session) -> None:
+def test_only_reactions_that_still_stand_decide(db: Session) -> None:
+    """A removed reaction and comments have no say, neither by their status nor by their guessed times."""
     aziza, lead = make_operator(db, "Aziza"), make_lead(db)
     gone = tashkent("2026-12-22", "18:00")
     make_event(
@@ -216,7 +217,17 @@ def test_guessed_time_of_a_removed_reaction_or_a_comment_changes_nothing(db: Ses
     make_event(db, lead, operator=aziza, time_estimated=True)
     make_event(db, lead, LeadStatus.OYLAYAPTI, operator=aziza, after=timedelta(hours=1))
     make_event(db, lead, LeadStatus.KOTARMADI, operator=aziza, after=timedelta(hours=2))
+    make_event(db, lead, LeadStatus.KELADI, operator=aziza, kind=EventKind.COMMENT, after=timedelta(hours=3))
     assert _own_status(db, SETTINGS) == StatusCounts(kotarmadi=1)
+
+
+def test_unknown_operator_stays_last_even_with_most_of_the_work(db: Session) -> None:
+    aziza, malika = make_operator(db, "Aziza"), make_operator(db, "Malika")
+    for operator in (None, None, None, aziza, malika, malika):
+        make_event(db, make_lead(db), operator=operator)
+    table = operator_table(db, Filters(date(2026, 12, 22), date(2026, 12, 22)), SETTINGS)
+    handled = [(row.operator_id, row.work.handled) for row in table.rows]
+    assert handled == [(malika.id, 2), (aziza.id, 1), (None, 3)]
 
 
 def test_unknown_emoji_is_work_without_a_status(db: Session) -> None:

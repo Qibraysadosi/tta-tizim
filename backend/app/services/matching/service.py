@@ -51,6 +51,7 @@ def recompute_matches(
 
     Without ids all leads and sheet rows are checked, otherwise only the given ones. Unrecognised cards and
     sheet rows that are gone from the latest upload do not take part and lose the match they may have had.
+    Citizens who are gone from the latest voucher list are not there to be found.
     """
     if lead_ids is None and sheet_ids is None:
         lead_ids = db.scalars(select(Lead.id)).all()
@@ -82,7 +83,7 @@ def _citizens(db: Session) -> Iterator[Candidate]:
         VoucherCitizen.voucher_on,
         VoucherCitizen.is_ours,
     )
-    for row in db.execute(query):
+    for row in db.execute(query.where(VoucherCitizen.is_active)):
         yield Candidate(
             id=row.id,
             name=parse_name(row.raw_name),

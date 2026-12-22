@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import astuple
 from datetime import date, datetime, timedelta
 from typing import NamedTuple
@@ -10,6 +11,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.clock import utc_now
 from app.models import Lead
 from app.models.enums import LeadStatus, ParseState, SourceCode
 from app.services.app_settings import AppSettings, LeadSettings
@@ -218,6 +220,15 @@ def test_breakdown_by_status_and_day(db: Session, week: Week) -> None:
     ]
 
 
+def test_days_stay_in_their_order_whatever_their_size(db: Session, week: Week) -> None:
+    massaj = Filters(WEEK.first, WEEK.last, course_ids=(week.massaj,))
+    assert [(g.key, g.counts.leads) for g in breakdown(db, massaj, GroupBy.DAY)] == [
+        (date(2026, 12, 14), 2),  # a b
+        (date(2026, 12, 16), 1),  # e
+        (date(2026, 12, 20), 2),  # g h
+    ]
+
+
 def test_breakdown_respects_the_other_filters(db: Session, week: Week) -> None:
     site = Filters(WEEK.first, WEEK.last, source_ids=(week.site,))
     assert [(g.key, g.counts.leads) for g in breakdown(db, site, GroupBy.COURSE)] == [
@@ -267,9 +278,9 @@ def test_response_times_of_a_few_leads(db: Session, week: Week) -> None:
     assert nobody.calendar == nobody.working == Durations(None, None, None)
 
 
+@pytest.mark.postgres
+@pytest.mark.skipif("TEST_POSTGRES_URL" not in os.environ, reason="TEST_POSTGRES_URL is not set")
 def test_percentiles_equal_those_of_postgresql(db: Session, week: Week) -> None:
-    if db.get_bind().dialect.name != "postgresql":
-        pytest.skip("percentile_cont exists only in PostgreSQL")
     column = Lead.first_response_sec
     query = select(*(func.percentile_cont(part).within_group(column) for part in (0.5, 0.9))).where(
         Lead.received_day.between(WEEK.first, WEEK.last)
@@ -292,11 +303,12 @@ def test_as_of_is_the_latest_moment_in_the_database(db: Session) -> None:
 
 
 def test_as_of_is_never_later_than_now(db: Session) -> None:
-    make_lead(db, received_at=tashkent("2027-12-22"))  # a wrong clock somewhere
+    make_lead(db, received_at=tashkent("2100-01-01"))  # a wrong clock somewhere
     assert data_as_of(db, tashkent("2026-12-22")) == tashkent("2026-12-22")
+    before = utc_now()
     as_of = data_as_of(db)
     assert as_of is not None
-    assert as_of <= tashkent("2027-12-22")
+    assert before <= as_of <= utc_now()
 
 
 # ------------------------------------------------------------------------------------------ neglected leads

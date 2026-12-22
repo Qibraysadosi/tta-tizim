@@ -166,64 +166,66 @@ def _pet_name(rng: random.Random, person: Person) -> str:
 
 
 SAME: dict[str, Callable[[random.Random, Person], str]] = {
-    "boshqa alifbo, so'zlar tartibi, odatiy yozilish farqi": _own_spelling,
-    "familiyada bitta harf xato": _slip_in_surname,
-    "ismda bitta harf xato": _slip_in_first_name,
+    "boshqa alifbo, so'zlar tartibi, x va h kabi farqlar": _own_spelling,
+    "familiyada bitta harf xato (Karimiva)": _slip_in_surname,
+    "ismda bitta harf xato (Dilniza)": _slip_in_first_name,
     "ruscha yozilish (Olimov — Alimov)": _russian_spelling,
     "familiyada «-a» tushib qolgan yoki ortiqcha": _other_gender_ending,
-    "ismga «-xon», «-jon» kabi qo'shimcha qo'shilgan": _pet_name,
+    "ismga qo'shimcha qo'shilgan (Dilnozaxon)": _pet_name,
 }
 
 
 # --- different people with confusable names: how one writes, how the other one is registered ---
+# The name pairs take turns, so that every one of them has the same weight in the result.
 
 
-def _alike_first_names(rng: random.Random, person: Person) -> tuple[str, str]:
+def _alike_first_names(rng: random.Random, person: Person, turn: int) -> tuple[str, str]:
     """Brothers or sisters: everything but the first name is equal."""
-    one, two = _two_of(rng, WOMEN if person.is_female else MEN)
+    one, two = _names(rng, WOMEN if person.is_female else MEN, turn)
     return _own_spelling(rng, replace(person, first=one)), replace(person, first=two).official_name
 
 
-def _alike_surnames(rng: random.Random, person: Person) -> tuple[str, str]:
+def _alike_surnames(rng: random.Random, person: Person, turn: int) -> tuple[str, str]:
     ending = "a" if person.is_female else ""
-    one, two = _two_of(rng, SURNAMES)
+    one, two = _names(rng, SURNAMES, turn)
     other = replace(person, last=two + ending, father=_another(rng, person.father))
     return _own_spelling(rng, replace(person, last=one + ending)), other.official_name
 
 
-def _exchanged_words(rng: random.Random, person: Person) -> tuple[str, str]:
-    one, two = _two_of(rng, MEN)
+def _exchanged_words(rng: random.Random, person: Person, turn: int) -> tuple[str, str]:
+    one, two = _names(rng, MEN, turn)
     last = {name: name + ("yev" if name[-1] in "aeiou" else "ov") for name in (one, two)}
     man = replace(person, is_female=False)
     return _any_order(rng, two, last[one]), replace(man, first=one, last=last[two]).official_name
 
 
-def _brother_and_sister(rng: random.Random, person: Person) -> tuple[str, str]:
-    his, her = rng.choice(BROTHER_AND_SISTER).split("/")
+def _brother_and_sister(rng: random.Random, person: Person, turn: int) -> tuple[str, str]:
+    his, her = BROTHER_AND_SISTER[turn % len(BROTHER_AND_SISTER)].split("/")
     last = person.last.removesuffix("a")
     sister = replace(person, first=her, last=last + "a", is_female=True)
     return _own_spelling(rng, replace(person, first=his, last=last, is_female=False)), sister.official_name
 
 
-def _man_and_woman(rng: random.Random, person: Person) -> tuple[str, str]:
-    man = replace(person, first=rng.choice(UNISEX), last=person.last.removesuffix("a"), is_female=False)
-    woman = replace(man, last=man.last + "a", father=_another(rng, man.father), is_female=True)
+def _man_and_woman(rng: random.Random, person: Person, turn: int) -> tuple[str, str]:
+    first, last = UNISEX[turn % len(UNISEX)], person.last.removesuffix("a")
+    man = replace(person, first=first, last=last, is_female=False)
+    woman = replace(man, last=last + "a", father=_another(rng, man.father), is_female=True)
     return _own_spelling(rng, man), woman.official_name
 
 
-def _namesakes(rng: random.Random, person: Person) -> tuple[str, str]:
+def _namesakes(rng: random.Random, person: Person, _turn: int) -> tuple[str, str]:
     return person.official_name, replace(person, father=_another(rng, person.father)).official_name
 
 
-def _two_of(rng: random.Random, pairs: Sequence[str]) -> list[str]:
-    return rng.sample(rng.choice(pairs).split("/"), 2)
+def _names(rng: random.Random, pairs: Sequence[str], turn: int) -> list[str]:
+    return rng.sample(pairs[turn % len(pairs)].split("/"), 2)
 
 
 def _another(rng: random.Random, father: str) -> str:
     return rng.choice([name for name in MALE if name != father])
 
 
-DIFFERENT: dict[str, Callable[[random.Random, Person], tuple[str, str]]] = {
+DIFFERENT: dict[str, Callable[[random.Random, Person, int], tuple[str, str]]] = {
     "o'xshash ism (Dilnoza — Dilfuza)": _alike_first_names,
     "o'xshash familiya (Karimov — Rahimov)": _alike_surnames,
     "ism va familiya almashgan (Aliyev Vali — Valiyev Ali)": _exchanged_words,
@@ -238,12 +240,12 @@ def build_pairs(seed: int = 2026) -> list[Pair]:
     rng = random.Random(seed)
     people = PeopleFactory(rng, [1.0])
     pairs = []
-    for _ in range(PAIRS_PER_KIND):
+    for turn in range(PAIRS_PER_KIND):
         for kind, write in SAME.items():
             person = people.person()
             pairs.append(Pair(kind, True, write(rng, person), to_cyrillic(person.official_name)))
         for kind, confuse in DIFFERENT.items():
-            written, official = confuse(rng, people.person())
+            written, official = confuse(rng, people.person(), turn)
             pairs.append(Pair(kind, False, written, to_cyrillic(official)))
     return pairs
 
@@ -257,20 +259,21 @@ def _percent(share: float) -> str:
 
 def report(pairs: Sequence[Pair]) -> Iterable[str]:
     """Two Markdown tables: how the thresholds compare, and what the defaults do with every kind of pair."""
-    yield "| Yuqori | Quyi | Aniqlik | To'liqlik | F1 | Belgisiz «bor» aniqligi | Tekshiriladigani |"
+    yield "| Yuqori | Quyi | Aniqlik | To'liqlik | F1 | Belgisiz natija aniqligi | Tekshiriladigani |"
     yield "|---|---|---|---|---|---|---|"
     for exact, check in GRID:
         q = evaluate(pairs, exact, check)
         shares = (q.precision, q.recall, q.f1, q.unmarked_precision, q.marked)
-        yield f"| {exact:.2f} | {check:.2f} | {' | '.join(map(_percent, shares))} |"
+        limits = f"| {exact:.2f} | {check:.2f} |".replace(".", ",")
+        yield f"{limits} {' | '.join(map(_percent, shares))} |"
     yield ""
-    yield "| Juftlik turi | Bir odammi | Bor | Bor + tekshirib ko'ring | Yo'q |"
+    yield "| Juftlik | Bitta odammi | Bor | Bor, tekshirib ko'ring | Yo'q |"
     yield "|---|---|---|---|---|"
-    limits = MatchingSettings()
+    defaults = MatchingSettings()
     for kind in (*SAME, *DIFFERENT):
         scores = [pair.similarity for pair in pairs if pair.kind == kind]
-        found = sum(score >= limits.check_threshold for score in scores)
-        unmarked = sum(score >= limits.exact_threshold for score in scores)
+        found = sum(score >= defaults.check_threshold for score in scores)
+        unmarked = sum(score >= defaults.exact_threshold for score in scores)
         same = "ha" if kind in SAME else "yo'q"
         yield f"| {kind} | {same} | {unmarked} | {found - unmarked} | {len(scores) - found} |"
 

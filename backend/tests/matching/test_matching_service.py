@@ -48,7 +48,7 @@ def _courses(db: Session) -> None:
         make_course(db, name, id=id_)
 
 
-def store_citizen(db: Session, who: Candidate) -> VoucherCitizen:
+def store_citizen(db: Session, who: Candidate, **values: Any) -> VoucherCitizen:
     return make_citizen(
         db,
         who.name.raw,
@@ -58,31 +58,27 @@ def store_citizen(db: Session, who: Candidate) -> VoucherCitizen:
         added_on=who.added_on,
         voucher_on=who.voucher_on,
         is_ours=who.is_ours,
-    )
-
-
-def store_lead(db: Session, who: Subject, **values: Any) -> Lead:
-    course, *extra = [*sorted(who.course_ids), None]
-    return make_lead(
-        db,
-        who.name.raw,
-        id=who.id,
-        phones=sorted(who.phones),
-        course_id=course,
-        extra_course_ids=[c for c in extra if c],
         **values,
     )
 
 
+def _course_columns(who: Subject) -> dict[str, Any]:
+    courses = sorted(who.course_ids)
+    return {"course_id": courses[0] if courses else None, "extra_course_ids": courses[1:]}
+
+
+def store_lead(db: Session, who: Subject, **values: Any) -> Lead:
+    phones = sorted(who.phones)
+    return make_lead(db, who.name.raw, id=who.id, phones=phones, **_course_columns(who), **values)
+
+
 def store_sheet_row(db: Session, who: Subject, **values: Any) -> SheetEnrollment:
-    course, *extra = [*sorted(who.course_ids), None]
     row = SheetEnrollment(
         id=who.id,
         row_key=f"row-{who.id}",
         raw_name=who.name.raw,
         phones=sorted(who.phones),
-        course_id=course,
-        extra_course_ids=[c for c in extra if c],
+        **_course_columns(who),
         **values,
     )
     db.add(row)
@@ -91,7 +87,9 @@ def store_sheet_row(db: Session, who: Subject, **values: Any) -> SheetEnrollment
 
 
 def stored(db: Session) -> list[Match]:
-    return list(db.scalars(select(Match).order_by(Match.id).execution_options(populate_existing=True)))
+    """Fresh rows of `matches`: leads first, then sheet rows, each by id."""
+    rows = db.scalars(select(Match).execution_options(populate_existing=True))
+    return sorted(rows, key=lambda row: (row.lead_id is None, row.lead_id or row.sheet_enrollment_id))
 
 
 # --- the rules on real rows -----------------------------------------------------------------------------
@@ -248,7 +246,7 @@ def test_new_settings_reach_every_row(db: Session) -> None:
     assert {row.rules_version for row in rows} == {rules_version(stricter)}
 
 
-def test_a_citizen_who_left_the_list_is_no_longer_found(db: Session) -> None:
+def test_a_deleted_citizen_is_no_longer_found(db: Session) -> None:
     _three_people(db)
     recompute_matches(db, DEFAULTS)
     db.delete(db.get_one(VoucherCitizen, 1))
@@ -256,6 +254,25 @@ def test_a_citizen_who_left_the_list_is_no_longer_found(db: Session) -> None:
     summary = recompute_matches(db, DEFAULTS)
     assert (summary.found, summary.updated) == (0, 3)
     assert {(row.is_found, row.citizen_id) for row in stored(db)} == {(False, None)}
+
+
+def test_a_citizen_who_left_the_voucher_list_is_no_longer_found(db: Session) -> None:
+    _three_people(db)
+    recompute_matches(db, DEFAULTS)
+    db.get_one(VoucherCitizen, 1).is_active = False
+    summary = recompute_matches(db, DEFAULTS)
+    assert (summary.found, summary.updated) == (0, 3)
+    assert {(row.is_found, row.citizen_id) for row in stored(db)} == {(False, None)}
+
+
+def test_an_old_record_does_not_stand_in_the_way_of_the_current_one(db: Session) -> None:
+    """The same person came back under a new application: neither ambiguous nor tied to the dead record."""
+    store_citizen(db, citizen(1, "Каримова Дилноза", A, added=D1), is_active=False)
+    store_citizen(db, citizen(2, "Каримова Дилноза", B, added=D1))
+    store_lead(db, lead("Karimova Dilnoza", A, id=1))
+    store_lead(db, lead("Dilnoza", A, id=2))
+    recompute_matches(db, DEFAULTS)
+    assert [(row.rule, row.citizen_id, row.flags) for row in stored(db)] == [(Q1, 2, []), (Q2B, 2, [])]
 
 
 def test_rows_that_left_the_sheet_lose_their_match(db: Session) -> None:

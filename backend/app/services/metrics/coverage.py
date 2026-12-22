@@ -11,10 +11,10 @@ from sqlalchemy.orm import Session
 from app.models import Lead, Match, VoucherCitizen
 from app.models.enums import VoucherStatus
 from app.services.metrics.filters import (
-    GROUP_COLUMNS,
     Filters,
     GroupBy,
     GroupKey,
+    grouped,
     lead_conditions,
     nothing_arrived,
     share,
@@ -46,20 +46,18 @@ class CoverageGroup:
 
 def voucher_coverage(db: Session, filters: Filters) -> Coverage | None:
     """Coverage of all leads of the period; None when nothing arrived in it."""
-    row = db.execute(_query(filters, select(func.count().label("leads"), _FOUND))).one()
+    row = db.execute(_count_query(filters)).one()
     if not row.leads and nothing_arrived(db, filters):
         return None
     return Coverage(row.leads, row.found if has_voucher_data(db) else None)
 
 
 def coverage_by(db: Session, filters: Filters, by: GroupBy) -> list[CoverageGroup]:
-    """The same per group, the largest group first."""
-    key = GROUP_COLUMNS[by]
-    query = _query(filters, select(key.label("key"), func.count().label("leads"), _FOUND)).group_by(key)
+    """The same per district, course or any other group."""
     is_known = has_voucher_data(db)
     return [
         CoverageGroup(row.key, Coverage(row.leads, row.found if is_known else None))
-        for row in db.execute(query.order_by(func.count().desc(), key.nulls_last()))
+        for row in db.execute(grouped(_count_query(filters), by))
     ]
 
 
@@ -71,12 +69,10 @@ def with_voucher(query: Select[Any]) -> Select[Any]:
 
 
 def has_voucher_data(db: Session) -> bool:
-    """Without a single citizen "nobody is in the voucher system" would be a guess, not a zero."""
-    return db.scalar(select(VoucherCitizen.id).where(VoucherCitizen.is_active).limit(1)) is not None
+    """False until the first voucher list is imported: "nobody was found" would be a guess, not a zero."""
+    return db.scalar(select(VoucherCitizen.id).limit(1)) is not None
 
 
-_FOUND = func.count().filter(IN_VOUCHER).label("found")
-
-
-def _query(filters: Filters, query: Select[Any]) -> Select[Any]:
-    return with_voucher(query.select_from(Lead)).where(*lead_conditions(filters))
+def _count_query(filters: Filters) -> Select[Any]:
+    counters = func.count().label("leads"), func.count().filter(IN_VOUCHER).label("found")
+    return with_voucher(select(*counters).select_from(Lead)).where(*lead_conditions(filters))

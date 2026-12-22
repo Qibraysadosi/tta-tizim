@@ -6,8 +6,9 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
+from fastapi import Depends
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
@@ -24,15 +25,18 @@ def _enable_sqlite_pragmas(connection: Any, _record: Any) -> None:
 
 
 def build_engine(url: str) -> Engine:
-    """Create an engine; SQLite gets foreign keys and WAL, PostgreSQL gets connection health checks."""
+    """Create an engine; SQLite gets foreign keys and WAL, PostgreSQL gets connection health checks.
+
+    `hide_parameters` keeps names and phone numbers out of the logs when a statement fails.
+    """
     parsed = make_url(url)
     if parsed.get_backend_name() == "sqlite":
         if parsed.database and parsed.database != ":memory:":
             Path(parsed.database).parent.mkdir(parents=True, exist_ok=True)
-        engine = create_engine(url, connect_args={"check_same_thread": False})
+        engine = create_engine(url, connect_args={"check_same_thread": False}, hide_parameters=True)
         event.listen(engine, "connect", _enable_sqlite_pragmas)
         return engine
-    return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=10)
+    return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=10, hide_parameters=True)
 
 
 @lru_cache
@@ -45,9 +49,9 @@ def get_sessionmaker() -> sessionmaker[Session]:
     return sessionmaker(get_engine(), expire_on_commit=False)
 
 
-def get_db() -> Iterator[Session]:
+def get_db(sessions: Annotated[sessionmaker[Session], Depends(get_sessionmaker)]) -> Iterator[Session]:
     """FastAPI dependency: one session per request, rolled back unless the endpoint committed."""
-    with get_sessionmaker()() as session:
+    with sessions() as session:
         yield session
 
 

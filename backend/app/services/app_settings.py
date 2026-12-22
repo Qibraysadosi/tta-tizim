@@ -61,8 +61,9 @@ class MatchingSettings(Section):
     # False: Q3 also covers full-name leads that Q1 did not find (marked for checking, see QARORLAR.md).
     q3_only_incomplete: bool = False
     all_institutions: bool = False
-    exact_threshold: float = Field(default=0.95, ge=0.5, le=1)
-    check_threshold: float = Field(default=0.88, ge=0.5, le=1)
+    # Below 0.85 `name_similarity` already means different people, so the owner cannot go lower.
+    exact_threshold: float = Field(default=0.95, ge=0.85, le=1)
+    check_threshold: float = Field(default=0.88, ge=0.85, le=1)
 
     @model_validator(mode="after")
     def _ordered(self) -> MatchingSettings:

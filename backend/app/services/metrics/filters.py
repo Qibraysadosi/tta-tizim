@@ -12,8 +12,8 @@ from datetime import date, timedelta
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import ColumnElement, Select, and_, or_, select
-from sqlalchemy.orm import InstrumentedAttribute, Session
+from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
+from sqlalchemy.orm import InstrumentedAttribute, Session, aliased
 
 from app.core.clock import day_bounds
 from app.models import KpiDaily, Lead, LeadEvent, Operator
@@ -62,7 +62,7 @@ class Filters:
 
 
 class GroupBy(StrEnum):
-    """What leads can be split by."""
+    """What leads can be split by, see `grouped`."""
 
     COURSE = "course"
     DISTRICT = "district"
@@ -85,10 +85,16 @@ GROUP_COLUMNS: dict[GroupBy, InstrumentedAttribute[Any]] = {
 # Cards the parser did not understand may be adverts: they are no leads (QARORLAR 19).
 RECOGNIZED: ColumnElement[bool] = Lead.parse_state != ParseState.UNRECOGNIZED
 
-# What the owner himself or a helper bot does never counts (QARORLAR 23). An unknown operator does count.
+# What people and bots marked "not in reports" do never counts (QARORLAR 23). An unknown operator does count.
 COUNTED_EVENT: ColumnElement[bool] = or_(
     LeadEvent.operator_id.is_(None),
     LeadEvent.operator_id.not_in(select(Operator.id).where(Operator.counts_in_reports.is_(False))),
+)
+
+# Neither does work on unrecognised cards. They are few: looking for them is faster than joining all leads.
+_unread = aliased(Lead)
+ON_A_LEAD: ColumnElement[bool] = ~exists().where(
+    _unread.id == LeadEvent.lead_id, _unread.parse_state == ParseState.UNRECOGNIZED
 )
 
 
@@ -107,10 +113,14 @@ def lead_conditions(filters: Filters, *, with_unrecognized: bool = False) -> lis
 
 
 def event_conditions(filters: Filters) -> list[ColumnElement[bool]]:
-    """Conditions on `LeadEvent` joined with `Lead` that select the work done in the period."""
+    """Conditions on `LeadEvent` that select the work done in the period."""
     in_period = LeadEvent.occurred_day.between(filters.first, filters.last)
-    conditions = [in_period, COUNTED_EVENT, RECOGNIZED, *_traits(filters)]
-    return [*conditions, _operators(filters)] if filters.operator_ids else conditions
+    conditions = [in_period, COUNTED_EVENT, ON_A_LEAD]
+    if traits := _traits(filters):
+        conditions.append(LeadEvent.lead_id.in_(select(Lead.id).where(*traits)))
+    if filters.operator_ids:
+        conditions.append(_operators(filters))
+    return conditions
 
 
 def answer_conditions(filters: Filters) -> list[ColumnElement[bool]]:
@@ -139,6 +149,16 @@ def precomputed(filters: Filters, dimensions: Collection[KpiDimension]) -> Selec
         return None
     in_period = KpiDaily.day.between(filters.first, filters.last)
     return select(KpiDaily.__table__).where(KpiDaily.dimension == dimension, KpiDaily.key == key, in_period)
+
+
+def grouped(query: Select[Any], by: GroupBy) -> Select[Any]:
+    """Split a counting query over `Lead`: one row, with its `key`, for every group that has leads.
+
+    The largest group comes first; days come in their order.
+    """
+    key = GROUP_COLUMNS[by]
+    order = [key] if by == GroupBy.DAY else [func.count().desc(), key.nulls_last()]
+    return query.add_columns(key.label("key")).group_by(key).order_by(*order)
 
 
 def nothing_arrived(db: Session, filters: Filters) -> bool:

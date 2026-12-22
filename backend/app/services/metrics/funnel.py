@@ -6,17 +6,17 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import ColumnElement, Label, Row, func, or_, select, true
+from sqlalchemy import ColumnElement, Label, Row, Select, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from app.models import Lead
 from app.models.enums import LeadStatus
 from app.services.metrics.coverage import FINISHED, IN_VOUCHER, STUDYING, has_voucher_data, with_voucher
 from app.services.metrics.filters import (
-    GROUP_COLUMNS,
     Filters,
     GroupBy,
     GroupKey,
+    grouped,
     lead_conditions,
     nothing_arrived,
     share,
@@ -68,32 +68,26 @@ class FunnelGroup:
 
 def funnel(db: Session, filters: Filters) -> Funnel | None:
     """The six stages for the leads of a period; None when nothing arrived in it."""
-    query = with_voucher(select(*_counters()).select_from(Lead)).where(*lead_conditions(filters))
-    stages = _stages(db.execute(query).one(), has_voucher_data(db))
+    stages = _stages(db.execute(_count_query(filters)).one(), has_voucher_data(db))
     return stages if stages[0].count or not nothing_arrived(db, filters) else None
 
 
 def funnel_by(db: Session, filters: Filters, by: GroupBy) -> list[FunnelGroup]:
-    """One funnel per course, district or source to compare them; the largest group first."""
-    key = GROUP_COLUMNS[by]
-    query = (
-        with_voucher(select(key.label("key"), *_counters()).select_from(Lead))
-        .where(*lead_conditions(filters))
-        .group_by(key)
-        .order_by(func.count().desc(), key.nulls_last())
-    )
+    """One funnel per course, district or source, to compare them."""
     is_known = has_voucher_data(db)
-    return [FunnelGroup(row.key, _stages(row, is_known)) for row in db.execute(query)]
+    return [
+        FunnelGroup(row.key, _stages(row, is_known)) for row in db.execute(grouped(_count_query(filters), by))
+    ]
 
 
-def _counters() -> list[Label[int]]:
+def _count_query(filters: Filters) -> Select[Any]:
     conditions = list(CONDITIONS.values())
-    counters = []
+    counters: list[Label[int]] = []
     for position, stage in enumerate(CONDITIONS):
         reached = or_(*conditions[position:])
         counters.append(func.count().filter(reached).label(f"{stage}_count"))
         counters.append(func.count().filter(conditions[position]).label(f"{stage}_direct"))
-    return counters
+    return with_voucher(select(*counters).select_from(Lead)).where(*lead_conditions(filters))
 
 
 def _stages(row: Row[Any], has_vouchers: bool) -> Funnel:

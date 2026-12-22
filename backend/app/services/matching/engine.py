@@ -6,7 +6,8 @@
 * Q3  - a citizen with this first name got a voucher since D2 for one of the chosen courses.
 
 The first rule that fits is recorded. These are the owner's decisions: they are followed literally and not
-made cleverer. Dates, thresholds and switches come from the `matching` settings.
+made cleverer. Dates (D1 is `added_since`, D2 is `voucher_since`), thresholds and switches come from the
+`matching` settings.
 """
 
 from __future__ import annotations
@@ -102,11 +103,13 @@ class Matcher:
         self._person = _group_people(scope)
         self._phones = {phone for c in scope for phone in c.phones}
         self._first_names = {c.name.first_key for c in scope}
-        self._recent: defaultdict[str, list[Candidate]] = defaultdict(list)
-        self._vouchers: defaultdict[tuple[str, int], list[Candidate]] = defaultdict(list)
+        # Q1: everybody with one full name; the full names behind a form that alike names share.
         self._namesakes: defaultdict[_NameKey, list[Candidate]] = defaultdict(list)
         self._near: defaultdict[tuple[str, str], set[_NameKey]] = defaultdict(set)
         self._closest_cache: dict[_NameKey, tuple[float, list[Candidate]]] = {}
+        # Q2: added since D1, by first name. Q3: vouchers since D2, by first name and course.
+        self._recent: defaultdict[str, list[Candidate]] = defaultdict(list)
+        self._vouchers: defaultdict[tuple[str, int], list[Candidate]] = defaultdict(list)
         for c in scope:
             first = c.name.first_key
             if c.added_on and c.added_on >= settings.added_since:
@@ -121,6 +124,7 @@ class Matcher:
                 self._namesakes[key].append(c)
 
     def match(self, subject: Subject) -> MatchResult:
+        """The answer of the first rule that fits."""
         if subject.name.level == NameLevel.NONE:
             return MatchResult(False, flags=(MatchFlag.NO_NAME,), detail={"reason": NotFoundReason.NO_NAME})
         for rule in (self._q1, self._q2a, self._q2b, self._q3):
@@ -238,16 +242,16 @@ def _name_key(name: ParsedName) -> _NameKey:
 
 
 def _near_forms(name: ParsedName) -> Iterator[tuple[str, str]]:
-    """Names that `name_similarity` can call alike have at least one of these forms in common.
+    """Alike names have at least one of these forms in common (see `name_similarity`).
 
-    This picks the few names worth comparing without looking at every namesake. Mostly one word is equal and
-    the other one has a slip: a wrong, missing or extra letter and two swapped neighbours disappear when one
-    letter is left out of each word, an added ending ("Dilnozaxon") keeps the first four letters. Russian
+    They lead to the few names worth comparing without a look at every namesake. Mostly one word is equal and
+    the other one has a slip: a wrong, missing or extra letter and two swapped letters disappear when one
+    letter is left out of each word, an added ending ("Dilnozaxon") keeps the first three letters. Russian
     spelling may change both words ("Gasanov Akram"), but not their consonants apart from h/g and q/k.
     """
     for word, other in ((name.last_key, name.first_key), (name.first_key, name.last_key)):
         yield word, other
-        yield word, other[:4] + "*"
+        yield word, other[:3] + "*"
         for i in range(len(other)):
             yield word, other[:i] + other[i + 1 :]
     low, high = sorted((name.last_key.translate(_CONSONANTS), name.first_key.translate(_CONSONANTS)))

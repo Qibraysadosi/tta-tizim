@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import subprocess
 import sys
-from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
@@ -28,7 +27,7 @@ SECRET = "SECRET_KEY=maxfiy"
 
 
 @pytest.fixture
-def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     """The application together with a built frontend; secrets lie next to the public directory."""
     dist = tmp_path / "dist"
     (dist / "assets").mkdir(parents=True)
@@ -38,16 +37,14 @@ def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient
     (tmp_path / ".env").write_text(SECRET)
     (dist / "assets" / "link.txt").symlink_to(tmp_path / ".env")
     monkeypatch.setattr(get_settings(), "frontend_dist", dist)
-    with TestClient(create_app()) as client:
-        yield client
+    return TestClient(create_app())  # not started as a context: these tests need no database
 
 
 @pytest.fixture
-def bare(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+def bare(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     """The API alone, as in development before the frontend has been built."""
     monkeypatch.setattr(get_settings(), "frontend_dist", tmp_path / "yoq")
-    with TestClient(create_app()) as client:
-        yield client
+    return TestClient(create_app())  # not started as a context: these tests need no database
 
 
 def test_error_params_may_be_dates_but_not_rows(client: TestClient) -> None:
@@ -107,9 +104,9 @@ def test_docs_page_may_load_swagger(site: TestClient) -> None:
 def test_docs_can_be_switched_off(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(get_settings(), "enable_docs", False)
     monkeypatch.setattr(get_settings(), "frontend_dist", tmp_path)
-    with TestClient(create_app()) as client:
-        assert client.get("/api/docs").status_code == 404
-        assert client.get("/api/openapi.json").status_code == 404
+    client = TestClient(create_app())
+    assert client.get("/api/docs").status_code == 404
+    assert client.get("/api/openapi.json").status_code == 404
 
 
 # --- The frontend -------------------------------------------------------------------------------------

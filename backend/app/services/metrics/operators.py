@@ -103,8 +103,9 @@ def work_pairs(
 ) -> Subquery:
     """One row per lead and value of the given columns (operator, day): how the work ended, and its comments.
 
-    The status is chosen like the current status of a lead (services/leads_state.py): the latest reaction that
-    still stands; if the time of one of them is only a guess, the order of statuses in the settings decides.
+    The conditions are about `LeadEvent` alone. The status is chosen like the current status of a lead
+    (services/leads_state.py): the latest reaction that still stands; if the time of one of them is only a
+    guess, the order of statuses in the settings decides.
     """
     stands = and_(
         LeadEvent.kind == EventKind.REACTION,
@@ -128,7 +129,6 @@ def work_pairs(
             status.label("status"),
             func.count().filter(LeadEvent.kind == EventKind.COMMENT).label("comments"),
         )
-        .join(Lead, Lead.id == LeadEvent.lead_id)
         .where(*conditions)
         .group_by(*keys.values(), LeadEvent.lead_id)
         .subquery()

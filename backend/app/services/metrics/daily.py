@@ -28,6 +28,7 @@ from app.services.app_settings import AppSettings
 from app.services.metrics.coverage import FINISHED, IN_VOUCHER, STUDYING, has_voucher_data, with_voucher
 from app.services.metrics.filters import (
     COUNTED_EVENT,
+    ON_A_LEAD,
     RECOGNIZED,
     UNKNOWN,
     Filters,
@@ -101,7 +102,7 @@ def rebuild_daily(db: Session, settings: AppSettings, days: Collection[date] | N
     for dimension, key in LEAD_KEYS.items():
         query = _lead_query(day.label("day"), _dimension(dimension), key.label("key"))
         _store(db, query.where(RECOGNIZED, chosen(day)).group_by(day, key))
-    _store(db, _operator_query([COUNTED_EVENT, RECOGNIZED, chosen(LeadEvent.occurred_day)], settings))
+    _store(db, _operator_query([COUNTED_EVENT, ON_A_LEAD, chosen(LeadEvent.occurred_day)], settings))
     return db.scalar(select(func.count()).select_from(KpiDaily).where(chosen(KpiDaily.day))) or 0
 
 
