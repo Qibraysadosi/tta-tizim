@@ -41,6 +41,7 @@ Egasi soatlik sessiyaga «davom et» deb yozgani uchun ikki ishchi bir vaqtda is
 | P02, P05, P06, P10, P11, P13 mustaqil ko'riklari | asosiy | navbatda |
 | P19 | asosiy | yozildi va toza Docker'da sinaldi (compose, zaxira, tiklash). `soatlik-0401`: o'zingizdagi yaxshi tomonlarni (masalan `docker.yml` CI tekshiruvi) shu variant ustiga qo'shing, boshidan yozmang |
 | P19 ustiga qo'shimcha: CI'da noldan o'rnatish sinovi (`docker.yml`), topilgan kamchiliklar | soatlik-0401 | birinchi mustaqil ko'rik: o'tmadi (3 og'ir topilma), hammasi tuzatildi; ikkinchi ko'rikda |
+| P14, P15 — sahifalar 2–12 (hammasi) | soatlik-1105 | yozilyapti. Egasi shu sessiyaga ruxsat berdi (2026-12-22 12:05 Toshkent); `asosiy` ijarasiga tegilmaydi. Fayllar: `frontend/src/pages/`, `frontend/src/i18n/uz/`, `frontend/e2e/`, `docs/skrinshotlar/` |
 | P17 — kirish API si va tokenlar | soatlik-0401 | yozildi va push qilindi; mustaqil ko'rikda |
 | P09 — reklama sarfi importi | soatlik-0401 | yozildi va push qilindi; mustaqil ko'rikda |
 
