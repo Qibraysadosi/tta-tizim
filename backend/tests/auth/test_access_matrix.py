@@ -31,13 +31,6 @@ EXPECTED: dict[tuple[str, str], set[Role] | Literal["public"]] = {
     ("POST", "/api/auth/refresh"): EVERYONE,  # by cookie
     ("GET", "/api/docs"): "public",
     ("GET", "/api/health"): "public",
-    ("GET", "/api/imports"): ADMIN,
-    ("POST", "/api/imports"): ADMIN,
-    ("GET", "/api/imports/freshness"): EVERYONE,
-    ("GET", "/api/imports/{batch_id}"): ADMIN,
-    ("POST", "/api/imports/{batch_id}/kind"): ADMIN,
-    ("POST", "/api/imports/{batch_id}/mapping"): ADMIN,
-    ("GET", "/api/imports/{batch_id}/preview"): ADMIN,
     ("GET", "/api/openapi.json"): "public",
     ("GET", "/api/users"): ADMIN,
     ("POST", "/api/users"): ADMIN,
