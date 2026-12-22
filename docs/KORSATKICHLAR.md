@@ -12,6 +12,11 @@ Paneldagi har bir raqamning ta'rifi shu yerda. Har formula kodda bitta joyda —
 - [Voronka](#voronka)
 - [Vaucher qamrovi](#vaucher-qamrovi)
 - [Solishtirish chegaralari](#solishtirish-chegaralari)
+- [Guruh holati](#guruh-holati)
+- [Imtihonga qo'yilmaydiganlar](#imtihonga-qoyilmaydiganlar)
+- [Xavf ostidagilar](#xavf-ostidagilar)
+- [Tabel](#tabel)
+- [Reklama](#reklama)
 - [Ma'lumot sifati](#malumot-sifati)
 - [Kunlar bo'yicha grafik](#kunlar-boyicha-grafik)
 - [Dasturchi uchun](#dasturchi-uchun)
@@ -325,6 +330,171 @@ Bu foizlar panelning haqiqiy aniqligi emas. To'plam ataylab hayotdagidan qiyin t
 ```bash
 cd backend && PYTHONPATH=.. .venv/bin/python -m tests.matching.calibration
 ```
+
+## Guruh holati
+
+**Savol:** guruh kursning qancha qismini o'tdi va o'quvchilar darsga qanday qatnashyapti?
+
+| Ustun | Ma'nosi |
+|---|---|
+| O'tilgan soat | guruhda shu paytgacha o'tilgan darslar soati |
+| Rejadagi soat | odatda 120 |
+| O'quvchilar | hozir shu guruhda o'qiydiganlar soni |
+| O'rtacha davomat | pastdagi formula |
+| Tugagan | o'tilgan soat 120 ga yetgan (`exam.group_hours` sozlamasi) |
+| Qolgan kunlar | tugash sanasigacha; sana o'tib ketgan bo'lsa — minus bilan |
+
+```text
+o'quvchining davomati = qatnashgan soati ÷ guruhda o'tilgan soat
+o'rtacha davomat      = o'quvchilar davomatining o'rtachasi
+```
+
+**Misol.** Guruhda 90 soat o'tildi, 5 ta o'quvchi 30; 44,5; 29,5; 45 va 0 soat qatnashdi. O'rtacha davomat: 149 ÷ 5 ÷ 90 = 33,1%.
+
+**E'tibor bering:**
+
+- **O'quvchi** — bizning muassasaga tegishli fuqaro. Vaucher ro'yxatining oxirgi to'liq faylidan tushib qolgani sanalmaydi. Imtihon ro'yxatlari va tabelda ham shunday.
+- Guruhini almashtirgan o'quvchi faqat hozirgi guruhida sanaladi. Eski guruhdagi soatlari yangisiga qo'shilmaydi.
+- O'rtacha davomat 100% dan oshsa, fayldagi «o'tilgan soat» eskirgan: o'quvchilar undan ko'p qatnashgan.
+
+**«—»** — o'rtacha davomatda: guruh hali boshlanmagan, o'quvchisi yo'q yoki davomati yuklanmagan bo'lsa. Qolgan kunlarda: guruh tugagan yoki tugash sanasi noma'lum bo'lsa.
+
+**Kodda:** `exam.group_states`; bitta guruh — `exam.group_state`, uning o'quvchilari — `exam.group_students`.
+
+## Imtihonga qo'yilmaydiganlar
+
+**Savol:** guruhi tugagan o'quvchilardan kimning soati imtihon uchun yetmaydi?
+
+```text
+qo'yilmaydi = guruhda kamida 120 soat o'tilgan va o'quvchi 60 soatdan kam qatnashgan
+```
+
+Ikkala chegara `exam` sozlamasida turadi: `group_hours` va `min_attendance_hours` (TZ 2.4-band).
+
+**Misol.** Guruh 120 soatni tugatdi. 59,5 soat qatnashgan o'quvchi qo'yilmaydi, rosa 60 soat qatnashgani qo'yiladi.
+
+**E'tibor bering:**
+
+- Ro'yxatda hamma tugagan guruhlar bor, eng yangisi tepada. Filtr faqat kurs bo'yicha ishlaydi, bu — guruhning kursi.
+- Guruh davomati to'liq yuklangan bo'lsin. Bir oyi yetishmasa, soatlar kam chiqadi va o'quvchi ro'yxatga xato tushadi.
+- Davomati umuman yuklanmagan guruhning o'quvchilari ro'yxatga kirmaydi: ular haqida hali hech narsa deb bo'lmaydi.
+- Bosh sahifadagi son va ogohlantirishlar faqat oxirgi 30 kunda darsi bo'lgan guruhlar bo'yicha (sozlamada `exam.recent_days`). Kunlar bugundan emas, bazadagi eng oxirgi davomat kunidan sanaladi. Eski guruhlar «Guruhlar» sahifasida to'liq ko'rinadi.
+
+**«—»** — hali hech qanday davomat yuklanmagan bo'lsa. Hammaning soati yetarli bo'lsa — 0.
+
+**Kodda:** ro'yxat — `exam.exam_lists`, maydon `not_admitted`; qoidaning o'zi — `exam.exam_mark`.
+
+## Xavf ostidagilar
+
+**Savol:** guruh hali tugamagan, lekin kimning soati imtihonga yetmay qolishi mumkin?
+
+Ikki alohida belgi bor. 120 va 60 — yuqoridagi `exam` sozlamasi.
+
+| Belgi | Ma'nosi | Sharti |
+|---|---|---|
+| Imkonsiz | qolgan darslarning hammasiga kelsa ham yetmaydi | qatnashgan + (120 − o'tilgan) < 60 |
+| Shu sur'atda yetmaydi | hali ulgurishi mumkin, lekin hozirgidek qatnashsa yetmaydi | qatnashgan ÷ o'tilgan × 120 < 60 |
+
+Birinchi shart bajarilsa, ikkinchisi tekshirilmaydi. Hech biri bajarilmasa — «yaxshi».
+
+**Misol.** Guruhda 90 soat o'tildi, 30 soat qoldi:
+
+| Qatnashgan | Hammasiga kelsa | Shu sur'atda | Belgi |
+|---|---|---|---|
+| 29,5 | 59,5 | 39,3 | imkonsiz |
+| 30 | 60 | 40 | shu sur'atda yetmaydi |
+| 44,5 | 74,5 | 59,3 | shu sur'atda yetmaydi |
+| 45 | 75 | 60 | yaxshi |
+
+**E'tibor bering:** kurs boshida «shu sur'atda yetmaydi» belgisi ko'p chiqadi. Birinchi darsga kelmagan o'quvchining davomati 0%, ikkinchisiga kelsa 50% bo'ladi va belgi yo'qoladi.
+
+**«—»** — imtihonga qo'yilmaydiganlar bilan bir xil. Davomati yuklanmagan guruhda o'quvchining belgisi ham «—».
+
+**Kodda:** `exam.exam_lists`, maydon `at_risk`; har bir o'quvchining belgisi — `mark`.
+
+## Tabel
+
+**Savol:** tumandagi o'quvchilar oyning qaysi kuni necha soat qatnashdi?
+
+Bir oy va tanlangan tuman(lar) uchun jadval: har o'quvchiga bitta qator, oyning har kuniga bitta ustun, oxirida JAMI (TZ 2.7 va 4.10-bandlar).
+
+```text
+kun katagi = shu kuni qatnashgan soati, hamma guruhlari bo'yicha qo'shilgan
+JAMI       = oyning hamma kunlari yig'indisi
+```
+
+| Katakda | Ma'nosi |
+|---|---|
+| son | necha soat qatnashgani |
+| 0 | dars bo'lgan, o'quvchi kelmagan |
+| bo'sh | shu kuni uning darsi bo'lmagan |
+
+**Misol.** O'quvchi 1-dekabrda 4 soat qatnashdi, 2-dekabrda kelmadi, 3-dekabrda bir guruhda 4 soat, boshqasida 2,5 soat o'tirdi. Kataklar: 4; 0; 6,5. JAMI — 10,5.
+
+**E'tibor bering:**
+
+- Har xil yo'nalishdagi o'quvchilar bitta jadvalda, familiya bo'yicha o'zbek alifbosi tartibida turadi: Z dan keyin O', G', Sh, Ch, Ng.
+- Shu oyda davomati bor hamma o'quvchi chiqadi, stipendiya olishi tekshirilmaydi. Oy bo'yi bir marta ham kelmagani JAMI 0 bilan turadi.
+- Tuman — vaucher tizimidagi tuman, lid kartochkasidagi emas. Tumani tanilmaganlarni alohida tanlasa bo'ladi.
+- Shanba va yakshanba dam olish kuni deb belgilanadi, bayramlar belgilanmaydi.
+- Bir odam tizimda ikki ariza bilan tursa va ikkalasida ham davomati bo'lsa, u ikki qatorda chiqadi: adash odamlarni bitta qilib qo'ymaslik uchun qatorlar birlashtirilmaydi.
+
+**Jadval bo'sh** — tanlangan oy va tuman bo'yicha davomat yo'q.
+
+**Kodda:** `tabel.month_table`, alifbo tartibi — `exam.ALPHABET`.
+
+## Reklama
+
+**Savol:** reklamaga qancha pul ketdi, bitta lid, bitta «keladi» va bitta vaucher qanchaga tushdi?
+
+```text
+sarf                  = davr kunlaridagi sarf yig'indisi, har bir valyuta alohida
+bitta lid narxi       = sarf ÷ lidlar
+bitta «keladi» narxi  = sarf ÷ joriy holati «keladi» bo'lgan lidlar
+bitta vaucher narxi   = sarf ÷ vaucher tizimida bor lidlar
+```
+
+Lidlar xuddi shu filtrlar bilan va reklama fayli qamragan kunlar bo'yicha sanaladi. Reklama fayli 15-dekabrda tugasa, 16-dekabrdan keyingi lidlar bu hisobga kirmaydi: aks holda fayl qancha eskirsa, narx shuncha arzon ko'rinardi. Hisob qaysi kunlar bo'yicha ekani raqam yonida yoziladi.
+
+**Misol.** Bir haftada 30 $ sarflandi va 8 ta lid keldi: 3 tasi «keladi», 2 tasi vaucher tizimida bor. Bitta lid — 3,75 $, bitta «keladi» — 10 $, bitta vaucher — 15 $.
+
+### Filtrlar sarfga qanday ta'sir qiladi
+
+| Filtr | Natija |
+|---|---|
+| Kurs | nomida shu kurs yozilgan kampaniyalar. Umumiy kampaniya hech bir kursga qo'shilmaydi, shuning uchun kurslar sarfi birga jami sarfdan kam chiqishi mumkin |
+| Kurs — «tanilmagan» | «—»: nomida kurs yo'q kampaniya hamma kursga lid olib keladi, uni kursi tanilmagan lidlarga bo'lish noto'g'ri bo'lardi |
+| Manba | tanlanganlar ichida Meta forma bo'lsa — sarf to'liq olinadi, bo'lmasa — «—» |
+| Tuman, operator | «—»: reklama faylida bunday ma'lumot yo'q |
+
+### Kampaniyalar jadvali
+
+Kampaniya yoki e'lonlar guruhi bo'yicha, eng ko'p sarflangani tepada:
+
+| Ustun | Qanday chiqadi |
+|---|---|
+| Sarf, ko'rsatishlar, bosishlar | kunlar yig'indisi |
+| CTR | bosishlar ÷ ko'rsatishlar |
+| Kabinet lidlari | reklama kabinetining o'zi sanagani; kanaldagi lidlar soni boshqacha bo'lishi mumkin |
+| Kabinet lidi narxi | sarf ÷ kabinet lidlari |
+
+**Misol.** 20 $ sarf, 2 000 ko'rsatish, 100 bosish, 6 ta kabinet lidi: CTR — 5%, kabinet lidi — 3,33 $.
+
+**E'tibor bering:**
+
+- Filtrsiz bo'linuvchi — hamma sarf, bo'luvchi — hamma lid, saytdan kelgani ham. Faqat reklama lidlari narxi uchun manbada Meta formani tanlang.
+- Kunlik grafikda sarf bo'lmagan kun 0 bo'ladi. Birinchi yuklangan kundan oldingi va oxirgisidan keyingi kunlar — «—»: ular haqida ma'lumot yo'q.
+
+**«—»** — sababi ham qaytadi:
+
+| Sabab | Qachon |
+|---|---|
+| `no_data` | davr va kursga mos birorta qator yo'q. Bu nol emas: kunlar hali yuklanmagan yoki kampaniya nomida kurs yozilmagan bo'lishi mumkin |
+| `not_attributable` | sarfni bunday filtr bo'yicha ajratib bo'lmaydi |
+
+Sarf bor-u, narx «—» bo'lsa — bo'lishga lid yo'q yoki vaucher ro'yxati hali yuklanmagan. Kampaniyalar jadvalida — davrning birorta faylida bunday ustun bo'lmasa: qolgan kunlar yig'indisi butun davrniki bo'lib ko'rinardi.
+
+**Kodda:** `ads.ad_summary`; kunlar bo'yicha — `ads.daily_spend`, kampaniyalar — `ads.campaigns`.
 
 ## Ma'lumot sifati
 

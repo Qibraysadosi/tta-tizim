@@ -44,7 +44,8 @@ WORDS = [
     # signs, double letters, letters that need two Latin ones
     ("Раъно Шаъбонова", "Ra'no Sha'bonova"),
     ("Наталья", "Natalya"),
-    ("Исҳоқов", "Ishoqov"),
+    ("Исҳоқов", "Is'hoqov"),
+    ("ИСҲОҚ", "IS'HOQ"),
     ("Цой Щербакова", "Tsoy Sherbakova"),
     ("Рыжов", "Rijov"),
     ("Юлдуз Яхёева", "Yulduz Yaxyoyeva"),

@@ -723,7 +723,7 @@ Egasi Sozlamalar sahifasida o'zgartiradigan qoidalar.
 | `matching` | Solishtirish qoidalari: sana chegaralari, Q3 ni yoqish va doirasi, hamma muassasalar, o'xshashlik chegaralari |
 | `work` | Call-center ish kunlari va soatlari (Toshkent vaqti) |
 | `leads` | Qarovsiz lid chegarasi (ish soatida) va eng kichik yosh |
-| `exam` | Guruh soati va imtihonga qo'yish uchun eng kam davomat |
+| `exam` | Guruh soati, imtihonga qo'yish uchun eng kam davomat, guruh oxirgi darsidan keyin necha kun ogohlantirishlarda turishi |
 | `tabel` | Tabelga imzo qo'yadiganlar: lavozimi va F.I.Sh. |
 | `cards` | Lid kartochkasini o'qish so'zlari (ism, telefon, kurs … qanday yozilishi) va manbani bildiradigan ko'rinishlar |
 | `freshness` | Har bir manba necha kundan keyin eskirgan sanalishi |

@@ -47,6 +47,8 @@ def _letter(before: str, char: str, after: str) -> str:
     latin = _LETTERS.get(lower)
     if lower == "е" and (not before.isalpha() or before.lower() in _YE_AFTER):
         latin = "ye"
+    elif lower == "ҳ" and before.lower() == "с":  # "Исҳоқ" is "Is'hoq": two sounds, not "sh"
+        latin = "'h"
     elif lower == "с" and after in "hH":  # "Сhilonzor" begins with a Cyrillic letter that only looks right
         latin = "c"
     elif lower == "c" and after.lower() in _LETTERS:  # and "Cардор" with a Latin one

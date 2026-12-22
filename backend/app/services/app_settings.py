@@ -98,6 +98,8 @@ class LeadSettings(Section):
 class ExamSettings(Section):
     group_hours: float = Field(default=120, gt=0)
     min_attendance_hours: float = Field(default=60, gt=0)
+    # Students of groups that had no lesson for longer than this leave the home page and the warnings.
+    recent_days: int = Field(default=30, ge=1, le=3660)
 
 
 class TabelSettings(Section):

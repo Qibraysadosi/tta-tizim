@@ -6,6 +6,7 @@ Every person here is invented and every phone number is from the non-existent +9
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from itertools import count
 from typing import Any
 
@@ -14,6 +15,8 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import TASHKENT, local_day
 from app.models import (
+    AdSpend,
+    Attendance,
     Course,
     District,
     Lead,
@@ -182,3 +185,23 @@ def make_match(db: Session, lead: Lead, citizen: VoucherCitizen | None = None, *
         db, Match(lead_id=lead.id, citizen_id=citizen_id, is_found=citizen is not None, **values)
     )
     return match
+
+
+def make_attendance(
+    db: Session, citizen: VoucherCitizen, day: date, hours: str = "4", group: VoucherGroup | None = None
+) -> Attendance:
+    """Hours of one day, in the present group of the citizen unless another one is given."""
+    group_id = group.id if group else citizen.group_id
+    attendance: Attendance = _add(
+        db, Attendance(citizen_id=citizen.id, group_id=group_id, day=day, hours=Decimal(hours))
+    )
+    return attendance
+
+
+def make_ad(db: Session, day: date, spend: str, **values: Any) -> AdSpend:
+    """One row of an advertising report that has no other columns unless they are given."""
+    values.setdefault("row_key", f"ad-{next(_numbers)}")
+    values.setdefault("campaign", "Lid")
+    values.setdefault("currency", "USD")
+    ad: AdSpend = _add(db, AdSpend(day=day, spend=Decimal(spend), **values))
+    return ad
