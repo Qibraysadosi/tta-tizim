@@ -122,10 +122,12 @@ def exam_lists(
     lessons = _last_lessons(db)
     if not lessons:
         return None
-    students = _students(db, settings, *_of_courses(course_ids))
+    conditions = _of_courses(course_ids)
     if recent_only:
         since = max(lessons.values()) - timedelta(days=settings.exam.recent_days)
-        students = [student for student in students if (student.last_lesson_on or date.min) >= since]
+        recent = [group_id for group_id, day in lessons.items() if day >= since]
+        conditions.append(VoucherGroup.id.in_(recent))
+    students = _students(db, settings, *conditions)
     not_admitted = [student for student in students if student.mark == ExamMark.NOT_ADMITTED]
     at_risk = [student for student in students if student.mark in (ExamMark.IMPOSSIBLE, ExamMark.PACE)]
     return ExamLists(tuple(_by_name(not_admitted)), tuple(_by_name(at_risk)))

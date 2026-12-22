@@ -255,13 +255,15 @@ qamrov = vaucher tizimida topilgan lidlar ÷ lidlar
 
 Kim «bor» ekanini Q1–Q3 qoidalari hal qiladi (TZ 4.6-band). Topilgan fuqaro vaucher ro'yxatining oxirgi to'liq faylida bo'lishi ham shart.
 
-**Misol.** 6 ta liddan 3 tasi topildi — 50%. Yunusobodda 3 tadan 2 tasi (67%), Chilonzorda 2 tadan 0 tasi (0%).
+**Shundan tekshirilsin.** Topilganlarning bir qismida qoida to'liq ishonch bermaydi: ism ozgina boshqacha yozilgan, faqat ism mos kelgan yoki mos odam bir nechta. Ular «bor» sanaladi, lekin «tekshirib ko'ring» belgisi bilan alohida ham sanaladi. Panel qamrov yonida bu sonni doim ko'rsatadi.
+
+**Misol.** 6 ta liddan 3 tasi topildi — 50%, shundan 1 tasi tekshirilsin. Yunusobodda 3 tadan 2 tasi (67%), Chilonzorda 2 tadan 0 tasi (0%).
 
 **E'tibor bering:** odamlar emas, lidlar sanaladi: bitta odam ikki marta ariza qoldirgan va tizimda bo'lsa, ikkala lidi ham «bor». Tuman va kurs — kartochkadagisi, vaucher tizimidagisi emas.
 
 **«—»** — lid bo'lmasa yoki vaucher ro'yxati hali yuklanmagan bo'lsa.
 
-**Kodda:** `coverage.voucher_coverage`; tuman va kurs kesimida — `coverage.coverage_by`.
+**Kodda:** `coverage.voucher_coverage` (`found`, `to_check`); tuman va kurs kesimida — `coverage.coverage_by`.
 
 ## Solishtirish chegaralari
 
@@ -559,6 +561,9 @@ Ikkala yo'l bir xil son beradi, buni tasodifiy ma'lumotdagi test tekshiradi. Oda
 | `operators` | `operator_table`, `operator_days` | operatorlar ishi |
 | `funnel` | `funnel`, `funnel_by` | voronka |
 | `coverage` | `voucher_coverage`, `coverage_by` | vaucher qamrovi |
+| `exam` | `group_states`, `group_students`, `exam_lists`, `exam_mark` | guruhlar, imtihonga qo'yilmaydiganlar, xavf ostidagilar |
+| `tabel` | `month_table` | oylik davomat jadvali |
+| `ads` | `ad_summary`, `daily_spend`, `campaigns` | reklama sarfi va narxlar |
 | `quality` | `data_quality` | ma'lumot sifati |
 | `daily` | `daily_series`, `rebuild_daily` | kunlik sonlar |
 
