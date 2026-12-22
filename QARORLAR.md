@@ -13,3 +13,4 @@ Har bir qaror: sana, nima, kim qaror qildi (egasi yoki taxmin), nega. Yangi qaro
 9. **2026-12-22 · taxmin.** Ish vaqti: dushanba–shanba, 09:00–18:00 (Toshkent); qarovsiz lid chegarasi 3 ish soati. Sozlamada o'zgartiriladi.
 10. **2026-12-22 · taxmin.** Kod, commit va izohlar ingliz tilida; interfeys va hujjatlar o'zbek tilida (lotin).
 11. **2026-12-22 · egasi.** Repo hozircha ochiq (public). Real ma'lumot va sirlar repoga tushmaydi — faqat sintetik ma'lumot.
+12. **2026-12-22 · taxmin.** Q2(b) dagi «shu ismli fuqaro yagona» sharti 2026-08-01 dan keyin qo'shilgan fuqarolar orasida tekshiriladi.
