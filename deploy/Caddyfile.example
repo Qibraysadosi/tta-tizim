@@ -1,0 +1,17 @@
+# Namuna: serverdagi Caddyfile'ga shu blokni qo'shing va domenni o'zgartiring.
+# HTTPS sertifikatini Caddy o'zi oladi. Panel faqat shu mashina ichidan (127.0.0.1) ochiq turadi.
+panel.example.uz {
+	encode zstd gzip
+
+	# .env dagi MAX_UPLOAD_MB dan biroz katta bo'lsin
+	request_body {
+		max_size 210MB
+	}
+
+	reverse_proxy 127.0.0.1:8010 {
+		# Katta fayl importi va hisobotlar uchun
+		transport http {
+			response_header_timeout 5m
+		}
+	}
+}

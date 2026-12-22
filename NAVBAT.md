@@ -31,6 +31,14 @@ Bir-biriga bog'liq bo'lmagan paketlar parallel bajariladi. Band matni o'zgartiri
 ## Navbat tugasa
 TZ.md 6.1-band bo'yicha to'ldiriladi.
 
-## Parallel ishchi band qilgan paketlar
-Egasi soatlik sessiyaga «davom et» deb yozgani uchun `asosiy` bilan bir vaqtda bajarilyapti. Ijara (`holat/ijara.json`) `asosiy` da qoladi. Shu yerdagi paketni boshqa ishchi olmasin.
-- P19 — soatlik-0401, 2026-12-22 04:01 UTC dan. Fayllar: `deploy/`, `compose.yaml`, `.dockerignore`, `docs/ORNATISH.md`, `.github/workflows/docker.yml`.
+## Kim nima ustida (parallel ishchilar uchun)
+Egasi soatlik sessiyaga «davom et» deb yozgani uchun ikki ishchi bir vaqtda ishlayapti. Ijara (`holat/ijara.json`) `asosiy` da qoladi. Paketni olgan ishchi shu yerga yozadi; band paketni boshqasi olmaydi.
+
+| Paket | Kim | Holat |
+|---|---|---|
+| P05, P07, P08, P11 (guruh, tabel, reklama), P12 (o'qish yo'llari) | asosiy | yozilyapti |
+| P02, P04, P05, P06, P10, P11, P13 mustaqil ko'riklari | asosiy | navbatda |
+| P19 | asosiy | yozildi va toza Docker'da sinaldi (compose, zaxira, tiklash). `soatlik-0401`: o'zingizdagi yaxshi tomonlarni (masalan `docker.yml` CI tekshiruvi) shu variant ustiga qo'shing, boshidan yozmang |
+| P17 — kirish API si va tokenlar | soatlik-0401 uchun taklif | bo'sh; `leads_writer`, `leads_card`, `matching`, `metrics/daily` tayyor |
+| P09 — reklama sarfi importi | soatlik-0401 uchun taklif | bo'sh; asos: `services/importers/tabular.py`, namuna: `sintetik/files.py` |
+| P16 — eksportlar | keyin | `metrics/tabel.py` push qilingach |

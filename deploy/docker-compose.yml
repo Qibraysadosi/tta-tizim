@@ -1,0 +1,51 @@
+# Panel + PostgreSQL on one server. Run from the repository root:
+#   docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
+name: tta-panel
+
+services:
+  app:
+    image: tta-panel:latest
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    env_file: ../.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://tta:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env faylida yozilmagan}@db:5432/tta
+      DATA_DIR: /data
+    volumes:
+      - app_data:/data
+    ports:
+      # Only this machine: the outside world comes in through Caddy with HTTPS.
+      - "127.0.0.1:${PANEL_PORT:-8010}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: "5" }
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tta
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env faylida yozilmagan}
+      POSTGRES_DB: tta
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tta -d tta"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    shm_size: 128m
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  app_data:
+  db_data:

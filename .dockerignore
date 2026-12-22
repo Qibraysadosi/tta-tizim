@@ -1,0 +1,15 @@
+# Only what deploy/Dockerfile copies is needed; everything else would slow the build down or leak into it.
+*
+!backend/requirements.txt
+!backend/alembic.ini
+!backend/app
+!frontend
+!sintetik
+!deploy/entrypoint.sh
+**/__pycache__
+**/node_modules
+frontend/dist
+frontend/e2e
+frontend/test-results
+frontend/playwright-report
+**/.env*
