@@ -4,8 +4,8 @@ Qoidalar: `TZ.md` 6-bo'lim (qabul mezonlari va bog'liqliklar o'sha yerdagi jadva
 Bir-biriga bog'liq bo'lmagan paketlar parallel bajariladi. Band matni o'zgartirilmaydi; yangi bandlar pastga qo'shiladi.
 
 ## Asosiy ish paketlari
-- [ ] P00 — Arxitektura hujjati, repo skeleti, Makefile, CI
-- [ ] P01 — Baza modellari va migratsiyalar
+- [x] P00 — Arxitektura hujjati, repo skeleti, Makefile, CI
+- [x] P01 — Baza modellari va migratsiyalar
 - [ ] P02 — Tozalash moduli: telefon, ism, kurs, tuman
 - [ ] P03 — Sintetik ma'lumot generatori (make demo)
 - [ ] P04 — Kirish, foydalanuvchilar, rollar, audit
