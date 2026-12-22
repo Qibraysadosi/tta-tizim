@@ -14,7 +14,9 @@ Shohrux, javobni savol ostidagi `Javob:` qatoriga yozsangiz, ishchi keyingi sikl
 - Javob:
 
 ### 3. «2026-yil 15-iyuldan keyin shu yo'nalishda shu ismli fuqaro bo'lsa — bor» qoidasi to'liq ism-familiyali lidlarga ham qo'llanadimi?
-- Hozirgi taxmin: yo'q — faqat to'liq ism bo'yicha topilmagan hollarda, ism bo'yicha.
+- Hozirgi taxmin: to'liq ism bo'yicha topilmasa, faqat ism bo'yicha ham qo'llanadi (TZ da shunday), lekin natija yonida «tekshirib ko'ring» belgisi chiqadi.
+- **Nega muhim:** sinovda bu qoida «bor» sonini juda oshirib yubordi. Sintetik 23 929 lidda haqiqatan tizimda borlari 17% edi; panel esa hozirgi qoida bilan 83%, qoida faqat familiyasiz lidlarga qo'llansa 50%, qoida o'chirilsa 29% «bor» deb ko'rsatdi. To'liq ismli lidlarda bu qoida topgan 7 955 kishining hammasi boshqa odam chiqdi. Sinovdagi ismlar ro'yxati qisqa, real hayotda farq kichikroq bo'ladi, lekin yo'nalishi shu.
+- Tavsiya: Sozlamalar → Solishtirish qoidalarida «Q3 faqat ismi to'liq bo'lmagan lidlarga» ni yoqish. Rozimisiz?
 - Javob:
 
 ### 4. «1-avgustdan keyin», «15-iyuldan keyin» — shu kunning o'zi ham kiradimi?
@@ -36,4 +38,19 @@ Shohrux, javobni savol ostidagi `Javob:` qatoriga yozsangiz, ishchi keyingi sikl
 
 ### 8. Reklama sarfi qaysi valyutada hisoblansin?
 - Hozirgi taxmin: reklama kabinetidagi valyutada; panelda so'mga o'tkazilmaydi.
+- Javob:
+
+### 9. Kurslarning to'liq ro'yxati qanday?
+- Nega kerak: lid kartochkasidagi va vaucher ro'yxatidagi kurs nomlari shu ro'yxatga moslanadi.
+- Hozirgi taxmin: 9 ta — Buxgalteriya, Kompyuter savodxonligi, Massaj, Vizaj, Videomontaj va mobilografiya, SMM, Tikuvchilik, Elektromontyor, Pazandachilik. Keyin Sozlamalar sahifasida qo'shsa va o'zgartirsa bo'ladi.
+- Javob:
+
+### 10. Davomat tabeli tumandagi hamma o'quvchilar uchunmi yoki faqat stipendiya oladiganlar uchunmi?
+- Nega kerak: TZ 2.7 da tabel stipendiya oladiganlar uchun deyilgan, lekin fayllarda kim stipendiya olishini bildiradigan ustun ma'lum emas.
+- Hozirgi taxmin: tanlangan tumandagi, shu oyda davomati bor hamma o'quvchilar chiqadi. Stipendiya ustuni bo'lsa, nomini yozing — filtr qo'shiladi.
+- Javob:
+
+### 11. Operatorlar reaksiyani qayerda qo'yadi: kanaldagi postdami yoki muhokama guruhidagi nusxasida?
+- Nega kerak: kanal eksportida reaksiyani kim va qachon qo'ygani yozilmaydi, guruh eksportida yoziladi. Guruhda qo'yilsa, operatorlar hisoboti va javob vaqti aniq bo'ladi.
+- Hozirgi taxmin: ikkalasi ham bo'lishi mumkin; panel ikkala faylni ham o'qiydi.
 - Javob:
