@@ -1,0 +1,373 @@
+"""The daily summary: one page for the screen of a phone, made to be sent on in a messenger (TZ 4.8, 4.10).
+
+The page is as wide as a phone and as high as its content. So it opens in a readable size without zooming and
+never breaks into two pages, however many operators there are.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+from functools import cache
+from io import BytesIO
+from pathlib import Path
+from typing import Any, BinaryIO, Literal
+
+from reportlab.lib.colors import HexColor
+from reportlab.lib.utils import simpleSplit
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen.canvas import Canvas
+
+from app.models.enums import LeadStatus
+from app.services.exports import look
+from app.services.exports import texts as t
+from app.services.exports.formats import duration, moment, money, number, percent, period, weekday
+from app.services.exports.report_data import DailySummary, label
+from app.services.metrics.exam import ExamMark
+from app.services.metrics.filters import change
+from app.services.metrics.operators import Work
+
+WIDTH = 400.0  # points; the screens of phones are 360 to 430 of their own units wide
+MARGIN = 20.0
+RIGHT = WIDTH - MARGIN
+INNER = RIGHT - MARGIN
+ROW = 23.0  # a line of a table
+SECOND_LINE = 15.0  # how much lower a long name goes on
+NAME_WIDTH, HANDLED_AT, KELADI_AT = 150.0, 212.0, 262.0  # the table of the operators
+BODY, SMALL, TINY = 12.0, 10.5, 9.5  # sizes of the text
+
+FONTS = Path(__file__).parent / "fonts"
+REGULAR, BOLD = "GolosText-Regular", "GolosText-SemiBold"
+CAP_HEIGHT = 0.7  # of the size
+
+
+def write_daily_summary(summary: DailySummary, stream: BinaryIO) -> None:
+    """Drawn twice: on a scratch page to find out the height, then on the real one."""
+    _register_fonts()
+    height = -_draw(Canvas(BytesIO()), summary, 0.0)
+    filters = summary.heading.filters
+    canvas = Canvas(stream, pagesize=(WIDTH, height), lang="uz")
+    canvas.setTitle(f"{t.DAILY}, {period(filters.first, filters.last)}")
+    canvas.setAuthor(summary.heading.organization)
+    canvas.setSubject(t.DAILY)
+    canvas.setCreator(t.PANEL)
+    _draw(canvas, summary, height)
+    canvas.save()
+
+
+def _draw(canvas: Canvas, summary: DailySummary, top: float) -> float:
+    """Everything from `top` downwards; returns where it ends."""
+    pen = _Pen(canvas, top)
+    _header(pen, summary)
+    _leads(pen, summary)
+    _statuses(pen, summary)
+    _tiles(pen, summary)
+    _courses(pen, summary)
+    _operators(pen, summary)
+    pen.skip(18)
+    pen.text(t.MADE_BY_PANEL.format(moment=moment(summary.heading.created_at)), size=SMALL, color=look.INK_3)
+    pen.skip(SMALL + MARGIN)
+    return pen.y
+
+
+# ------------------------------------------------------------------------------------------------ the pen
+class _Pen:
+    """Draws from top to bottom; `y` is where the next thing begins."""
+
+    def __init__(self, canvas: Canvas, top: float) -> None:
+        self.canvas, self.y = canvas, top
+
+    def skip(self, height: float) -> None:
+        self.y -= height
+
+    def text(
+        self,
+        text: str,
+        x: float = MARGIN,
+        *,
+        size: float = BODY,
+        bold: bool = False,
+        color: str = look.INK,
+        align: Literal["left", "right"] = "left",
+        width: float = INNER,
+        below: float = 0,
+    ) -> None:
+        """One line whose capitals begin `below` points under `y`; cut when it is longer than `width`."""
+        font = BOLD if bold else REGULAR
+        self.canvas.setFont(font, size)
+        self.canvas.setFillColor(HexColor(f"#{color}"))
+        baseline = self.y - below - CAP_HEIGHT * size
+        draw = self.canvas.drawRightString if align == "right" else self.canvas.drawString
+        draw(x, baseline, _fitted(text, font, size, width))
+
+    def row_text(self, text: str, x: float = MARGIN, *, size: float = BODY, **options: Any) -> None:
+        """The same in the middle of a row that begins at `y`."""
+        self.text(text, x, size=size, below=(ROW - CAP_HEIGHT * size) / 2, **options)
+
+    def name(self, name: str, width: float, *, bold: bool = False) -> None:
+        """The first cell of a row, and the end of the row: a long name makes it higher."""
+        for line in _in_two_lines(name, width):
+            self.row_text(line, width=width, bold=bold)
+            self.skip(SECOND_LINE)
+        self.skip(ROW - SECOND_LINE)
+
+    def box(
+        self, x: float, width: float, height: float, color: str, *, below: float = 0, radius: float = 0
+    ) -> None:
+        self.canvas.setFillColor(HexColor(f"#{color}"))
+        bottom = self.y - below - height
+        if radius:
+            self.canvas.roundRect(x, bottom, width, height, min(radius, width / 2), stroke=0, fill=1)
+        else:
+            self.canvas.rect(x, bottom, width, height, stroke=0, fill=1)
+
+    def strip(self, text: str, *, color: str, background: str) -> None:
+        """A line that must not be overlooked, from edge to edge."""
+        self.box(0, WIDTH, 30, background)
+        self.text(text, size=SMALL, bold=True, color=color, below=11)
+        self.skip(30)
+
+    def rule(self, x: float = MARGIN, width: float = INNER) -> None:
+        self.box(x, width, 0.75, look.RULE)
+
+
+@cache
+def _register_fonts() -> None:
+    for name in (REGULAR, BOLD):
+        pdfmetrics.registerFont(TTFont(name, str(FONTS / f"{name}.ttf")))
+
+
+def _printable(text: str) -> str:
+    """Without the characters the font does not have: a display name from Telegram may bring emoji along."""
+    font = pdfmetrics.getFont(REGULAR)
+    assert isinstance(font, TTFont)
+    return "".join(char for char in text if ord(char) in font.face.charToGlyph).strip() or t.DASH
+
+
+def _fitted(text: str, font: str, size: float, width: float) -> str:
+    """The text, or as much of its beginning as fits, with an ellipsis."""
+    text = _printable(text)
+    if pdfmetrics.stringWidth(text, font, size) <= width:
+        return text
+    while text and pdfmetrics.stringWidth(f"{text}…", font, size) > width:
+        text = text[:-1]
+    return f"{text.rstrip()}…"
+
+
+def _in_two_lines(text: str, width: float) -> list[str]:
+    """A long name goes on in a second line; what does not fit even there is cut by `_Pen.text`."""
+    first, *rest = simpleSplit(_printable(text), REGULAR, BODY, width) or [""]
+    return [first, " ".join(rest)] if rest else [first]
+
+
+# ----------------------------------------------------------------------------------------- parts of the page
+def _header(pen: _Pen, summary: DailySummary) -> None:
+    heading, today = summary.heading, summary.heading.filters.first
+    organization = _in_two_lines(heading.organization, INNER)
+    pen.box(0, WIDTH, 103 + SECOND_LINE * len(organization), look.ACCENT)
+    pen.skip(20)
+    for line in organization:
+        pen.text(line, color=look.ACCENT_SOFT)
+        pen.skip(SECOND_LINE)
+    pen.skip(8)
+    pen.text(period(today, today), size=26, bold=True, color=look.ON_ACCENT)
+    pen.skip(32)
+    pen.text(f"{t.DAILY}, {weekday(today)}", color=look.ON_ACCENT)
+    pen.skip(19)
+    pen.text(t.AS_OF.format(moment=moment(heading.as_of)), size=SMALL, color=look.ACCENT_SOFT)
+    pen.skip(24)
+    if summary.today.counts is None:
+        pen.strip(t.DAY_IS_EMPTY, color=look.WARN, background=look.WARN_SOFT)
+    elif not heading.is_complete:
+        pen.strip(t.DAY_IS_NOT_OVER, color=look.INK, background=look.ACCENT_SOFT)
+
+
+def _leads(pen: _Pen, summary: DailySummary) -> None:
+    """The number of the day, as large as the page allows."""
+    counts, before = summary.today.counts, summary.yesterday.counts
+    leads, leads_before = counts.leads if counts else None, before.leads if before else None
+    pen.skip(20)
+    pen.text(t.LEADS, color=look.INK_2)
+    pen.text(t.DAY_BEFORE.format(value=number(leads_before)), RIGHT, color=look.INK_2, align="right")
+    pen.skip(20)
+    pen.text(number(leads), size=54, bold=True)
+    # Half a day against a whole one would look like a collapse.
+    growth = change(leads, leads_before) if summary.heading.is_complete else None
+    if growth is not None:
+        arrow = "↑ " if growth > 0 else "↓ " if growth < 0 else ""
+        pen.text(f"{arrow}{percent(abs(growth))}", RIGHT, size=20, bold=True, align="right")
+    if counts:
+        persons = t.PERSONS_COUNT.format(count=number(counts.persons))
+        pen.text(persons, RIGHT, color=look.INK_2, align="right", below=30)
+    pen.skip(56)
+
+
+def _statuses(pen: _Pen, summary: DailySummary) -> None:
+    """The leads of the day as one bar, and the numbers of its parts."""
+    statuses = summary.today.counts.statuses if summary.today.counts else None
+    values: dict[LeadStatus | None, int | None] = {
+        status: getattr(statuses, status or "no_status") if statuses else None for status in t.STATUS_NAMES
+    }
+    height, gap = 16.0, 1.5
+    if drawn := {status: value for status, value in values.items() if value}:
+        width, x = INNER - gap * (len(drawn) - 1), MARGIN
+        for status, value in drawn.items():
+            part = width * value / sum(drawn.values())
+            pen.box(x, part, height, look.STATUS_MARKS[status], radius=2)
+            x += part + gap
+    else:
+        pen.box(MARGIN, INNER, height, look.RULE, radius=2)
+    pen.skip(height + 6)
+    column = (INNER - 24) / 2
+    names = list(t.STATUS_NAMES.items())
+    for left, right in zip(names[:3], names[3:], strict=True):
+        for x, (status, name) in ((MARGIN, left), (MARGIN + column + 24, right)):
+            pen.box(x, 9, 9, look.STATUS_MARKS[status], below=7, radius=2)
+            pen.row_text(name, x + 16)
+            pen.row_text(number(values[status]), x + column, bold=True, align="right")
+        pen.skip(ROW)
+    pen.skip(12)
+
+
+@dataclass(frozen=True, slots=True)
+class _Tile:
+    title: str
+    value: str
+    notes: Sequence[str]
+    color: str = look.INK
+
+
+def _tiles(pen: _Pen, summary: DailySummary) -> None:
+    """Two in a row, divided by hairlines."""
+    tiles = [
+        _processed_tile(summary),
+        _neglected_tile(summary),
+        _coverage_tile(summary),
+        _cost_tile(summary),
+        *_student_tiles(summary),
+    ]
+    half = WIDTH / 2
+    for left, right in zip(tiles[::2], tiles[1::2], strict=True):
+        height = 70.0 + 13 * max(len(left.notes), len(right.notes))
+        pen.rule(0, WIDTH)
+        pen.box(half, 0.75, height, look.RULE)
+        for x, tile in ((MARGIN, left), (half + 16, right)):
+            width = half - 16 - MARGIN
+            pen.text(tile.title, x, size=SMALL, color=look.INK_2, width=width, below=15)
+            pen.text(tile.value, x, size=24, bold=True, color=tile.color, width=width, below=32)
+            for line, note in enumerate(tile.notes):
+                pen.text(note, x, size=TINY, color=look.INK_3, width=width, below=60 + 13 * line)
+        pen.skip(height)
+    pen.rule(0, WIDTH)
+
+
+def _processed_tile(summary: DailySummary) -> _Tile:
+    counts = summary.today.counts
+    notes = [t.COUNT_OF_LEADS.format(count=number(counts.processed))] if counts else []
+    notes.append(t.DAY_BEFORE.format(value=percent(summary.yesterday.processed_share)))
+    return _Tile(t.PROCESSED_SHARE, percent(summary.today.processed_share), notes)
+
+
+def _neglected_tile(summary: DailySummary) -> _Tile:
+    neglected = summary.today.neglected
+    notes = [
+        t.NEGLECTED_SINCE.format(hours=number(summary.neglect_hours, 1)),
+        t.IN_30_DAYS.format(value=number(summary.month_neglected)),
+    ]
+    return _Tile(t.NEGLECTED, number(neglected), notes, look.DANGER if neglected else look.INK)
+
+
+def _coverage_tile(summary: DailySummary) -> _Tile:
+    today, month = summary.today.coverage, summary.month_coverage
+    if today and today.found is None:
+        return _Tile(t.COVERAGE, t.DASH, [t.NO_VOUCHERS])
+    notes = [t.COUNT_OF_LEADS.format(count=number(today.found))] if today else []
+    if today and today.to_check:
+        notes.append(t.CHECK_SOME.format(count=number(today.to_check)))
+    notes.append(t.IN_30_DAYS.format(value=percent(month.found_share if month else None)))
+    return _Tile(t.COVERAGE, percent(today.found_share if today else None), notes)
+
+
+def _cost_tile(summary: DailySummary) -> _Tile:
+    """Usually there is one currency; the costs in another one stand below."""
+    costs = summary.today.ads.costs
+    if not costs:
+        return _Tile(t.PER_LEAD, t.DASH, [t.NO_SPEND_THAT_DAY])
+    notes = [t.SPENT.format(amount=money(costs[0].spend, costs[0].currency))]
+    notes += [
+        f"{money(c.per_lead, c.currency)}, {t.SPENT.format(amount=money(c.spend, c.currency))}"
+        for c in costs[1:]
+    ]
+    return _Tile(t.PER_LEAD, money(costs[0].per_lead, costs[0].currency), notes)
+
+
+def _student_tiles(summary: DailySummary) -> Iterator[_Tile]:
+    exam = summary.exam
+    if exam is None:
+        yield _Tile(t.NOT_ADMITTED, t.DASH, [t.NO_ATTENDANCE])
+        yield _Tile(t.AT_RISK, t.DASH, [t.NO_ATTENDANCE])
+        return
+    refused, marks = len(exam.not_admitted), [student.mark for student in exam.at_risk]
+    risks = [
+        t.RISK_IMPOSSIBLE.format(count=marks.count(ExamMark.IMPOSSIBLE)),
+        t.RISK_PACE.format(count=marks.count(ExamMark.PACE)),
+    ]
+    yield _Tile(t.NOT_ADMITTED, number(refused), t.FINISHED_GROUPS, look.DANGER if refused else look.INK)
+    yield _Tile(t.AT_RISK, number(len(marks)), risks, look.WARN if marks else look.INK)
+
+
+def _section(pen: _Pen, title: str) -> None:
+    pen.skip(24)
+    pen.text(title, size=15, bold=True, color=look.ACCENT)
+    pen.skip(20)
+
+
+def _courses(pen: _Pen, summary: DailySummary) -> None:
+    """What the leads of the day were for, the most wanted course on top."""
+    if not summary.courses:
+        return
+    _section(pen, t.CHART_COURSES)
+    most, longest = max(group.counts.leads for group in summary.courses), 120.0
+    for group in sorted(summary.courses, key=lambda group: group.key is None):
+        name = label(summary.heading.names.courses, group.key, t.UNKNOWN_COURSE)
+        leads = group.counts.leads
+        pen.box(RIGHT - 32 - longest, longest * leads / most, 9, look.SERIES, below=7, radius=2)
+        pen.row_text(number(leads), RIGHT, bold=True, align="right")
+        pen.name(name, RIGHT - 32 - longest - 12 - MARGIN)
+
+
+def _operators(pen: _Pen, summary: DailySummary) -> None:
+    _section(pen, t.OPERATORS_OF_THE_DAY)
+    table = summary.operators
+    if table.total is None:
+        pen.row_text(t.NOBODY_WORKED, color=look.INK_3)
+        pen.skip(ROW)
+        return
+    titles = (
+        (t.HANDLED_SHORT, HANDLED_AT),
+        (t.STATUS_NAMES[LeadStatus.KELADI], KELADI_AT),
+        (t.RESPONSE_SHORT, RIGHT),
+    )
+    for title, x in titles:
+        pen.row_text(title, x, size=SMALL, color=look.INK_3, align="right")
+    pen.skip(ROW)
+    pen.rule()
+    for row in table.rows:
+        _operator(pen, label(summary.heading.names.operators, row.operator_id, t.UNKNOWN_OPERATOR), row.work)
+    pen.box(0, WIDTH, ROW, look.ACCENT_SOFT)
+    _operator(pen, t.TOTAL, table.total, is_total=True)
+    pen.skip(4)
+    for note in t.OPERATORS_OF_THE_DAY_NOTES:
+        pen.skip(8)
+        pen.text(note, size=TINY, color=look.INK_3)
+        pen.skip(6)
+
+
+def _operator(pen: _Pen, name: str, work: Work, *, is_total: bool = False) -> None:
+    pen.row_text(number(work.handled), HANDLED_AT, bold=True, align="right")
+    pen.row_text(number(work.statuses.keladi), KELADI_AT, bold=is_total, align="right")
+    answered = duration(work.response.working.median)
+    pen.row_text(answered, RIGHT, bold=is_total, align="right", width=RIGHT - KELADI_AT - 6)
+    pen.name(name, NAME_WIDTH, bold=is_total)
+    pen.rule()

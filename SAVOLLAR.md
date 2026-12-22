@@ -54,3 +54,8 @@ Shohrux, javobni savol ostidagi `Javob:` qatoriga yozsangiz, ishchi keyingi sikl
 - Nega kerak: kanal eksportida reaksiyani kim va qachon qo'ygani yozilmaydi, guruh eksportida yoziladi. Guruhda qo'yilsa, operatorlar hisoboti va javob vaqti aniq bo'ladi.
 - Hozirgi taxmin: ikkalasi ham bo'lishi mumkin; panel ikkala faylni ham o'qiydi.
 - Javob:
+
+### 12. Tayyor hisobot fayllari (Excel, PDF, Word) panelda qancha saqlansin?
+- Nega kerak: ularda odamlarning ismi va telefoni bor, keraksiz fayl uzoq turmagani ma'qul.
+- Hozirgi taxmin: administrator o'chirmaguncha turadi. Tavsiya: 90 kundan keyin o'zi o'chsin — rozi bo'lsangiz, yozing.
+- Javob:

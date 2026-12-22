@@ -771,7 +771,7 @@ Tayyorlangan hisobot fayllari.
 | `kind` | kod | Hisobot turi |
 | `period_start` | sana? | Hisobot davrining birinchi kuni; davrsiz hisobotda bo'sh |
 | `period_end` | sana? | Davrning oxirgi kuni, o'zi ham kiradi |
-| `params` | JSON | Hisobot qaysi filtr bilan olingani, masalan tabelning tumani |
+| `params` | JSON | `order` — hisobot qaysi davr va filtr bilan so'ralgani (tabelda oy va tuman); `full_phones` — telefonlar to'liq yozilganmi. To'liq raqamli faylni faqat raqamlarni ko'rish huquqi bor odam yuklab oladi |
 | `file_name` | matn | Foydalanuvchi yuklab oladigan fayl nomi |
 | `stored_name` | matn | `DATA_DIR/reports` dagi nomi |
 | `file_size` | butun son | Hajmi, baytda |

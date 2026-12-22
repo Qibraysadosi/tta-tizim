@@ -21,6 +21,7 @@ def create_api_router() -> APIRouter:
         operators,
         overview,
         quality,
+        reports,
         tabel,
         users,
     )
@@ -39,6 +40,7 @@ def create_api_router() -> APIRouter:
     api_router.include_router(tabel.router)
     api_router.include_router(ads.router)
     api_router.include_router(quality.router)
+    api_router.include_router(reports.router)
     api_router.include_router(users.router)
     api_router.include_router(users.audit_router)
     return api_router
