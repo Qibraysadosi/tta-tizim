@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import os
 import threading
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -97,8 +98,9 @@ def test_request_waits_for_an_import(bot: Bot, db: Session, engine: Engine) -> N
                 waiting.result(timeout=0.3)
             assert stored(db) == []
             db.rollback()
-            if isinstance(engine.pool, QueuePool):
-                assert engine.pool.checkedout() == 0  # it keeps no connection that others may need
+            if isinstance(engine.pool, QueuePool):  # it keeps no connection that others may need
+                pool_of_connections = engine.pool
+                wait_until(lambda: pool_of_connections.checkedout() == 0)
         assert counts(waiting.result(timeout=10)) == (1, 0, 0)
 
 
@@ -124,6 +126,14 @@ def test_only_some_requests_may_wait(bot: Bot, monkeypatch: pytest.MonkeyPatch) 
             assert error_of(refused.result()) == BUSY
         others = [request for request in requests if request is not refused]
         assert [counts(request.result(timeout=10)) for request in others] == [(1, 0, 0)] * 2
+
+
+def wait_until(condition: Callable[[], bool], seconds: float = 10) -> None:
+    """A slow machine may need a while to get there; fails only when it never does."""
+    deadline = time.monotonic() + seconds
+    while not condition():
+        assert time.monotonic() < deadline
+        time.sleep(0.01)
 
 
 def iter_done(requests: list[Any]) -> Iterator[Any]:

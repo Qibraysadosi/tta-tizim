@@ -10,6 +10,7 @@ Shohrux, javobni savol ostidagi `Javob:` qatoriga yozsangiz, ishchi keyingi sikl
 - Javob:
 
 ### 2. Davomat va guruhlar qanday ko'rinishda eksport qilinadi (ustun nomlari)?
+- Eng muhimi: guruh raqami har qatorda alohida ustunda turadimi, yoki faqat jadval tepasida (yoki varaq nomida) yoziladimi? Kunlar ustun bo'lib yoziladimi, qatnashgan soat son bilanmi yoki «+» bilanmi?
 - Hozirgi taxmin: noma'lum; xuddi shu usta bilan moslanadi.
 - Javob:
 
