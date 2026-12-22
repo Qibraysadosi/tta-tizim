@@ -93,33 +93,8 @@ export interface paths {
         /**
          * Logout
          * @description Forget this browser. Works without a valid session too: leaving must never fail.
-         *
-         *     Only the cookie goes. A copy of it somewhere else keeps working, see `/logout-everywhere`.
          */
         post: operations["logout_api_auth_logout_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/logout-everywhere": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Logout Everywhere
-         * @description End all sessions of the account, this one included: for a computer left signed in or a copied cookie.
-         *
-         *     The Mini App signs its user in again by itself. When a phone is lost, an administrator has to remove the
-         *     link to Telegram as well.
-         */
-        post: operations["logout_everywhere_api_auth_logout_everywhere_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -910,6 +885,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ingest/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Leads
+         * @description Send leads. A wrong one does not stop the others: see `errors` in the answer.
+         */
+        post: operations["add_leads_api_ingest_leads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ingest/lead-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Lead Events
+         * @description Send reactions and comments of leads that the panel knows already.
+         */
+        post: operations["add_lead_events_api_ingest_lead_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tokens
+         * @description All tokens: the working ones first, then the newest.
+         */
+        get: operations["list_tokens_api_tokens_get"];
+        put?: never;
+        /**
+         * Create Token
+         * @description The answer holds the token itself. Show it at once: it cannot be read again.
+         */
+        post: operations["create_token_api_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tokens/{token_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke Token
+         * @description The token stops working at once and stays in the list as revoked.
+         */
+        post: operations["revoke_token_api_tokens__token_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users": {
         parameters: {
             query?: never;
@@ -1133,7 +1192,7 @@ export interface components {
             target_id?: number | null;
             /**
              * Display Name
-             * @description Of the new one; left out: as in Telegram
+             * @description Of the new one; left out: as in the list
              */
             display_name?: string | null;
         };
@@ -1724,6 +1783,45 @@ export interface components {
          */
         EventKind: "reaction" | "comment";
         /**
+         * EventRecord
+         * @description What an operator did with a lead: a reaction, whose emoji stands for a status, or a comment.
+         */
+        EventRecord: {
+            /**
+             * External Id
+             * @description Of a comment: tg:<group>:<message>
+             */
+            external_id: string;
+            /** Lead External Id */
+            lead_external_id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            kind: components["schemas"]["EventKind"];
+            /**
+             * Emoji
+             * @description Only of a reaction
+             */
+            emoji?: string | null;
+            /**
+             * Actor
+             * @description @username, Telegram id or displayed name
+             */
+            actor?: string | null;
+            /**
+             * Text
+             * @description Only of a comment
+             */
+            text?: string | null;
+        };
+        /** EventsIn */
+        EventsIn: {
+            /** Events */
+            events: components["schemas"]["EventRecord"][];
+        };
+        /**
          * ExamLimits
          * @description The numbers behind the marks, from the settings.
          */
@@ -2158,6 +2256,29 @@ export interface components {
             duplicate: boolean;
         };
         /**
+         * IngestResult
+         * @description `accepted`, `repeated` and `failed` together are all records of the request.
+         */
+        IngestResult: {
+            /**
+             * Accepted
+             * @description Stored: new, or different from what was sent under this id before
+             */
+            accepted: number;
+            /**
+             * Repeated
+             * @description Skipped: the same is stored already
+             */
+            repeated: number;
+            /** Failed */
+            failed: number;
+            /**
+             * Errors
+             * @description One for every failed record, in their order
+             */
+            errors: components["schemas"]["RecordError"][];
+        };
+        /**
          * LeadCost
          * @description What one lead cost in one currency.
          */
@@ -2285,6 +2406,38 @@ export interface components {
             /** Is Valid */
             is_valid: boolean;
         };
+        /**
+         * LeadRecord
+         * @description A lead. What the other fields leave out is read from `raw_text`.
+         */
+        LeadRecord: {
+            /**
+             * External Id
+             * @description tg:<channel>:<post> for a post of the leads channel
+             */
+            external_id: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            source?: components["schemas"]["SourceCode"] | null;
+            /**
+             * Raw Text
+             * @description The card, word for word
+             */
+            raw_text?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Phones */
+            phones?: string[] | null;
+            /** Age */
+            age?: number | null;
+            /** District */
+            district?: string | null;
+            /** Course */
+            course?: string | null;
+        };
         /** LeadRow */
         LeadRow: {
             /** Id */
@@ -2381,6 +2534,11 @@ export interface components {
          * @enum {string}
          */
         LeadStatus: "kotarmadi" | "keladi" | "rad_etdi" | "raqam_yoq" | "oylayapti";
+        /** LeadsIn */
+        LeadsIn: {
+            /** Leads */
+            leads: components["schemas"]["LeadRecord"][];
+        };
         /** LeadsTile */
         LeadsTile: {
             /** Value */
@@ -3207,6 +3365,26 @@ export interface components {
              */
             error: string | null;
         };
+        /** RecordError */
+        RecordError: {
+            /**
+             * Index
+             * @description Place in the request, counted from 0
+             */
+            index: number;
+            /**
+             * External Id
+             * @description null: the id is missing or wrong itself
+             */
+            external_id: string | null;
+            /** Code */
+            code: string;
+            /**
+             * Field
+             * @description null: the record as a whole
+             */
+            field: string | null;
+        };
         /** ReportAuthor */
         ReportAuthor: {
             /** Id */
@@ -3550,6 +3728,88 @@ export interface components {
              */
             init_data: string;
         };
+        /** TokenCreate */
+        TokenCreate: {
+            /**
+             * Name
+             * @description Who gets the token, for example the name of a bot
+             */
+            name: string;
+            /** Scopes */
+            scopes: components["schemas"]["TokenScope"][];
+        };
+        /** TokenCreated */
+        TokenCreated: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Prefix
+             * @description First characters of the token: enough to recognise it, not to use it
+             */
+            prefix: string;
+            /** Scopes */
+            scopes: components["schemas"]["TokenScope"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Id */
+            created_by_id: number | null;
+            /**
+             * Last Used At
+             * @description To the minute; null: never used
+             */
+            last_used_at: string | null;
+            /**
+             * Revoked At
+             * @description null: the token works
+             */
+            revoked_at: string | null;
+            /**
+             * Token
+             * @description The token itself. This answer is the only place that ever shows it
+             */
+            token: string;
+        };
+        /** TokenOut */
+        TokenOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Prefix
+             * @description First characters of the token: enough to recognise it, not to use it
+             */
+            prefix: string;
+            /** Scopes */
+            scopes: components["schemas"]["TokenScope"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Id */
+            created_by_id: number | null;
+            /**
+             * Last Used At
+             * @description To the minute; null: never used
+             */
+            last_used_at: string | null;
+            /**
+             * Revoked At
+             * @description null: the token works
+             */
+            revoked_at: string | null;
+        };
+        /**
+         * TokenScope
+         * @enum {string}
+         */
+        TokenScope: "ingest:leads" | "ingest:events";
         /**
          * Unrecognized
          * @description Texts that the dictionaries do not know, whatever is switched off by now not included.
@@ -3888,24 +4148,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
-            };
-        };
-    };
-    logout_everywhere_api_auth_logout_everywhere_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -5341,6 +5583,156 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Named"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_leads_api_ingest_leads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_lead_events_api_ingest_lead_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tokens_api_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"][];
+                };
+            };
+        };
+    };
+    create_token_api_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_token_api_tokens__token_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"];
                 };
             };
             /** @description Validation Error */

@@ -18,4 +18,49 @@ export const errors = {
   "error.sign_out": "Chiqib bo'lmadi: server javob bermadi. Qayta urinib ko'ring.",
   "error.period_reversed": "Davr boshlanishi tugashidan keyin bo'lib qolgan.",
   "error.period_too_long": "Davr {max_days} kundan oshmasin.",
+  "error.period_in_future": "Bu davr hali boshlanmagan.",
+  "error.busy": "Panel hozir boshqa ishni bajaryapti. Birozdan keyin qayta urinib ko'ring.",
+
+  // Files and imports
+  "error.file_required": "Fayl tanlanmagan.",
+  "error.file_empty": "Fayl bo'sh.",
+  "error.file_too_large": "Fayl juda katta: {max_mb} MB dan oshmasin.",
+  "error.import_not_found": "Bunday import topilmadi.",
+  "error.import_not_waiting": "Bu fayl allaqachon qayta ishlangan. Sahifani yangilang.",
+  "error.mapping_field_required": "Majburiy maydon uchun ustun tanlanmagan.",
+  "error.mapping_header_used_twice": "Bitta ustun ikki maydonga tanlangan.",
+  "error.mapping_unknown_field": "Fayl turi o'zgargan. Sahifani yangilang.",
+  "error.mapping_unknown_header": "Tanlangan ustun faylda yo'q. Sahifani yangilang.",
+  "error.mapping_unknown_code": "Holat uchun noto'g'ri qiymat tanlangan.",
+  "error.mapping_unknown_option": "Fayl turi o'zgargan. Sahifani yangilang.",
+  "error.mapping_option_invalid": "Import sozlamasining qiymati noto'g'ri.",
+
+  // Reports
+  "error.report_empty": "Bu tanlov bo'yicha ma'lumot yo'q, hisobot tuzilmadi.",
+  "error.report_too_large": "Jadval juda katta: {max_rows} qatordan oshmasin. Davrni qisqartiring yoki filtr qo'ying.",
+  "error.report_not_found": "Bunday hisobot topilmadi.",
+  "error.report_file_missing": "Hisobot fayli serverda yo'q. Uni qaytadan tayyorlang.",
+
+  // Settings, users, tokens
+  "error.settings_invalid": "Sozlamada xato bor. Belgilangan maydonlarni tuzating.",
+  "error.spelling_unreadable": "«{spelling}» yozuvini o'qib bo'lmadi. Harf yoki raqam yozing.",
+  "error.spelling_taken": "«{spelling}» yozuvi allaqachon «{name}» ga biriktirilgan.",
+  "error.not_active": "«{name}» o'chirib qo'yilgan. Avval uni yoqing.",
+  "error.district_is_generic": "Bu yozuv bir nechta tumanga to'g'ri keladi. Aniqroq yozing.",
+  "error.telegram_username_taken": "Bu Telegram nomi «{name}» operatoriga biriktirilgan.",
+  "error.telegram_id_taken": "Bu Telegram ID boshqa odamga biriktirilgan.",
+  "error.operator_has_account": "«{name}» ning panelda hisobi bor. Avval hisobini o'zgartiring.",
+  "error.login_taken": "Bu login band. Boshqasini tanlang.",
+  "error.password_required": "Parol kiriting yoki Telegram ID ni ko'rsating.",
+  "error.operator_required": "Operator roli uchun operatorni tanlang.",
+  "error.operator_not_found": "Tanlangan operator topilmadi.",
+  "error.user_not_found": "Bunday foydalanuvchi topilmadi.",
+  "error.cannot_deactivate_self": "O'z hisobingizni o'chirib bo'lmaydi.",
+  "error.cannot_demote_self": "O'z rolingizni o'zgartirib bo'lmaydi.",
+  "error.last_admin": "Panelda kamida bitta faol administrator qolishi kerak.",
+  "error.token_not_found": "Bunday token topilmadi.",
+
+  // Telegram Mini App
+  "error.telegram_not_configured": "Telegram orqali kirish sozlanmagan. Login va parol bilan kiring.",
+  "error.telegram_not_linked": "Telegram hisobingiz panelga ulanmagan. Administratorga shu ID ni bering: {telegram_id}.",
 } as const;

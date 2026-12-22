@@ -12,18 +12,24 @@ const page = (load: () => Promise<{ default: ComponentType }>): Pick<RouteObject
   hydrateFallbackElement: <Splash />,
 });
 
+/** Pages under a page of the menu; they have its access rules. */
+const DETAIL_PAGES: Readonly<Record<string, RouteObject[]>> = {
+  "/lidlar": [{ path: ":id", ...page(() => import("./pages/LeadPage")) }],
+  "/guruhlar": [{ path: ":id", ...page(() => import("./pages/GroupPage")) }],
+  "/import": [{ path: ":id", ...page(() => import("./pages/ImportBatchPage")) }],
+};
+
 export const routes: RouteObject[] = [
   { path: "/kirish", errorElement: <RouteError />, ...page(() => import("./pages/SignInPage")) },
   {
     element: <RequireAuth />,
     errorElement: <RouteError />,
     children: [
-      // A detail page (a lead, a group) becomes one more child here: { path: ":id", ...page(…) }.
       ...NAVIGATION.map(({ path, anyOf, load }) => ({
         path,
         element: <RequirePermission anyOf={anyOf} />,
         errorElement: <RouteError inShell />,
-        children: [{ index: true, ...page(load) }],
+        children: [{ index: true, ...page(load) }, ...(DETAIL_PAGES[path] ?? [])],
       })),
       { path: "*", ...page(() => import("./pages/NotFoundPage")) },
     ],
