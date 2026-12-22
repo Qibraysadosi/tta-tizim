@@ -76,8 +76,8 @@ class TabularImporter(ABC):
     fields: tuple[FieldSpec, ...]
     # Patterns of headers, titles or sheet names that only this kind of file has.
     marker: tuple[str, ...]
-    # Yes/no questions of the wizard with their default answers.
-    options: Mapping[str, bool] = {}
+    # Questions of the wizard with their default answers: yes or no, or a whole number above zero.
+    options: Mapping[str, bool | int] = {}
 
     @abstractmethod
     def run(self, ctx: ImportContext) -> None: ...
@@ -318,10 +318,14 @@ def check_values(
     return {name: {value_key(raw): code for raw, code in answers.items()} for name, answers in values.items()}
 
 
-def check_options(options: Mapping[str, bool], defaults: Mapping[str, bool]) -> dict[str, bool]:
-    for name in options:
+def check_options(
+    options: Mapping[str, bool | int], defaults: Mapping[str, bool | int]
+) -> dict[str, bool | int]:
+    for name, answer in options.items():
         if name not in defaults:
             raise ApiError(422, "mapping_unknown_option", option=name)
+        if type(answer) is not type(defaults[name]) or (answer < 1 and answer is not False):
+            raise ApiError(422, "mapping_option_invalid", option=name)
     return {**defaults, **options}
 
 

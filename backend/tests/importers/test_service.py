@@ -188,6 +188,51 @@ def test_wrong_answer_can_be_corrected(imports: Imports, db: Session) -> None:
     assert list(db.scalars(active)) == [row[1] for row in PEOPLE]
 
 
+def people(count: int) -> bytes:
+    names = (f"Karimov Sinov{chr(97 + i // 26)}{chr(97 + i % 26)}" for i in range(count))
+    return xlsx(HEADER, *((i, name, f"00 333 33 {i:02}", "Massaj") for i, name in enumerate(names)))
+
+
+def active(db: Session) -> int:
+    db.rollback()
+    return db.scalar(select(func.count()).where(SheetEnrollment.is_active)) or 0
+
+
+def test_a_part_of_the_list_does_not_retire_the_others(imports: Imports, db: Session, actions: Any) -> None:
+    """The first file was the full list. The next one has the same columns but only some of the people."""
+    imports.load(people(200))
+    imports.run(imports.upload(people(160)).batch)
+    assert active(db) == 160  # 40 of 200 are not more than a fifth
+    imports.load(people(200))
+
+    batch = imports.run(imports.upload(people(159)).batch)
+    assert (batch.status, batch.started_at) == (ImportStatus.NEEDS_MAPPING, None)
+    assert batch.summary == {"code": "looks_partial", "params": {"missing": 41, "stored": 200}}
+    assert active(db) == 200
+    assert len(imports.files()) == 1
+    assert service.preview(db, batch.id).options == {"full_snapshot": False}
+
+    done = imports.run(imports.agree(batch))
+    assert (done.status, done.rows_skipped, done.summary["left_out"]) == (ImportStatus.DONE, 159, 0)
+    assert active(db) == 200
+    assert imports.files() == []
+
+
+def test_a_shorter_list_can_be_the_full_one(imports: Imports, db: Session) -> None:
+    imports.load(people(100))
+    batch = imports.run(imports.upload(people(30)).batch)
+    assert batch.summary["params"] == {"missing": 70, "stored": 100}
+    done = imports.run(imports.agree(batch, options={"full_snapshot": True}))
+    assert (done.status, done.summary["left_out"]) == (ImportStatus.DONE, 70)
+    assert active(db) == 30
+
+
+def test_small_lists_shrink_without_a_question(imports: Imports, db: Session) -> None:
+    imports.load(people(25))
+    assert imports.run(imports.upload(people(5)).batch).status == ImportStatus.DONE  # 20 people
+    assert active(db) == 5
+
+
 def test_failed_import_does_not_count_as_imported(imports: Imports) -> None:
     batch = imports.upload(SHEET).batch
     imports.agree(batch)

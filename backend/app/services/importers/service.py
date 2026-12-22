@@ -1,11 +1,12 @@
 """Life cycle of an import: upload, column wizard, background job (TZ 4.9).
 
-    uploaded ──► needs_mapping ──► running ──► done
+    uploaded ──► needs_mapping ◄─► running ──► done
         └─────────────────────────────┘ └────► failed
 
 A batch stays `uploaded` only while its kind is unknown and the user has to choose it. `running` means
-"accepted": the job starts at once or right after the import before it. The uploaded file holds personal
-data, so it is deleted as soon as the batch is finished, however it ended (setting KEEP_UPLOADS).
+"accepted": the job starts at once or right after the import before it. The job goes back to `needs_mapping`
+when the file raises a question (`ImportQuestion`). The uploaded file holds personal data, so it is deleted
+as soon as the batch is finished, however it ended (setting KEEP_UPLOADS).
 
 Functions change the current transaction and leave the commit to the caller; `run_batch` is a job of its own.
 """
@@ -20,7 +21,8 @@ import secrets
 import threading
 import traceback
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -40,11 +42,19 @@ from app.services import audit, pipeline
 from app.services.app_settings import load_settings
 from app.services.dictionaries import load_dictionaries
 from app.services.importers import mapping
-from app.services.importers.base import ColumnMapping, ImportContext, ImportFailed, ImportReport
+from app.services.importers.base import (
+    CONFIRMED,
+    ColumnMapping,
+    ImportContext,
+    ImportFailed,
+    ImportQuestion,
+    ImportReport,
+)
 from app.services.importers.detect import detect
 from app.services.importers.files import MB
 from app.services.importers.mapping import FileTables, TabularImporter
 from app.services.importers.registry import get_importer
+from app.services.importers.snapshot import FULL_SNAPSHOT
 from app.services.importers.wizard import describe_file
 
 logger = logging.getLogger(__name__)
@@ -249,9 +259,12 @@ def preview(db: Session, batch_id: int, picks: Mapping[str, str] | None = None) 
     importer = _tabular_importer(batch)
     try:
         with mapping.open_tables(_file_of(batch), importer.fields) as source:
-            return describe_file(db, importer, source, picks or {})
+            page = describe_file(db, importer, source, picks or {})
     except ImportFailed as error:
         raise ApiError(422, error.code, **error.params) from error
+    if batch.summary.get("code") == "looks_partial":
+        page.options[FULL_SNAPSHOT] = False  # the careful answer
+    return page
 
 
 def submit_mapping(
@@ -281,18 +294,33 @@ def submit_mapping(
         options=mapping.check_options(answer.options, importer.options),
         user_id=user.id if user else None,
     )
-    batch.options = batch.mapping.options
+    batch.options = {**batch.mapping.options, CONFIRMED: True}
     batch.status = ImportStatus.RUNNING
-    _record(db, "import_mapped", batch, user, request, columns=answer.columns, options=batch.options)
+    batch.summary = {}
+    options = batch.mapping.options
+    _record(db, "import_mapped", batch, user, request, columns=answer.columns, options=options)
     return batch
 
 
 # --- The job ----------------------------------------------------------------------------------------------
 
 
+@contextmanager
+def exclusive() -> Iterator[None]:
+    """Waits for the running job and makes the next one wait: an import or services/recalculate.py."""
+    with _one_at_a_time:
+        yield
+
+
+def exclude_other_processes(db: Session) -> None:
+    """The same between processes, for example with the command line. Ends together with the transaction."""
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(select(func.pg_advisory_xact_lock(DATABASE_LOCK)))
+
+
 def run_batch(session_factory: sessionmaker[Session], batch_id: int) -> None:
     """Import one accepted batch. Whatever goes wrong is written into the batch, not raised."""
-    with _one_at_a_time, session_factory() as db:
+    with exclusive(), session_factory() as db:
         batch = db.get(ImportBatch, batch_id)
         if batch is None or batch.status != ImportStatus.RUNNING:
             return
@@ -301,6 +329,12 @@ def run_batch(session_factory: sessionmaker[Session], batch_id: int) -> None:
         report = ImportReport()
         try:
             _import(db, batch, report)
+            db.commit()
+        except ImportQuestion as question:
+            db.rollback()
+            batch.status = ImportStatus.NEEDS_MAPPING
+            batch.started_at = None
+            batch.summary = {"code": question.code, "params": question.params}
             db.commit()
         except Exception as error:
             db.rollback()
@@ -313,8 +347,7 @@ def run_batch(session_factory: sessionmaker[Session], batch_id: int) -> None:
 
 def _import(db: Session, batch: ImportBatch, report: ImportReport) -> None:
     """New rows, recalculated numbers and the result are one transaction: all of it or nothing."""
-    if db.get_bind().dialect.name == "postgresql":
-        db.execute(select(func.pg_advisory_xact_lock(DATABASE_LOCK)))
+    exclude_other_processes(db)
     assert batch.kind  # no batch runs before its kind is known
     saved = batch.mapping
     ctx = ImportContext(
@@ -413,7 +446,8 @@ def remove_leftovers(db: Session) -> int:
         _fail(db, batch, ImportFailed("expired"))
     known = set(db.scalars(select(ImportBatch.stored_name).where(ImportBatch.stored_name.is_not(None))))
     for path in get_settings().uploads_dir.glob("*"):
-        is_ours = _STORED_NAME.fullmatch(path.name) and path.name not in known
-        if is_ours and path.stat().st_mtime < limit.timestamp():
-            path.unlink(missing_ok=True)
+        if _STORED_NAME.fullmatch(path.name) and path.name not in known:
+            with suppress(FileNotFoundError):  # another upload is cleaning up at the same moment
+                if path.stat().st_mtime < limit.timestamp():
+                    path.unlink()
     return len(abandoned)

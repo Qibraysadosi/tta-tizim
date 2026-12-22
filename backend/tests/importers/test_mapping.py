@@ -75,8 +75,8 @@ def test_values_decide_between_equal_titles(tmp_path: Path) -> None:
 
 
 def test_better_title_wins_over_better_values(tmp_path: Path) -> None:
-    header = ("F.I.Sh.", "Tug'ilgan sana", "Qo'shilgan sana")
-    rows = [("Aliyev Vali", "01.12.2000", "noma'lum"), ("Karimova Lola", "02.12.2000", "02.12.2026")]
+    header = ("F.I.Sh.", "Boshlangan sana", "Qo'shilgan sana")
+    rows = [("Aliyev Vali", "01.12.2026", "noma'lum"), ("Karimova Lola", "02.12.2026", "02.12.2026")]
     assert guess(tmp_path, [DATE], header, *rows) == {"added_on": "qoshilgan sana"}
 
 

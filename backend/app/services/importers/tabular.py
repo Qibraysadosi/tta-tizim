@@ -1,8 +1,8 @@
 """Tables with a recognised header, whatever kind of file they come from.
 
 The one module that importers need: it finds the header in untidy sheets (titles, empty rows, numbering, two
-lines) and gives the rows below it. Columns with passport or personal ID numbers are dropped here, before
-anything else can read them.
+lines) and gives the rows below it. Columns with passport or personal ID numbers and birth dates are dropped
+here, before anything else can read them.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ import re
 from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from datetime import date
 from itertools import islice, pairwise
 from typing import Any
 
@@ -40,11 +41,13 @@ MAX_TITLE = 200
 # Per wanted column: patterns that recognise its normalised header.
 Hints = Sequence[Sequence[str]]
 
-# Identity documents are never read, not even for the preview (docs/ARXITEKTURA.md, principle 7).
+# Identity documents and birth dates are never read, not even for the preview (ARXITEKTURA.md, principle 7).
 _PRIVATE = re.compile(
-    r"pas+port|\bj(sh){1,2}ir|pinfl|shaxsiy (raqam|kod|identifik)|personal\w* (nomer|kod|identifik)"
-    r"|\b(inn|stir|inps|id karta\w*|id card)\b"
+    r"pas+port|\bseriya|\bjsh|pinfl|shaxsiy (raqam|kod|identifik)|personal\w* (nomer|kod|identifik)"
+    r"|tasdiqlovchi hujjat|lichnost|tugil|\brojd|\bbirth|\b(inn|stir|inps|id karta\w*|id card)\b"
 )
+# The form of a JShShIR, for a column with another title: sex and century, birth date as ddmmyy, 7 digits.
+_PERSONAL_NUMBER = re.compile(r"[1-6](0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])\d{9}")
 _TOTAL = re.compile(
     r"\W*(jami|umumiy|жами|умумий|итого|всего|total)(\s+(soni|сони|summa|сумма))?"
     r"\W*\d*\W*(ta|та|nafar|нафар)?\W*",
@@ -154,14 +157,20 @@ def read_table(sheet: Sheet, hints: Hints = ()) -> Table | None:
         return None
     above = (cell for row in rows[: head.start] for cell in row)
     header_rows = tuple(rows[head.start : head.end])
+    peeked = tuple(row for row in rows[head.end :] if _is_data(row, header_rows))
     return Table(
         sheet=sheet,
-        headers=_headers(head.cells),
+        headers=tuple(h for h in _headers(head.cells) if not _holds_personal_numbers(peeked, h.index)),
         titles=tuple(cell[:MAX_TITLE] for cell in above if isinstance(cell, str)),
         first_row=head.end + 1,
         header_rows=header_rows,
-        peeked=tuple(row for row in rows[head.end :] if _is_data(row, header_rows)),
+        peeked=peeked,
     )
+
+
+def _holds_personal_numbers(rows: Sequence[Row], column: int) -> bool:
+    cells = [as_text(row[column]) for row in rows if column < len(row) and row[column] is not None]
+    return sum(_PERSONAL_NUMBER.fullmatch(cell) is not None for cell in cells) * 2 > len(cells)
 
 
 def _headers(cells: Row) -> tuple[Header, ...]:
@@ -255,7 +264,15 @@ def _is_value_column(rows: Sequence[Row], column: int) -> bool:
 
 def _stands_out(cells: Row, below: Sequence[Row]) -> bool:
     above_values = any(_is_label(cell) and _is_value_column(below, i) for i, cell in enumerate(cells))
-    return above_values or _is_day_run(cells)
+    above_hours = any(_is_day_above_hours(cell, below, i) for i, cell in enumerate(cells))
+    return above_values or above_hours or _is_day_run(cells)
+
+
+def _is_day_above_hours(cell: Cell, below: Sequence[Row], column: int) -> bool:
+    """A whole date above anything but dates: an attendance sheet at the beginning of the month."""
+    cells = [row[column] for row in below if column < len(row) and row[column] is not None]
+    is_day = isinstance(cell, str | date) and parse_date(cell) is not None
+    return is_day and bool(cells) and not any(map(parse_date, cells))
 
 
 def _is_day_run(cells: Row) -> bool:

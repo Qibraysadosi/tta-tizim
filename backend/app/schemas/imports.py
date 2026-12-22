@@ -48,7 +48,10 @@ class ImportBatchOut(BaseModel):
     rows_updated: int
     rows_skipped: int
     rows_error: int
-    summary: dict[str, Any] = Field(description="{code, params} of a failure, extra counters otherwise")
+    summary: dict[str, Any] = Field(
+        description="{code, params} of a failure or of the question that a waiting file raised; "
+        "extra counters otherwise"
+    )
 
 
 class ImportUploadOut(ImportBatchOut):
@@ -103,7 +106,7 @@ class ImportPreview(BaseModel):
     headers: list[PreviewHeader]
     fields: list[PreviewField]
     value_fields: list[PreviewValueField]
-    options: dict[str, bool]
+    options: dict[str, bool | int]
     saved_mapping: bool = Field(
         description="The suggestions are the answer given for the same columns before"
     )
@@ -127,7 +130,7 @@ class ImportMappingIn(BaseModel):
     values: dict[FieldName, dict[str, str]] = Field(
         default_factory=dict, max_length=20, description="field -> text from the file -> code"
     )
-    options: dict[str, bool] = Field(default_factory=dict, max_length=20)
+    options: dict[str, bool | int] = Field(default_factory=dict, max_length=20)
 
 
 class ImportKindIn(BaseModel):

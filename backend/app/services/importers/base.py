@@ -25,6 +25,22 @@ class ImportFailed(Exception):
         self.params = params
 
 
+class ImportQuestion(Exception):
+    """The user has to confirm something before this file may change the database.
+
+    The batch goes back to the column wizard, which explains `code` (`import.question.<code>`). Its answer
+    counts for the same file: the importer finds `CONFIRMED` among the options and does not ask again.
+    """
+
+    def __init__(self, code: str, **params: Any) -> None:
+        super().__init__(code)
+        self.code = code
+        self.params = params
+
+
+CONFIRMED = "confirmed"
+
+
 @dataclass(frozen=True, slots=True)
 class RowError:
     """One problem in one row. Holds the place and the kind of problem, never the whole personal record."""

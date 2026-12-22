@@ -431,7 +431,7 @@ Davlat vaucher tizimidagi fuqarolar — solishtirishning ikkinchi tomoni.
 | `raw_direction` | matn? | Fayldagi yo'nalish yozuvi |
 | `course_id` | → courses? | Yo'nalishga mos kurs; Q3 qoidasi lidning kursini shu bilan solishtiradi |
 | `raw_status` | matn? | Fayldagi holat matni, masalan «Ўқишни тугатган» |
-| `status_code` | kod? | Shu matnning kodi; matn va kod mosligi import ustasida bir marta beriladi. Bo'sh — faylda holat yo'q |
+| `status_code` | kod? | Shu matnning kodi; matn va kod mosligi import ustasida bir marta beriladi. Bo'sh — faylda holat yo'q yoki matniga kod tanlanmagan |
 | `added_on` | sana? | Tizimga qo'shilgan sana. Q2 faqat `matching.added_since` kuni yoki undan keyin qo'shilganlarga qaraydi |
 | `voucher_on` | sana? | Vaucher berilgan sana. Q3 faqat `matching.voucher_since` kuni yoki undan keyingilarga qaraydi. Bo'sh — vaucher hali berilmagan yoki faylda yo'q |
 | `is_active` | ha/yo'q | Yo'q — qator vaucher ro'yxatining oxirgi to'liq faylida uchramadi (o'chirilmaydi, lekin solishtirish, guruh va tabelda qatnashmaydi). Davomat faylidan kelgan fuqaroga bu qoida qo'llanmaydi |
@@ -505,7 +505,7 @@ Davomat: imtihonga qo'yish sharti va oylik tabel shundan hisoblanadi.
 | `citizen_id` | → voucher_citizens | O'quvchi |
 | `group_id` | → voucher_groups | Dars qaysi guruhda bo'lgani. O'quvchi guruhini almashtirsa, eski soatlari eski guruhida qoladi |
 | `day` | sana | Dars kuni |
-| `hours` | kasr son | Shu kuni qatnashgan soati, 0,1 aniqlikda. Bir kunda ikki dars bo'lsa — yig'indisi. Imtihonga qo'yilish uchun o'quvchining guruhdagi yig'indisi kamida 60 bo'lishi kerak (`exam` sozlamasi) |
+| `hours` | kasr son | Shu kuni qatnashgan soati, 0,01 aniqlikda. Bir kunda ikki dars bo'lsa — yig'indisi. Imtihonga qo'yilish uchun o'quvchining guruhdagi yig'indisi kamida 60 bo'lishi kerak (`exam` sozlamasi) |
 | `import_batch_id` | → import_batches? | Qatorni qo'shgan yoki oxirgi marta o'zgartirgan import; bo'sh — fayldan kelmagan |
 
 **Yagona kalit:** `citizen_id` + `group_id` + `day` — tuzatilgan fayl qayta yuklansa, soat yangilanadi.
@@ -669,7 +669,7 @@ Importlar tarixi. Har bir import qilingan qator o'z yozuviga shu yerdan havola o
 | Kod | Ma'nosi |
 |---|---|
 | `uploaded` | Fayl qabul qilindi, turi aniqlanmadi — foydalanuvchi tanlaydi |
-| `needs_mapping` | Ustunlarni moslash ustasining javobi kutilmoqda |
+| `needs_mapping` | Ustunlarni moslash ustasining javobi kutilmoqda; sababi savol bo'lsa, `summary` da kodi turadi (`looks_partial`) |
 | `running` | Ishlanmoqda yoki oldingi import tugashini kutmoqda |
 | `done` | Tugadi; ayrim qatorlar xato bo'lishi mumkin (`rows_error`) |
 | `failed` | Import chiqmadi, bazadagi ma'lumot o'zgarmadi; sababi `summary` da |

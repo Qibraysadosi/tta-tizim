@@ -10,15 +10,18 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Mapping
 from typing import Any, cast
 
-from sqlalchemy import ColumnElement, CursorResult, insert, select, update
+from sqlalchemy import ColumnElement, CursorResult, func, insert, select, update
 
 from app.core.chunks import chunked
 from app.db.base import FileText
 from app.models import AdSpend, SheetEnrollment, VoucherCitizen
-from app.services.importers.base import ImportContext
+from app.services.importers.base import CONFIRMED, ImportContext, ImportQuestion
 
 # Question of the column wizard: is the file the whole list? Then whoever is missing from it is gone.
 FULL_SNAPSHOT = "full_snapshot"
+# The answer is remembered for later files. One of them may be only a part of the list, say one district:
+# when more people than this would disappear at once, the user is asked again.
+MAX_LOSS, SMALL_LOSS = 0.2, 20
 
 Values = dict[str, Any]
 
@@ -81,9 +84,13 @@ def leave_out(
     """
     if not ctx.options.get(FULL_SNAPSHOT, True):
         return 0
+    counted = select(func.count()).select_from(model).where(model.is_active, replaces)
+    before = (ctx.db.scalar(counted) or 0) - ctx.report.new
     count = 0
     for ids in chunked(missing):
         statement = update(model).where(model.id.in_(ids), model.is_active, replaces).values(is_active=False)
         result = ctx.db.execute(statement, execution_options={"synchronize_session": False})
         count += cast(CursorResult[Any], result).rowcount
+    if count > max(SMALL_LOSS, before * MAX_LOSS) and not ctx.options.get(CONFIRMED):
+        raise ImportQuestion("looks_partial", missing=count, stored=before)
     return count
