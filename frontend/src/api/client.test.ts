@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { changePassword, restoreSession, signIn, signOut, type User } from "./auth";
-import { api, downloadFile, fileNameFrom, onSessionChange, setAccessToken, uploadForm } from "./client";
+import {
+  api,
+  downloadFile,
+  fileNameFrom,
+  onSessionChange,
+  renewSession,
+  setAccessToken,
+  uploadForm,
+} from "./client";
 import { ApiError, errorText, parseError } from "./errors";
 
 const user: User = { id: 1, full_name: "Namunaev Botir", login: "botir", role: "admin", operator_id: null, permissions: [] };
@@ -20,6 +28,14 @@ function serve(handler: Handler) {
   });
 }
 
+/** A server that accepts the connection and then stays silent; like the browser it lets go when the call is stopped. */
+const neverAnswers: Handler = (_, __, { signal }) =>
+  new Promise((_, reject) => {
+    const stop = () => reject(new DOMException("aborted", "AbortError"));
+    if (signal?.aborted) stop();
+    signal?.addEventListener("abort", stop);
+  });
+
 const onSession = vi.fn<(user: User | null) => void>();
 
 beforeEach(() => {
@@ -28,6 +44,7 @@ beforeEach(() => {
   onSessionChange(onSession);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   onSession.mockClear();
 });
@@ -44,12 +61,51 @@ describe("calls", () => {
     expect(await api.delete<unknown>("/api/things/1")).toBeUndefined();
   });
 
-  test("a lost connection is an ApiError, a cancelled call is not", async () => {
+  test("a connection that breaks is an ApiError, also in the middle of the answer", async () => {
     serve(() => Promise.reject(new TypeError("Failed to fetch")));
     await expect(api.get("/api/meta")).rejects.toEqual(new ApiError(0, "network"));
 
-    serve(() => Promise.reject(new DOMException("cancelled", "AbortError")));
-    await expect(api.get("/api/meta")).rejects.toHaveProperty("name", "AbortError");
+    const halfAnAnswer = new ReadableStream({
+      start(stream) {
+        stream.enqueue(new TextEncoder().encode('{"courses":['));
+        stream.error(new TypeError("network error"));
+      },
+    });
+    serve(() => new Response(halfAnAnswer));
+    await expect(api.get("/api/meta")).rejects.toEqual(new ApiError(0, "network"));
+  });
+
+  test("a cancelled call stays an AbortError", async () => {
+    serve(neverAnswers);
+    const controller = new AbortController();
+    const call = api.get("/api/meta", controller.signal);
+    controller.abort();
+    await expect(call).rejects.toHaveProperty("name", "AbortError");
+  });
+
+  test.each([
+    ["reading", 30_000, () => api.get("/api/meta")],
+    ["renewing the session", 30_000, () => renewSession()],
+    ["signing in", 30_000, () => signIn("botir", "namuna-parol")],
+    ["making a document", 120_000, () => api.post("/api/reports", {})],
+    ["downloading it", 300_000, () => downloadFile("/api/reports/1/file", "hisobot.xlsx")],
+  ])("%s gives up after %d ms when the server stays silent", async (_, limit, start) => {
+    vi.useFakeTimers();
+    serve(neverAnswers);
+    const outcome = vi.fn();
+    start().then(outcome, outcome);
+    await vi.advanceTimersByTimeAsync(limit - 1);
+    expect(outcome).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(outcome).toHaveBeenCalledExactlyOnceWith(new ApiError(0, "timeout"));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test("a quick answer leaves no timer behind", async () => {
+    vi.useFakeTimers();
+    serve(() => Response.json({}));
+    await api.get("/api/meta");
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

@@ -106,3 +106,68 @@ Ishchi muhitda PostgreSQL 16, test va lokal ishda SQLite. Shu sabab so'rovlar OR
 ## 8. Tezlik
 
 O'lchovlar P20 ish paketida to'ldiriladi (TZ 4.14).
+
+## 9. Frontend: sahifa qanday yoziladi
+
+React 18, TypeScript, Tailwind, TanStack Query, Recharts. Boshqa interfeys kutubxonasi yo'q. Hamma umumiy bo'lak yonma-yon ko'rinadigan sahifa — `/dev/ui` (`npm run dev`, keyin <http://localhost:5173/dev/ui>); u ishchi yig'maga kirmaydi.
+
+| `frontend/src` ichida | Nima turadi |
+|---|---|
+| `pages` | sahifalar; katta sahifaning bo'laklari o'z papkasida (`LeadsPage.tsx` va `leads/`) |
+| `components/ui`, `filters`, `charts`, `layout` | umumiy bo'laklar |
+| `api` | server bilan yagona aloqa: `client.ts`, `query.ts`; `schema.d.ts` backend'dan yasaladi (`make api-types`) |
+| `hooks`, `lib` | sahifalar uchun hook'lar; sof funksiyalar: format, kunlar, filtrlar, saralash |
+| `i18n/uz` | hamma matn, har sahifaga bitta fayl |
+| `styles/tokens.css` | hamma rang, yorug' va qorong'i mavzu |
+
+### 9.1. Yangi sahifa
+
+1. `components/layout/navigation.ts` ga bitta yozuv qo'shing: manzil, nom, belgi, ruxsat (`anyOf`) va sahifa kodi. Menyu ham, yo'l ham shundan yasaladi. Ichki sahifa (`/lidlar/:id`) `routes.tsx` dagi `DETAILS` ga yoziladi.
+2. Matnlarni `i18n/uz/<sahifa>.ts` ga yozing.
+3. Sahifaning o'zi:
+
+```tsx
+const FIELDS = ["course", "source"] as const;
+
+export default function AdsPage() {
+  const { queryString } = useFilters(FIELDS);
+  const query = useApiQuery<Schema<"Ads">>(`/api/ads?${queryString}`);
+  return (
+    <Page title={t("nav.ads")}>
+      <FilterBar fields={FIELDS} />
+      <StaleBanner kinds={["ads"]} />
+      <Card title={t("ads.spend")}>
+        <QueryView query={query}>{(ads) => <Spend ads={ads} />}</QueryView>
+      </Card>
+    </Page>
+  );
+}
+```
+
+Ichki sahifada `<Page backTo="/lidlar">`: «Orqaga» foydalanuvchi kelgan joyga, o'sha qidiruv va filtrlar bilan qaytaradi; havola tashqaridan ochilgan bo'lsa, `backTo` ga olib boradi.
+
+### 9.2. Kelishuvlar
+
+- **Filtrlar manzilda turadi**, shuning uchun havola, qayta yuklash va «orqaga» ularni saqlaydi. `useFilters` va `FilterBar` ga bir xil ro'yxat beriladi: `queryString` ga faqat shu maydonlar tushadi, boshqa sahifada tanlangani manzilda qoladi, lekin raqamni bildirmasdan toraytirmaydi. Davrga bog'liq bo'lmagan sahifa — `hasPeriod={false}`.
+- **Sahifaning o'z holati** (qidiruv, varaq raqami, tanlangan ro'yxat) ham manzilda: `usePageParams`. Boshqa sahifaga filtrlar bilan havola — `useFilteredLink`; foydalanuvchiga yopiq bo'lishi mumkin bo'lsa — `useOpenLink`.
+- **Ma'lumot** faqat `useApiQuery(yo'l)` bilan o'qiladi, yo'l — kesh kaliti. Filtr o'zgarganda eski javob xira holda turadi, boshqa yozuvga (`/api/leads/2`) o'tganda esa darhol yo'qoladi. Yuklanish, xato va eskirgan javob haqidagi xabarni `QueryView` ko'rsatadi; kartalari o'zida bo'lgan mazmunga — `QueryCards`.
+- **Yozish**: `useMutation` va `api.post / patch / delete`; fayl — `uploadForm` va `downloadFile`, hisobot tuzish — `api/reports.ts`. Xato matni — `errorText(error)`. `fetch` to'g'ridan-to'g'ri chaqirilmaydi.
+- **Kutish chegarasi**: o'qish 30 soniya, yozish 2 daqiqa, fayl 5 daqiqa; keyin `timeout` xatosi. Aloqa uzilsa yoki server xato qaytarsa, o'qish ikki marta takrorlanadi.
+- **Sessiya** bilan sahifa shug'ullanmaydi: token xotirada turadi va o'zi yangilanadi, sessiya tugasa kirish sahifasi ochiladi va keyin shu joyga qaytiladi. Chiqish brauzerning hamma oynalarida amal qiladi va keshni tozalaydi.
+- **Ruxsat**: `useCan()("export")` faqat keraksiz tugmani yashiradi, qarorni API qabul qiladi. Operator faqat o'z lidlarini oladi, unda operator filtri yo'q.
+- **Matn** kodga yozilmaydi: `t("ads.spend")`, sanoqli ot — `tn("leads.count", 5)`. So'z tartibi ham lug'atda qolsin (`"{previous} {change}"`): rus tili qo'shilganda faqat yangi lug'at kerak bo'ladi.
+- **Raqam, pul, sana** — `lib/format.ts`. `null` («hisoblab bo'lmaydi») hamma joyda «—», hech qachon 0 emas. `formatMoney` API yuborgan matnni ham oladi. Kunlar — Toshkent bo'yicha (`lib/dates.ts`), «bugun» — `useToday()`: ochiq qolgan sahifa yarim tundan keyin yangi kunga o'tadi.
+- **Grafiklar**: vaqt bo'yicha — `LineTrend`, tarkibi bilan — `StackedBars`, nomlarni taqqoslash — `HorizontalBars`, bosqichlar — `FunnelChart`, qo'ng'iroq natijalari — `StatusStrip`, chegaraga nisbatan — `Meter`. `null` — uzilish. 45 kundan uzun davrda ustunlar 7 kunlik, keyin oylik yig'indi bo'ladi; o'rtacha va ulushlarni qo'shib bo'lmaydi, ularga `isSummable={false}`. Chiziqli grafik bir-ikki kun uchun kichik jadvalga aylanadi. Holat ranglari — `STATUS_MARK`.
+- **Jadval** — `DataTable`: kompyuterda jadval, telefonda qator ostma-ost bloklar; ustunning telefondagi joyi `phone` bilan beriladi. Ismlar o'zbek alifbosi tartibida (`lib/sorting.ts`).
+- **Plitka** — `StatTile`. Kimdir harakat qilishi kerak bo'lgan raqam: `tone="attention"` — allaqachon yomon (qizil), `tone="warning"` — hali tuzatsa bo'ladi; nol bo'lsa — oddiy.
+- **Rang** faqat tokenlardan (`text-ink-2`, `bg-accent-soft`) va faqat ma'no uchun; yonida so'z yoki belgi turadi. Matn 4,5:1, grafik belgilar 3:1 — `tokens.test.ts` tekshiradi.
+- **Telefon birinchi**: 360 px kenglikda yon tomonga surilish yo'q, bosiladigan joy kamida 44 px. Kompyuter ko'rinishi `lg:` (1024 px) dan boshlanadi.
+
+### 9.3. Testlar
+
+| Buyruq (`frontend` ichida) | Nima tekshiradi |
+|---|---|
+| `npm test` | funksiyalar va komponentlar. `renderApp(<X />, { at, role, data })` — router, foydalanuvchi va tayyor API javoblari bilan; `showWideLayout()` — kompyuter ko'rinishi |
+| `npm run e2e:shell` | kirish, menyu, filtrlar, mavzu, sessiya — soxta API bilan, Chrome'da |
+| `npm run e2e` | sahifalar haqiqiy server va sintetik ma'lumot bilan ([e2e/README.md](../frontend/e2e/README.md)) |
+| `npm run lint`, `npm run typecheck` | kod uslubi va turlar |

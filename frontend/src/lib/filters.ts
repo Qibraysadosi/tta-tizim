@@ -109,8 +109,8 @@ export function keepFilterParams(params: URLSearchParams): URLSearchParams {
 }
 
 /** Always in the same order, whatever order the boxes were ticked in. */
-function appendIds(params: URLSearchParams, ids: Filters["ids"]): void {
-  for (const field of FILTER_FIELDS) {
+function appendIds(params: URLSearchParams, ids: Filters["ids"], wanted: readonly FilterField[] = FILTER_FIELDS): void {
+  for (const field of FILTER_FIELDS.filter((one) => wanted.includes(one))) {
     for (const id of sorted(ids[field])) params.append(`${field}_id`, String(id));
   }
 }
@@ -127,10 +127,13 @@ export function toUrlParams({ period, from, to, ids }: Filters): URLSearchParams
   return params;
 }
 
-/** The filters as API parameters. The same choice always gives the same text, so it can be a cache key. */
-export function toQueryString({ from, to, ids }: Filters): string {
+/**
+ * The filters as API parameters. The same choice always gives the same text, so it can be a cache key.
+ * `fields` are the filters that the page shows: a choice made on another page must not narrow figures unseen.
+ */
+export function toQueryString({ from, to, ids }: Filters, fields: readonly FilterField[]): string {
   const params = new URLSearchParams({ from, to });
-  appendIds(params, ids);
+  appendIds(params, ids, fields);
   return params.toString();
 }
 

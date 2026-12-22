@@ -5,6 +5,7 @@ import { RequirePermission } from "./components/auth/RequirePermission";
 import { NAVIGATION } from "./components/layout/navigation";
 import { RouteError } from "./components/layout/RouteError";
 import { Splash } from "./components/layout/Splash";
+import { SETTINGS_PAGES } from "./pages/settings/pages";
 
 /** Route properties of a page whose code is loaded when it is first opened. */
 const page = (load: () => Promise<{ default: ComponentType }>): Pick<RouteObject, "lazy" | "hydrateFallbackElement"> => ({
@@ -12,11 +13,17 @@ const page = (load: () => Promise<{ default: ComponentType }>): Pick<RouteObject
   hydrateFallbackElement: <Splash />,
 });
 
-/** Pages under a page of the menu; they have its access rules. */
-const DETAIL_PAGES: Readonly<Record<string, RouteObject[]>> = {
-  "/lidlar": [{ path: ":id", ...page(() => import("./pages/LeadPage")) }],
-  "/guruhlar": [{ path: ":id", ...page(() => import("./pages/GroupPage")) }],
-  "/import": [{ path: ":id", ...page(() => import("./pages/ImportBatchPage")) }],
+/** Pages that a page of the menu leads to, such as one lead; they are open to the same people. */
+const DETAILS: Readonly<Record<string, RouteObject[]>> = {
+  "/lidlar": [{ path: ":id", ...page(() => import("./pages/leads/LeadPage")) }],
+  "/operatorlar": [{ path: ":id", ...page(() => import("./pages/operators/OperatorPage")) }],
+  "/guruhlar": [{ path: ":id", ...page(() => import("./pages/groups/GroupPage")) }],
+  "/import": [{ path: ":id", ...page(() => import("./pages/import/BatchPage")) }],
+  "/sozlamalar": SETTINGS_PAGES.map(({ path, anyOf, load }) => ({
+    path,
+    element: <RequirePermission anyOf={anyOf} />,
+    children: [{ index: true, ...page(load) }],
+  })),
 };
 
 export const routes: RouteObject[] = [
@@ -29,7 +36,7 @@ export const routes: RouteObject[] = [
         path,
         element: <RequirePermission anyOf={anyOf} />,
         errorElement: <RouteError inShell />,
-        children: [{ index: true, ...page(load) }, ...(DETAIL_PAGES[path] ?? [])],
+        children: [{ index: true, ...page(load) }, ...(DETAILS[path] ?? [])],
       })),
       { path: "*", ...page(() => import("./pages/NotFoundPage")) },
     ],

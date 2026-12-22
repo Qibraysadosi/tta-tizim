@@ -2,14 +2,14 @@ import { useMeta } from "@/api/meta";
 import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { Popover } from "@/components/ui/Popover";
-import { t, tn } from "@/i18n";
+import { t } from "@/i18n";
 import { cx } from "@/lib/cx";
 import { countActive } from "@/lib/filters";
 import { formatPeriod } from "@/lib/format";
 import type { FilterViewProps } from "./FilterBar";
 import { OptionList } from "./OptionList";
 import { PeriodFields } from "./PeriodFields";
-import type { FieldInfo } from "./useFilterFields";
+import { describeChoice } from "./useFilterFields";
 
 /** Filters of the wide layout: one row of drop-down buttons, applied at once. */
 export function FilterRow({ filters, fields, periodName }: FilterViewProps) {
@@ -18,32 +18,35 @@ export function FilterRow({ filters, fields, periodName }: FilterViewProps) {
 
   return (
     <div role="group" aria-label={t("filter.title")} className="flex flex-wrap items-center gap-2">
-      <Popover
-        label={t("filter.period")}
-        className="w-[21rem] p-3"
-        trigger={(props, open) => (
-          <DropButton icon="calendar" isActive isOpen={open} {...props}>
-            {periodName}
-            {filters.period !== "custom" && (
-              <span className="ml-2 text-small font-normal text-ink-3">{formatPeriod(filters.from, filters.to)}</span>
-            )}
-          </DropButton>
-        )}
-      >
-        {(close) => (
-          <PeriodFields
-            value={filters}
-            firstDay={meta?.first_day}
-            onChange={(choice) => {
-              filters.update(choice);
-              if (choice.period !== "custom") close();
-            }}
-          />
-        )}
-      </Popover>
+      {periodName !== null && (
+        <Popover
+          label={t("filter.period")}
+          className="w-[21rem] p-3"
+          trigger={(props, open) => (
+            <DropButton icon="calendar" isActive isOpen={open} {...props}>
+              {periodName}
+              {filters.period !== "custom" && (
+                <span className="ml-2 text-small font-normal text-ink-3">{formatPeriod(filters.from, filters.to)}</span>
+              )}
+            </DropButton>
+          )}
+        >
+          {(close) => (
+            <PeriodFields
+              value={filters}
+              firstDay={meta?.first_day}
+              onChange={(choice) => {
+                filters.update(choice);
+                if (choice.period !== "custom") close();
+              }}
+            />
+          )}
+        </Popover>
+      )}
       {fields.map((info) => {
         const selected = filters.ids[info.field];
         const choice = describeChoice(info, selected);
+        const isName = selected.length === 1 && info.nameOf(selected[0] ?? 0) !== null;
         return (
           <Popover
             key={info.field}
@@ -55,7 +58,7 @@ export function FilterRow({ filters, fields, periodName }: FilterViewProps) {
                 aria-label={choice ? `${info.label}: ${choice}` : info.label}
                 {...props}
               >
-                {selected.length > 1 ? `${info.label}: ${choice}` : choice || info.label}
+                {isName ? choice : choice ? `${info.label}: ${choice}` : info.label}
               </DropButton>
             )}
           >
@@ -77,13 +80,6 @@ export function FilterRow({ filters, fields, periodName }: FilterViewProps) {
       )}
     </div>
   );
-}
-
-/** The name of a single choice, "3 ta" for several, an empty text for none. */
-function describeChoice({ nameOf }: FieldInfo, selected: readonly number[]): string {
-  const [first] = selected;
-  if (first === undefined) return "";
-  return selected.length === 1 ? (nameOf(first) ?? "…") : tn("filter.selected", selected.length);
 }
 
 interface DropButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

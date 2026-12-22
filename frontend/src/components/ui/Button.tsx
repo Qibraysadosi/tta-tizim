@@ -19,8 +19,8 @@ export function Button({
   busy = false,
   className,
   children,
-  disabled = false,
   type = "button",
+  onClick,
   ...rest
 }: ButtonProps) {
   const shownIcon = busy ? "retry" : icon;
@@ -28,8 +28,10 @@ export function Button({
     <button
       type={type}
       className={buttonClass(variant, cx(busy ? "cursor-progress opacity-80" : DISABLED, className))}
-      disabled={disabled || busy}
       aria-busy={busy || undefined}
+      // Not `disabled`: the browser would take the focus away, and somebody at a keyboard would lose the place
+      aria-disabled={busy || undefined}
+      onClick={busy ? (event) => event.preventDefault() : onClick}
       {...rest}
     >
       {shownIcon && <Icon name={shownIcon} className={busy ? "size-5 animate-spin" : "size-5"} />}

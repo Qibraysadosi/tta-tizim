@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
+import { useMeta } from "@/api/meta";
 import { LoadingRows } from "@/components/ui/Skeleton";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { ErrorState } from "@/components/ui/states";
 import { t } from "@/i18n";
 import { cx } from "@/lib/cx";
 import type { FilterOption } from "./useFilterFields";
@@ -26,15 +28,26 @@ function groupOptions(options: readonly FilterOption[]): { name: string | undefi
   return [...groups].map(([name, items]) => ({ name, options: items }));
 }
 
-/** Check boxes for one filter field: searchable when the list is long, grouped when options have groups. */
+/**
+ * Check boxes for one filter field: searchable when the list is long, grouped when options have groups. Until
+ * /api/meta has answered there are no options, and when it does not answer the list says so.
+ */
 export function OptionList({ label, options, selected, onChange, className }: OptionListProps) {
   const [text, setText] = useState("");
+  const meta = useMeta();
   const groups = useMemo(() => {
     const wanted = searchKey(text.trim());
     return groupOptions(options.filter(({ name, group }) => searchKey(`${name} ${group ?? ""}`).includes(wanted)));
   }, [options, text]);
 
-  if (options.length === 0) return <LoadingRows rows={2} />;
+  if (meta.data === undefined) {
+    if (!meta.isError) return <LoadingRows rows={2} />;
+    return (
+      <div className={cx("px-4", className)}>
+        <ErrorState error={meta.error} onRetry={() => void meta.refetch()} />
+      </div>
+    );
+  }
 
   const toggle = (id: number) =>
     onChange(selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id]);

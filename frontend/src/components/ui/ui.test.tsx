@@ -1,15 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { type FormEvent, useState } from "react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ApiError } from "@/api/errors";
-import type { Meta } from "@/api/meta";
+import type { ImportKind, Meta } from "@/api/meta";
+import { useApiQuery } from "@/api/query";
 import { showToast } from "@/lib/toast";
 import { renderApp, showWideLayout } from "@/test-utils";
 import { StatusBadge } from "./Badge";
+import { Button } from "./Button";
 import { type Column, DataTable } from "./DataTable";
 import { Dialog } from "./Dialog";
-import { Checkbox, Select, TextArea } from "./fields";
 import { Pagination } from "./Pagination";
 import { SearchInput } from "./SearchInput";
 import { StaleBanner } from "./StaleBanner";
@@ -39,7 +41,7 @@ describe("StatTile", () => {
       "Qarovsiz lidlar17kechagidan 12% ko'p [success]",
     );
     expect(tile({ value: -0.032, kind: "points", goodWhen: "up" })).toBe(
-      "Qarovsiz lidlar17oldingi davrdan 3,2 foiz bandga kam [danger]",
+      "Qarovsiz lidlar17oldingi davrdan 3,2 foiz punktiga kam [danger]",
     );
     expect(tile({ value: 0.5, goodWhen: "none" })).toBe("Qarovsiz lidlar17oldingi davrdan 50% ko'p [neutral]");
   });
@@ -47,6 +49,15 @@ describe("StatTile", () => {
   test("a change that rounds to zero is no change; an unknown one is not mentioned", () => {
     expect(tile({ value: 0.0004, goodWhen: "up" })).toBe("Qarovsiz lidlar17o'zgarmagan [neutral]");
     expect(tile({ value: null, goodWhen: "up" })).toBe("Qarovsiz lidlar17 [neutral]");
+  });
+
+  test("a price is dearer or cheaper, and a note stands above the comparison", () => {
+    expect(tile({ value: 0.02, kind: "price", goodWhen: "down" })).toBe("Qarovsiz lidlar17oldingi davrdan 2% qimmat [danger]");
+    expect(tile({ value: -0.05, kind: "price", goodWhen: "down" })).toBe("Qarovsiz lidlar17oldingi davrdan 5% arzon [success]");
+    const { container } = renderApp(
+      <StatTile label="Bitta lid narxi" value="0,76" unit="$" note="1 607 ta lid" delta={{ value: 0, goodWhen: "down" }} />,
+    );
+    expect(container).toHaveTextContent("Bitta lid narxi0,76$1 607 ta lido'zgarmagan");
   });
 
   test("with an address the whole tile is a link", () => {
@@ -165,23 +176,6 @@ test("SearchInput waits for a pause, but Enter and the clear button act at once"
   expect(onSearch).toHaveBeenCalledTimes(3);
 });
 
-test("fields are named by their label only and described by the line under them", () => {
-  renderApp(
-    <>
-      <Checkbox label="Hamma muassasalar" hint="Boshqa markazlar ham qo'shiladi" />
-      <TextArea label="Yozilishlari" hint="Har qatorga bittadan" />
-      <Select label="Tuman" options={[]} hint="Ixtiyoriy" error="Tumanni tanlang" />
-    </>,
-  );
-  expect(screen.getByRole("checkbox", { name: "Hamma muassasalar" })).toHaveAccessibleDescription(
-    "Boshqa markazlar ham qo'shiladi",
-  );
-  expect(screen.getByRole("textbox", { name: "Yozilishlari" })).toHaveAccessibleDescription("Har qatorga bittadan");
-  const select = screen.getByRole("combobox", { name: "Tuman" });
-  expect(select).toBeInvalid();
-  expect(select).toHaveAccessibleDescription("Tumanni tanlang"); // the error takes the place of the hint
-});
-
 test("Dialog mounts its content only while open and closes on its button", async () => {
   const onClose = vi.fn();
   const content = (open: boolean) => (
@@ -265,7 +259,80 @@ describe("nothing to show", () => {
   });
 });
 
-test("StaleBanner names only the outdated sources of this page", () => {
+test("QueryView keeps old figures when a refresh fails, but says how old they are", async () => {
+  vi.setSystemTime(new Date("2026-12-22T04:41:00Z"));
+  const load = vi.fn<() => Promise<string>>().mockResolvedValueOnce("148").mockRejectedValueOnce(new ApiError(503, "server"));
+  function Probe() {
+    const query = useQuery({ queryKey: ["probe"], queryFn: load });
+    return (
+      <>
+        <button onClick={() => void query.refetch()}>refresh</button>
+        <QueryView query={query}>{(text) => <p>{text}</p>}</QueryView>
+      </>
+    );
+  }
+  renderApp(<Probe />);
+  await screen.findByText("148");
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "refresh" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("Yangilab bo'lmadi. Oxirgi yangilanish: Bugun 09:41.");
+  expect(screen.getByText("148")).toBeInTheDocument();
+
+  load.mockResolvedValueOnce("151");
+  await userEvent.click(screen.getByRole("button", { name: "Qayta urinish" }));
+  expect(await screen.findByText("151")).toBeInTheDocument();
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+test("a busy button keeps the focus and ignores further clicks", async () => {
+  const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+  const onClick = vi.fn();
+  const form = (busy: boolean) => (
+    <form onSubmit={onSubmit}>
+      <Button type="submit" busy={busy} onClick={onClick}>
+        Kirish
+      </Button>
+    </form>
+  );
+  const { rerender } = render(form(false));
+  const button = screen.getByRole("button", { name: "Kirish" });
+  await userEvent.click(button);
+  expect([onClick, onSubmit].map((spy) => spy.mock.calls.length)).toEqual([1, 1]);
+
+  rerender(form(true));
+  expect(button).toHaveFocus();
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  await userEvent.keyboard("{Enter}");
+  await userEvent.click(button);
+  expect([onClick, onSubmit].map((spy) => spy.mock.calls.length)).toEqual([1, 1]);
+});
+
+test("useApiQuery keeps the old answer for other filters, but not for another record", async () => {
+  const answers: Record<string, (value: Response) => void> = {};
+  vi.stubGlobal("fetch", (path: string) => new Promise<Response>((resolve) => (answers[path] = resolve)));
+  function Probe() {
+    const [path, setPath] = useState("/api/leads/1?x=1");
+    const query = useApiQuery<string>(path);
+    return (
+      <>
+        <button onClick={() => setPath("/api/leads/1?x=2")}>filter</button>
+        <button onClick={() => setPath("/api/leads/2")}>record</button>
+        <QueryView query={query}>{(text) => <p>{text}</p>}</QueryView>
+      </>
+    );
+  }
+  renderApp(<Probe />);
+  await act(async () => { answers["/api/leads/1?x=1"]?.(Response.json("Karimova")); await Promise.resolve(); });
+  expect(await screen.findByText("Karimova")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "filter" }));
+  expect(screen.getByText("Karimova")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "record" }));
+  expect(screen.queryByText("Karimova")).not.toBeInTheDocument();
+  vi.unstubAllGlobals();
+});
+
+test("StaleBanner names one outdated source, counts several and takes only those of this page", async () => {
   vi.setSystemTime(new Date("2026-12-22T04:41:00Z"));
   const meta: Meta = {
     organization: null,
@@ -281,13 +348,22 @@ test("StaleBanner names only the outdated sources of this page", () => {
       { kind: "ads", last_import_at: null, is_stale: true, limit_days: 3 },
     ],
   };
-  const { unmount } = renderApp(<StaleBanner />, { data: { "/api/meta": meta } });
+  const show = (kinds?: ImportKind[]) => renderApp(<StaleBanner kinds={kinds} />, { data: { "/api/meta": meta } });
+
+  const { unmount } = show(["telegram", "voucher"]);
+  expect(screen.getByText("Vaucher ro'yxati: 9 kundan beri yangilanmagan.")).toBeInTheDocument();
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  unmount();
+
+  const { unmount: leave } = show();
+  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "2 ta manba yangilanmagan" }));
   expect(within(screen.getByRole("list")).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
     "Vaucher ro'yxati: 9 kundan beri yangilanmagan.",
     "Reklama sarfi: hali yuklanmagan.",
   ]);
-  unmount();
+  leave();
 
-  renderApp(<StaleBanner kinds={["telegram"]} />, { data: { "/api/meta": meta } });
-  expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  const { container } = show(["telegram"]);
+  expect(container).toBeEmptyDOMElement();
 });

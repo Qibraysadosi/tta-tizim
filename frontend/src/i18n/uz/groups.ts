@@ -1,2 +1,71 @@
-/** Page «Guruhlar va davomat»: every key starts with "groups.". */
-export const groups = {} as const;
+/** Page «Guruhlar va davomat» and the page of one group: every key starts with "groups.". */
+export const groups = {
+  // Four lists, one at a time
+  "groups.lists": "Qaysi ro'yxatni ko'rsatish",
+  "groups.list.active": "O'qiyotgan guruhlar",
+  "groups.list.finished": "Tugagan guruhlar",
+  "groups.list.not_admitted": "Imtihonga qo'yilmaydi",
+  "groups.list.at_risk": "Xavf ostida",
+
+  // A group
+  "groups.column.code": "Guruh",
+  "groups.column.hours": "O'tilgan soat",
+  "groups.column.students": "O'quvchilar",
+  "groups.column.attendance": "O'rtacha davomat",
+  "groups.column.attendance_short": "Davomat",
+  "groups.column.end": "Tugashi",
+  "groups.column.exam": "Imtihon",
+  "groups.unknown_course": "kursi tanilmagan",
+  "groups.hours_of": "{held} / {total}",
+  "groups.hours_unit": "soat",
+  "groups.students": "{count} o'quvchi",
+  "groups.attendance": "davomat {percent}",
+  "groups.days_left": "{count} kun qoldi",
+  "groups.ends_today": "bugun tugaydi",
+  "groups.overdue": "muddati {count} kun oldin tugagan",
+  "groups.ended": "{day}da tugagan",
+  "groups.not_admitted": "{count} ta qo'yilmaydi",
+  "groups.at_risk": "{count} ta xavf ostida",
+  "groups.no_attendance": "davomat yuklanmagan",
+
+  // A student: the reason in words and numbers
+  "groups.column.student": "O'quvchi",
+  "groups.column.attended": "Qatnashgan",
+  "groups.column.share": "Davomati",
+  "groups.column.scale": "Chiziqcha: {needed} soat",
+  "groups.column.reason": "Imtihon uchun",
+  "groups.attended": "{hours} soat",
+  "groups.reason.not_admitted": "{needed} soat kerak edi, {missing} soat yetmadi.",
+  "groups.reason.impossible": "Qolgan {left} soatga kelsa ham {best} soat bo'ladi.",
+  "groups.reason.pace": "Shu sur'atda {projected} soat bo'ladi, yana {must} soat kerak.",
+  "groups.scale_note": "Chiziqcha — imtihon uchun kerakli {needed} soat.",
+
+  // The lists of students
+  "groups.rule.not_admitted": "Guruhi {group} soatni tugatgan, o'zi {needed} soatdan kam qatnashgan.",
+  "groups.rule.at_risk": "Guruhi hali tugamagan, lekin soati {needed} ga yetmasligi mumkin.",
+  "groups.recent_only": "Oxirgi {days} kunda darsi bo'lgan guruhlar.",
+  "groups.all_groups": "Hamma guruhlar, eskilari ham.",
+  "groups.filters": "Ro'yxatni toraytirish",
+  "groups.filter.impossible": "Imkonsiz: {count}",
+  "groups.filter.pace": "Shu sur'atda yetmaydi: {count}",
+  "groups.filter.all_groups": "Eski guruhlar ham",
+  "groups.none.active": "Hozir o'qiyotgan guruh yo'q",
+  "groups.none.finished": "Hali tugagan guruh yo'q",
+  "groups.none.not_admitted": "Hammaning soati yetarli",
+  "groups.none.at_risk": "Xavf ostida hech kim yo'q",
+
+  // The page of one group
+  "groups.group": "Guruh",
+  "groups.of_total": "/ {total} soat",
+  "groups.last_lesson": "Oxirgi dars",
+  "groups.started": "{day}da boshlangan",
+  "groups.everybody_admitted": "hammaning soati yetarli",
+  "groups.nobody_at_risk": "hamma ulguradi",
+  "groups.impossible": "shundan {count} tasi imkonsiz",
+  "groups.all_impossible": "endi ulgurmaydi",
+  "groups.no_attendance.text": "Davomat yuklanmaguncha kim imtihonga qo'yilishini aytib bo'lmaydi.",
+  "groups.no_students": "Bu guruhda o'quvchi yo'q",
+  "groups.missing": "Bunday guruh topilmadi",
+  "groups.missing.text": "Havola eskirgan yoki xato yozilgan bo'lishi mumkin.",
+  "groups.to_list": "Guruhlar ro'yxati",
+} as const;

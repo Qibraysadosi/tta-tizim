@@ -16,13 +16,18 @@ interface SegmentedProps<Value extends string> {
 export function Segmented<Value extends string>({ label, options, value, onChange, wide }: SegmentedProps<Value>) {
   const name = useId();
   return (
-    <fieldset className={cx("rounded-control bg-sunken p-0.5 ring-1 ring-inset ring-rule", wide ? "flex" : "inline-flex")}>
+    <fieldset
+      className={cx(
+        "min-w-0 max-w-full flex-wrap rounded-control bg-sunken p-0.5 ring-1 ring-inset ring-rule",
+        wide ? "flex" : "inline-flex",
+      )}
+    >
       <legend className="sr-only">{label}</legend>
       {options.map((option) => (
         <label
           key={option.value}
           className={cx(
-            "relative flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-3 text-small",
+            "relative flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-3 text-small",
             "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent lg:min-h-9",
             wide && "flex-1",
             option.value === value

@@ -1,2 +1,68 @@
-/** Page «Lidlar»: every key starts with "leads.". */
-export const leads = {} as const;
+/** Page «Lidlar» and the card of one lead: every key starts with "leads.". */
+export const leads = {
+  // The list
+  "leads.search": "Ism yoki telefon",
+  "leads.chips": "Tezkor filtrlar",
+  "leads.chip.neglected": "Qarovsiz",
+  "leads.chip.duplicates": "Takroriy",
+  "leads.chip.unrecognized": "Tanilmagan",
+  "leads.count": "{count} ta lid",
+  "leads.count_cards": "{count} ta kartochka",
+  "leads.as_of": "{moment} holatiga ko'ra",
+  "leads.by": "Davr nimaga tegishli",
+  "leads.by.arrival": "Kelgan kuni bo'yicha",
+  "leads.by.work": "Ishlangan kuni bo'yicha",
+  "leads.none.neglected": "Qarovsiz lid yo'q",
+  "leads.none.neglected.text": "Bu davrda kelgan lidlarning hammasiga vaqtida javob berilgan.",
+  "leads.none.unrecognized": "Tanilmagan kartochka yo'q",
+  "leads.none.unrecognized.text": "Bu davrda kelgan kartochkalarning hammasini panel o'qiy olgan.",
+
+  // Names of the facts, in the list and on the card
+  "leads.name": "Ism",
+  "leads.status": "Holat",
+  "leads.phone": "Telefon",
+  "leads.course": "Kurs",
+  "leads.district": "Tuman",
+  "leads.age": "Yosh",
+  "leads.source": "Manba",
+  "leads.operator": "Operator",
+  "leads.received": "Kelgan vaqti",
+  "leads.card_text": "Kartochka matni",
+
+  // The facts themselves
+  "leads.no_name": "Ismi yozilmagan",
+  "leads.repeated": "takror",
+  "leads.waiting_hours": "{count} ish soati javobsiz",
+  "leads.waiting": "{time} javobsiz",
+  "leads.untouched": "Hali hech kim javob bermagan",
+  "leads.only_comment": "faqat izoh yozilgan",
+  "leads.not_recognized": "«{text}», tanilmagan",
+  "leads.not_written": "yozilmagan",
+  "leads.also": "yana {names}",
+  "leads.phone_extra": "qo'shimcha",
+  "leads.phone_wrong": "noto'g'ri yozilgan",
+  "leads.age_not_fit": "kursga mos kelmaydi",
+
+  // The card
+  "leads.card": "Lid",
+  "leads.unrecognized": "Tanilmagan kartochka",
+  "leads.unrecognized.text":
+    "Panel bu kartochkani lid deb o'qiy olmadi: reklama yoki oddiy xabar bo'lishi mumkin. Hisobotlarda u sanalmaydi.",
+  "leads.missing": "Bunday lid topilmadi",
+  "leads.missing.text": "Havola eskirgan yoki xato yozilgan bo'lishi mumkin.",
+  "leads.missing.own": "Havola eskirgan yoki bu lid bilan siz ishlamagansiz.",
+  "leads.to_list": "Lidlar ro'yxati",
+  "leads.history": "Tarix",
+  "leads.arrived": "Lid keldi",
+  "leads.first_response": "Birinchi javob {time} ichida berilgan.",
+  "leads.first_response_work": "Birinchi javob {time} ichida berilgan, shundan ish vaqti {work}.",
+  "leads.somebody": "kimligi noma'lum",
+  "leads.operator_guessed": "izohiga qarab aniqlangan",
+  "leads.time_unknown": "aniq vaqti noma'lum",
+  "leads.removed": "olib tashlangan: {moment}",
+  "leads.not_counted": "hisobotda sanalmaydi",
+  "leads.odd_reaction": "{emoji} reaksiyasi, ma'nosi sozlamada yo'q",
+  "leads.voucher": "Vaucher tizimi",
+  "leads.on_card": "Kartochkada",
+  "leads.other_applications": "Shu odamning boshqa arizalari",
+} as const;

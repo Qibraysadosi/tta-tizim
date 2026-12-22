@@ -1,6 +1,6 @@
 import { type Meta, useMeta } from "@/api/meta";
 import { useCan } from "@/hooks/useAuth";
-import { t } from "@/i18n";
+import { t, tn } from "@/i18n";
 import { type FilterField, UNKNOWN_ID } from "@/lib/filters";
 
 export interface FilterOption {
@@ -15,8 +15,15 @@ export interface FieldInfo {
   label: string;
   /** What can be chosen; empty until /api/meta has answered. */
   options: readonly FilterOption[];
-  /** Name of a chosen option; null while the options are still loading. */
+  /** Name of a chosen option; null as long as /api/meta has not answered. */
   nameOf: (id: number) => string | null;
+}
+
+/** The name of a single choice, "3 ta" for several or while the name is not known, an empty text for none. */
+export function describeChoice({ nameOf }: Pick<FieldInfo, "nameOf">, selected: readonly number[]): string {
+  const [first] = selected;
+  if (first === undefined) return "";
+  return (selected.length === 1 ? nameOf(first) : null) ?? tn("filter.selected", selected.length);
 }
 
 interface KnownOption extends FilterOption {

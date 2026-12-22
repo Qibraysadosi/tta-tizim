@@ -40,7 +40,7 @@ export async function signIn(page: Page, login: Account): Promise<DemoApi> {
   return new DemoApi(page, token);
 }
 
-/** Reads the API directly, so that a test can compare the screen with the answer of the server. */
+/** Calls the API directly, so that a test can compare the screen with the answer of the server, or prepare something. */
 export class DemoApi {
   constructor(
     private readonly page: Page,
@@ -51,5 +51,16 @@ export class DemoApi {
     const response = await this.page.request.get(path, { headers: { Authorization: `Bearer ${this.token}` } });
     expect(response.status(), path).toBe(200);
     return (await response.json()) as Answer;
+  }
+
+  async post<Answer>(path: string, data: unknown): Promise<Answer> {
+    const response = await this.page.request.post(path, { data, headers: { Authorization: `Bearer ${this.token}` } });
+    expect(response.ok(), path).toBe(true);
+    return (await response.json()) as Answer;
+  }
+
+  async delete(path: string): Promise<void> {
+    const response = await this.page.request.delete(path, { headers: { Authorization: `Bearer ${this.token}` } });
+    expect(response.status(), path).toBe(204);
   }
 }

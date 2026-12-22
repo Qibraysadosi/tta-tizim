@@ -34,8 +34,8 @@ test("01 kirish", async ({ page }) => {
 for (const [colorScheme, name] of THEMES) {
   test(`00 qobiq, ${name}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    await MockApi.install(page, { hasSession: true });
-    await page.goto("/?period=30d&course_id=1&course_id=3&district_id=0");
+    await MockApi.install(page, { hasSession: true, isLoading: true });
+    await page.goto("/voronka?period=30d&course_id=1&course_id=3&district_id=0");
     await expect(page.getByText("Vaucher ro'yxati: 9 kundan beri yangilanmagan.")).toBeVisible();
     await saveScreenshot(page, `00-qobiq-${name}`);
 
@@ -62,7 +62,7 @@ for (const [colorScheme, name] of THEMES) {
     await page.emulateMedia({ colorScheme });
     await MockApi.install(page);
     await page.goto("/dev/ui");
-    await expect(page.locator(".recharts-surface")).toHaveCount(4);
+    await expect(page.locator(".recharts-surface")).toHaveCount(5);
     // In a picture of the whole page the fixed menu would cover something in the middle.
     await page.locator("nav.fixed").evaluate((menu) => (menu.style.display = "none"));
     await saveScreenshot(page, `00-komponentlar-${name}`, { fullPage: true, scale: "css" });

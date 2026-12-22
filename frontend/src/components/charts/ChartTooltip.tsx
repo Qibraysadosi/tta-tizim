@@ -17,7 +17,7 @@ export function ChartTooltip({ active, label, chart, showTotal = false }: ChartT
 
   return (
     <div className="rounded-control border border-rule bg-raised px-3 py-2 text-small shadow-float">
-      <p className="mb-1 whitespace-nowrap text-ink-3">{xLabelLong(point.x, xKind)}</p>
+      <p className="mb-1 whitespace-nowrap text-ink-3">{xLabelLong(point, xKind)}</p>
       <table>
         <tbody>
           {series.map(({ key, name }, index) => (

@@ -93,8 +93,33 @@ export interface paths {
         /**
          * Logout
          * @description Forget this browser. Works without a valid session too: leaving must never fail.
+         *
+         *     Only the cookie goes. A copy of it somewhere else keeps working, see `/logout-everywhere`.
          */
         post: operations["logout_api_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout-everywhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Logout Everywhere
+         * @description End all sessions of the account, this one included: for a computer left signed in or a copied cookie.
+         *
+         *     The Mini App signs its user in again by itself. When a phone is lost, an administrator has to remove the
+         *     link to Telegram as well.
+         */
+        post: operations["logout_everywhere_api_auth_logout_everywhere_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4148,6 +4173,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    logout_everywhere_api_auth_logout_everywhere_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

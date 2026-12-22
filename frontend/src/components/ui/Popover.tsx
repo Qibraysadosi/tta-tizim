@@ -71,6 +71,8 @@ export function Popover({ label, trigger, children, side = "below", className }:
           id={id}
           role="dialog"
           aria-label={label}
+          // A click on a heading inside keeps the focus in the panel, so that Esc still closes it
+          tabIndex={-1}
           className={cx(
             "absolute left-0 z-40 flex max-h-[26rem] min-w-[17rem] animate-fade-in flex-col overflow-hidden rounded-sheet border border-rule bg-raised shadow-float",
             side === "below" ? "top-full mt-1.5" : "bottom-full mb-1.5",

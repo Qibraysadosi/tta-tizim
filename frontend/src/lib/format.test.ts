@@ -7,11 +7,13 @@ import {
   formatDayShort,
   formatDayWithWeekday,
   formatDuration,
+  formatFileSize,
   formatMoney,
   formatNumber,
   formatPercent,
   formatPeriod,
   formatPhone,
+  formatWorkTime,
   moneyParts,
 } from "./format";
 
@@ -87,6 +89,13 @@ describe("money", () => {
     expect(plain(formatMoney(value, currency))).toBe(text);
   });
 
+  test("takes the text that the API sends", () => {
+    expect(plain(formatMoney("1234.50", "USD"))).toBe("1 234,50 $");
+    expect(plain(formatMoney("48250000.00", "UZS"))).toBe("48 250 000 so'm");
+    expect([formatMoney("", "UZS"), formatMoney("yaroqsiz", "UZS")]).toEqual(["—", "—"]);
+    expect(moneyParts("0.4", "USD")).toEqual({ value: "0,40", unit: "$" });
+  });
+
   test("gives the unit apart and shortens long sums for tiles", () => {
     expect(moneyParts(48_250_000, "UZS", true)).toEqual({ value: "48,3\u00a0mln", unit: "so'm" });
     expect(moneyParts(950_000, "UZS", true)).toEqual({ value: "950\u00a0000", unit: "so'm" });
@@ -105,7 +114,16 @@ describe("durations", () => {
     [27 * 3600, "1 kun 3 soat"],
     [48 * 3600, "2 kun"],
   ])("%d s -> %s", (seconds, text) => {
-    expect(formatDuration(seconds)).toBe(text);
+    expect(plain(formatDuration(seconds))).toBe(text);
+  });
+
+  test.each([
+    [null, "—"],
+    [45 * 60, "45 daqiqa"],
+    [19_200, "5 soat 20 daqiqa"],
+    [27 * 3600 + 600, "27 soat"],
+  ])("working time is never counted in days: %s s -> %s", (seconds, text) => {
+    expect(plain(formatWorkTime(seconds))).toBe(text);
   });
 });
 
@@ -157,8 +175,17 @@ test.each([
   ["+998001234567", "+998 00 123 45 67"],
   ["+998 00 *** ** 67", "+998 00 *** ** 67"],
   ["+7 000 000 00 00", "+7 000 000 00 00"],
-])("phone %s -> %s", (phone, text) => {
-  expect(formatPhone(phone)).toBe(text);
+])("phone %s -> %s, on one line", (phone, text) => {
+  expect(formatPhone(phone)).toBe(text.replaceAll(" ", "\u00a0"));
+});
+
+test.each([
+  [300, "1 KB"],
+  [21_967, "21 KB"],
+  [1_020_000, "996 KB"],
+  [1_258_291, "1,2 MB"],
+])("a file of %d bytes -> %s", (bytes, text) => {
+  expect(plain(formatFileSize(bytes))).toBe(text);
 });
 
 test("what cannot be calculated is a dash, never zero", () => {
@@ -167,6 +194,7 @@ test("what cannot be calculated is a dash, never zero", () => {
     formatCompact,
     formatPercent,
     formatDuration,
+    formatFileSize,
     (value: number | null | undefined) => formatMoney(value, "UZS"),
   ];
   for (const format of formatters) {

@@ -19,7 +19,24 @@
     <script src="/theme-init.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- On a slow line this stands here until the code has arrived; src/components/layout/Splash.tsx then goes on with it -->
+      <div class="flex min-h-viewport items-center justify-center text-accent">
+        <svg
+          viewBox="0 0 24 24"
+          width="40"
+          height="40"
+          class="animate-pulse"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.25"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4.5 4.5v15M9.5 4.5v15M14.5 4.5v15M19.5 4.5v15M1.75 16.75l20.5-9.5" />
+        </svg>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

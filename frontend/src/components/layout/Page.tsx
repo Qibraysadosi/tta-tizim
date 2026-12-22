@@ -1,5 +1,5 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { iconButtonClass } from "@/components/ui/button-class";
 import { Icon } from "@/components/ui/icons";
 import { t } from "@/i18n";
@@ -8,7 +8,10 @@ import { ProfileMenu } from "./ProfileMenu";
 
 interface PageProps {
   title: string;
-  /** Parent page; gives a detail page its "back" button. */
+  /**
+   * Parent page; gives a detail page its "back" button. The button returns to the page the user came from, with its
+   * search text, page number and place in the list; `backTo` is where it leads when the panel was opened right here.
+   */
   backTo?: string;
   /** Buttons at the right of the title, such as "Excel". */
   actions?: ReactNode;
@@ -44,13 +47,17 @@ export function Page({ title, backTo, actions, children }: PageProps) {
   return (
     <>
       <header className="sticky top-0 z-20 border-b border-rule bg-sheet pt-safe-top lg:static lg:border-0 lg:bg-transparent">
-        <div className="mx-auto flex h-topbar max-w-[80rem] items-center gap-1 pl-4 pr-2 lg:h-auto lg:px-8 lg:pt-7">
-          {backTo && (
-            <Link to={backTo} aria-label={t("nav.back")} title={t("nav.back")} className={cx(iconButtonClass, "-ml-3")}>
-              <Icon name="chevron-left" className="size-6" />
-            </Link>
-          )}
-          <h1 ref={heading} tabIndex={-1} className="min-w-0 flex-1 truncate text-title font-semibold lg:text-heading">
+        <div className="mx-auto flex min-h-topbar max-w-[80rem] items-center gap-1 pl-4 pr-2 lg:min-h-0 lg:px-8 lg:pt-7">
+          {backTo && <BackLink to={backTo} />}
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className={cx(
+              "min-w-0 flex-1 font-semibold lg:text-heading",
+              // A detail page is called after a person or a group: a name that is cut off could be anybody's
+              backTo ? "my-1 line-clamp-2 text-lead leading-[1.375rem]" : "truncate text-title",
+            )}
+          >
             {title}
           </h1>
           {actions}
@@ -66,5 +73,29 @@ export function Page({ title, backTo, actions, children }: PageProps) {
         {children}
       </main>
     </>
+  );
+}
+
+/** The router numbers the pages of a visit; the one the panel was opened with has number 0 and nothing before it. */
+const hasPageBefore = () => ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
+
+function BackLink({ to }: { to: string }) {
+  const navigate = useNavigate();
+  const goBack = (event: MouseEvent) => {
+    // With a key pressed the browser opens the parent page in a new tab.
+    if (event.ctrlKey || event.metaKey || event.shiftKey || !hasPageBefore()) return;
+    event.preventDefault();
+    void navigate(-1);
+  };
+  return (
+    <Link
+      to={to}
+      onClick={goBack}
+      aria-label={t("nav.back")}
+      title={t("nav.back")}
+      className={cx(iconButtonClass, "-ml-3")}
+    >
+      <Icon name="chevron-left" className="size-6" />
+    </Link>
   );
 }

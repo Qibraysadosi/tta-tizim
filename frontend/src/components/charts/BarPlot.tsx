@@ -6,6 +6,9 @@ import { GRID, MARGIN, TOOLTIP, valueOf, xAxis, Y_AXIS } from "./plot-parts";
 const GAP = 2;
 const RADIUS = 3;
 
+/** In a thinner bar the gaps would be as large as the parts and turn it into a dotted line. */
+const THIN = 6;
+
 /** One part of a stacked bar: a gap of 2 px above it separates it from the next, the topmost part is rounded. */
 function segment(series: readonly ChartSeries[], index: number) {
   const above = series.slice(index + 1);
@@ -13,11 +16,11 @@ function segment(series: readonly ChartSeries[], index: number) {
     if (!height || height <= 0) return <g />;
     const values = (payload as ChartPoint).values;
     const isTop = above.every(({ key }) => !values[key]);
-    const top = isTop ? y : y + GAP;
+    const top = isTop || width < THIN ? y : y + GAP;
     const bottom = y + height;
     // A part too small for the gap still gets a visible line.
     const start = Math.min(top, bottom - 1);
-    const radius = isTop ? Math.min(RADIUS, (bottom - start) / 2) : 0;
+    const radius = isTop ? Math.min(RADIUS, (bottom - start) / 2, width / 2) : 0;
     return (
       <path
         d={`M${x} ${bottom}V${start + radius}q0 ${-radius} ${radius} ${-radius}h${width - 2 * radius}q${radius} 0 ${radius} ${radius}V${bottom}z`}
@@ -46,7 +49,7 @@ export default function BarPlot(chart: ChartProps) {
             name={name}
             dataKey={valueOf(key)}
             stackId="all"
-            maxBarSize={28}
+            maxBarSize={36}
             shape={segment(series, index)}
             isAnimationActive={false}
           />

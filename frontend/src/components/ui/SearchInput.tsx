@@ -6,6 +6,7 @@ import { IconButton } from "./IconButton";
 
 interface SearchInputProps {
   label: string;
+  /** Text at first. A later change (all filters cleared, "back") is shown too, but never while somebody is typing. */
   defaultValue?: string;
   onSearch: (text: string) => void;
   /** Pause after the last key before `onSearch` is called; use about 350 ms when it asks the server. */
@@ -18,6 +19,10 @@ export function SearchInput({ label, defaultValue = "", onSearch, delay = 0, cla
   const timer = useRef(0);
 
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    if (input.current && input.current !== document.activeElement) input.current.value = defaultValue;
+  }, [defaultValue]);
 
   const search = (text: string, wait: number) => {
     clearTimeout(timer.current);

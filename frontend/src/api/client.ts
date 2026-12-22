@@ -11,6 +11,13 @@ import { ApiError, parseError } from "./errors";
 const REFRESH_PATH = "/api/auth/refresh";
 const LOGIN_PATH = "/api/auth/login";
 
+/**
+ * How long to wait for a whole answer, in ms. A server that accepts the connection but stays silent would otherwise
+ * leave the panel waiting for ever. Reading and signing in are quick, a new document takes its time, a file has to come
+ * through a slow line. An upload has no limit: its progress is on the screen.
+ */
+const TIME_LIMIT = { quick: 30_000, write: 120_000, file: 300_000 };
+
 let accessToken: string | null = null;
 let renewal: Promise<Session> | null = null;
 let sessionHandler: (user: User | null) => void = () => undefined;
@@ -36,29 +43,58 @@ export function renewSession(): Promise<Session> {
 }
 
 async function requestRenewal(): Promise<Session> {
-  const response = await fetchOrFail(REFRESH_PATH, { method: "POST" });
-  if (!response.ok) throw parseError(response.status, await response.text());
-  const session = (await response.json()) as Session;
+  const answer = await exchange(REFRESH_PATH, { method: "POST", timeLimit: TIME_LIMIT.quick });
+  if (!isSuccess(answer.status)) throw parseError(answer.status, await answer.body.text());
+  const session = JSON.parse(await answer.body.text()) as Session;
   accessToken = session.access_token;
   sessionHandler(session.user);
   return session;
 }
 
-/** `fetch` that reports a missing connection as ApiError "network"; a cancelled request stays an AbortError. */
-async function fetchOrFail(path: string, init: RequestInit): Promise<Response> {
+interface Answer {
+  status: number;
+  headers: Headers;
+  body: Blob;
+}
+
+interface Call extends Omit<RequestInit, "headers" | "signal"> {
+  headers?: Record<string, string>;
+  /** Cancels the call. */
+  signal?: AbortSignal | undefined;
+  timeLimit: number;
+}
+
+const isSuccess = (status: number) => status >= 200 && status < 300;
+
+/**
+ * One call with its answer read to the end. A connection that breaks, also in the middle of the answer, is ApiError
+ * "network", and too long a wait is "timeout"; a call that was cancelled stays an AbortError.
+ *
+ * With a timer of its own, because browsers before 2022 do not have `AbortSignal.timeout`.
+ */
+async function exchange(path: string, { signal, timeLimit, ...init }: Call): Promise<Answer> {
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const timer = setTimeout(stop, timeLimit);
+  signal?.addEventListener("abort", stop);
+  if (signal?.aborted) stop();
   try {
-    return await fetch(path, { credentials: "same-origin", ...init });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") throw error;
-    throw new ApiError(0, "network");
+    const response = await fetch(path, { credentials: "same-origin", ...init, signal: controller.signal });
+    return { status: response.status, headers: response.headers, body: await response.blob() };
+  } catch {
+    if (signal?.aborted) throw new DOMException("The call was cancelled", "AbortError");
+    throw new ApiError(0, controller.signal.aborted ? "timeout" : "network");
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", stop);
   }
 }
 
 /** Runs `attempt` with the current token; on 401 renews the token and runs it once more. */
-async function withSession<Answer extends { status: number }>(
+async function withSession<Reply extends { status: number }>(
   path: string,
-  attempt: (token: string | null) => Promise<Answer>,
-): Promise<Answer> {
+  attempt: (token: string | null) => Promise<Reply>,
+): Promise<Reply> {
   const token = accessToken;
   const answer = await attempt(token);
   if (answer.status !== 401 || path === LOGIN_PATH) return answer;
@@ -82,23 +118,24 @@ async function withSession<Answer extends { status: number }>(
 const authorization = (token: string | null): Record<string, string> =>
   token === null ? {} : { Authorization: `Bearer ${token}` };
 
-type RequestOptions = Omit<RequestInit, "headers"> & { headers?: Record<string, string> };
-
-async function send(path: string, init: RequestOptions = {}): Promise<Response> {
-  const response = await withSession(path, (token) =>
-    fetchOrFail(path, { ...init, headers: { Accept: "application/json", ...init.headers, ...authorization(token) } }),
+async function send(path: string, { headers, ...rest }: Call): Promise<Answer> {
+  const answer = await withSession(path, (token) =>
+    exchange(path, { ...rest, headers: { Accept: "application/json", ...headers, ...authorization(token) } }),
   );
-  if (!response.ok) throw parseError(response.status, await response.text());
-  return response;
+  if (!isSuccess(answer.status)) throw parseError(answer.status, await answer.body.text());
+  return answer;
 }
 
 async function call<Result>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Result> {
-  const response = await send(path, {
+  const isQuick = method === "GET" || path.startsWith("/api/auth/");
+  const answer = await send(path, {
     method,
-    signal: signal ?? null,
+    signal,
+    timeLimit: isQuick ? TIME_LIMIT.quick : TIME_LIMIT.write,
     ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
   });
-  return (response.status === 204 ? undefined : await response.json()) as Result;
+  const text = await answer.body.text();
+  return (text ? JSON.parse(text) : undefined) as Result;
 }
 
 export const api = {
@@ -125,10 +162,10 @@ export function fileNameFrom(disposition: string | null): string | null {
 
 /** Downloads a report and hands it to the browser's own "save file" flow. */
 export async function downloadFile(path: string, fallbackName: string): Promise<void> {
-  const response = await send(path, { headers: { Accept: "*/*" } });
+  const answer = await send(path, { headers: { Accept: "*/*" }, timeLimit: TIME_LIMIT.file });
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(await response.blob());
-  link.download = fileNameFrom(response.headers.get("Content-Disposition")) ?? fallbackName;
+  link.href = URL.createObjectURL(answer.body);
+  link.download = fileNameFrom(answer.headers.get("Content-Disposition")) ?? fallbackName;
   link.click();
   // Safari starts reading the blob only after the click handler has finished.
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
@@ -143,7 +180,7 @@ interface UploadOptions {
 /** Sends a form with a file. XMLHttpRequest, because `fetch` cannot report upload progress. */
 export async function uploadForm<Result>(path: string, form: FormData, options: UploadOptions = {}): Promise<Result> {
   const answer = await withSession(path, (token) => xhrPost(path, form, token, options));
-  if (answer.status < 200 || answer.status >= 300) throw parseError(answer.status, answer.body);
+  if (!isSuccess(answer.status)) throw parseError(answer.status, answer.body);
   return (answer.body ? JSON.parse(answer.body) : undefined) as Result;
 }
 

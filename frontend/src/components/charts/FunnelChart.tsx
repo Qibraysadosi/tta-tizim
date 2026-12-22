@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/icons";
 import { t } from "@/i18n";
+import { cx } from "@/lib/cx";
 import { formatNumber, formatPercent } from "@/lib/format";
 
 export interface FunnelStage {
@@ -8,7 +10,11 @@ export interface FunnelStage {
   /** People who reached this stage or a later one, so that no stage exceeds the one before it. */
   value: number | null;
   /** Small line under the bar, for example how many of them carry the mark of this very stage. */
-  note?: string;
+  note?: ReactNode;
+  /** What happened on the way to this stage, when "64% o'tdi" would say it badly. */
+  step?: string;
+  /** The step that deserves attention, one per chart: its line and what was lost there change colour. */
+  isWeakest?: boolean;
 }
 
 /** null when it cannot be calculated: an unknown figure or an empty previous stage. */
@@ -17,7 +23,7 @@ const ratio = (part: number | null, whole: number | null | undefined) =>
 
 /**
  * Stages from the first contact to the end of the course. The pale end of a bar is what was lost on the way from
- * the previous stage; the line between two bars says which share passed on.
+ * the previous stage; the line between two bars says which share passed on. A stage that cannot be told is a dash.
  */
 export function FunnelChart({ label, stages }: { label: string; stages: readonly FunnelStage[] }) {
   const start = stages[0]?.value ?? null;
@@ -26,40 +32,40 @@ export function FunnelChart({ label, stages }: { label: string; stages: readonly
 
   return (
     <ol aria-label={label}>
-      {stages.map(({ key, name, value, note }, index) => {
+      {stages.map(({ key, name, value, note, step, isWeakest = false }, index) => {
         const previous = stages[index - 1];
         return (
-          <li key={key}>
-            {previous && (
-              <p className="flex items-center gap-1 py-1.5 text-small text-ink-2">
-                <Icon name="arrow-down" className="size-3.5 text-ink-3" strokeWidth={2.25} />
-                {t("funnel.passed", { percent: formatPercent(ratio(value, previous.value)) })}
+          <li key={key} className={cx(previous && value === null && "pt-3")}>
+            {previous && value !== null && (
+              <p className={cx("flex items-center gap-1 py-1.5 text-small", isWeakest ? "font-semibold text-warn" : "text-ink-2")}>
+                <Icon name="arrow-down" className={cx("size-3.5", !isWeakest && "text-ink-3")} strokeWidth={2.25} />
+                {step ?? t("funnel.passed", { percent: formatPercent(ratio(value, previous.value)) })}
               </p>
             )}
             <div className="flex items-baseline gap-3">
-              <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
+              <span className="min-w-0 flex-1 font-medium">{name}</span>
               {/* For the second stage it would repeat the line above */}
-              {index > 1 && (
+              {index > 1 && value !== null && (
                 <span className="text-small text-ink-3">
                   {t("funnel.from_start", { percent: formatPercent(ratio(value, start)) })}
                 </span>
               )}
               <span className="text-lead font-semibold">{formatNumber(value)}</span>
             </div>
-            <div className="relative mt-1 h-5">
-              {previous && (
-                <span
-                  className="absolute inset-y-0 left-0 rounded-r-mark bg-accent-soft"
-                  style={{ width: width(previous.value) }}
-                />
-              )}
-              {value !== null && (
+            {value !== null && (
+              <div className="relative mt-1 h-5">
+                {previous && (
+                  <span
+                    className={cx("absolute inset-y-0 left-0 rounded-r-mark", isWeakest ? "bg-warn-soft" : "bg-accent-soft")}
+                    style={{ width: width(previous.value) }}
+                  />
+                )}
                 <span
                   className="absolute inset-y-0 left-0 min-w-[2px] rounded-r-mark bg-accent"
                   style={{ width: width(value) }}
                 />
-              )}
-            </div>
+              </div>
+            )}
             {note && <p className="pt-1 text-small text-ink-3">{note}</p>}
           </li>
         );

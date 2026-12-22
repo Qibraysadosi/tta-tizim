@@ -2,7 +2,10 @@ import { hasMessage, t } from "@/i18n";
 
 export type ErrorParams = Readonly<Record<string, unknown>>;
 
-/** A failed API call. `code` comes from the server; "network" means that no answer arrived at all. */
+/**
+ * A failed API call. `code` comes from the server. With status 0 no whole answer arrived: "network" when the connection
+ * broke, "timeout" when the server stayed silent.
+ */
 export class ApiError extends Error {
   constructor(
     readonly status: number,

@@ -63,6 +63,10 @@ describe("reading the address", () => {
     },
   );
 
+  test("every lead has a source, so nothing can be asked for an unknown one", () => {
+    expect(parse("source_id=0&source_id=2").ids.source).toEqual([2]);
+  });
+
   test("ignores ids that are not whole numbers", () => {
     expect(parse("course_id=abc&course_id=-1&course_id=2.5&course_id=4&course_id=4&course_id=").ids.course).toEqual([4]);
   });
@@ -79,11 +83,11 @@ test("the address is short and survives a round trip", () => {
 });
 
 test("the API gets exact days, and the same choice always gives the same text", () => {
-  expect(toQueryString(parse("period=this_week&course_id=7&course_id=3"))).toBe(
+  expect(toQueryString(parse("period=this_week&course_id=7&course_id=3"), FILTER_FIELDS)).toBe(
     "from=2026-12-21&to=2026-12-22&course_id=3&course_id=7",
   );
   const ticked = { ...parse(""), ids: { ...NO_IDS, course: [7, 3] } };
-  expect(toQueryString(ticked)).toBe("from=2026-12-16&to=2026-12-22&course_id=3&course_id=7");
+  expect(toQueryString(ticked, FILTER_FIELDS)).toBe("from=2026-12-16&to=2026-12-22&course_id=3&course_id=7");
   expect(toUrlParams(ticked).toString()).toBe("course_id=3&course_id=7");
 });
 

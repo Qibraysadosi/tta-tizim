@@ -58,11 +58,12 @@ export const sampleMeta: Meta = {
   ],
 };
 
-/** A wave with a weekly rhythm: Sundays are quiet, one day has no data. */
-export const samplePoints: ChartPoint[] = Array.from({ length: 30 }, (_, index) => {
+/** Two years, the longest period of the API. A wave with a weekly rhythm: Sundays are quiet, one day has no data. */
+export const samplePoints: ChartPoint[] = Array.from({ length: 731 }, (_, position) => {
+  const index = position - 701;
   const x = addDays(now, index - 29);
   const isSunday = weekday(x) === 6;
-  const leads = Math.round((isSunday ? 38 : 96) + 26 * Math.sin(index / 2.7) + ((index * 37) % 23));
+  const leads = Math.round((isSunday ? 38 : 96) + 26 * Math.sin(index / 2.7) + (Math.abs(index * 37) % 23));
   const missing = index === 11;
   return {
     x,

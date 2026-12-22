@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useReducer, useRef } from "react";
+import { createPortal } from "react-dom";
 import { t } from "@/i18n";
 import { cx } from "@/lib/cx";
 import { IconButton } from "./IconButton";
@@ -18,11 +19,16 @@ interface DialogProps {
  * Built on `<dialog>`, so the browser itself keeps the focus inside, closes on Esc and gives the focus back.
  * The content is mounted only while the window is open: its state starts afresh every time.
  * An element with `data-autofocus` gets the focus first.
+ *
+ * Drawn directly in <body>: inside a menu that is hidden at another width, an open window would vanish when a tablet
+ * is turned, but still block the page.
  */
 export function Dialog({ open, onClose, title, footer, children }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const [, checkAgain] = useReducer((count: number) => count + 1, 0);
 
+  // After every render, not only when `open` changes: a window that must not close yet (unsaved text) comes back.
   useEffect(() => {
     const element = dialog.current;
     if (!element || element.open === open) return;
@@ -32,13 +38,25 @@ export function Dialog({ open, onClose, title, footer, children }: DialogProps) 
     } else {
       element.close();
     }
-  }, [open]);
+  });
 
-  return (
+  return createPortal(
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
-      onClose={onClose}
+      // React passes these two events on from a window opened inside this one (a question about unsaved text).
+      onClose={(event) => {
+        if (event.target !== event.currentTarget || !open) return;
+        // The browser has closed the window itself. If it must not close yet, the next render shows it again.
+        onClose();
+        checkAgain();
+      }}
+      onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
+        // Esc only asks, like a tap beside the window; whether it closes is decided by `open`.
+        event.preventDefault();
+        onClose();
+      }}
       onMouseDown={(event) => {
         // The window itself is covered by its content, so only the area around it is hit directly.
         if (event.target === event.currentTarget) onClose();
@@ -66,6 +84,7 @@ export function Dialog({ open, onClose, title, footer, children }: DialogProps) 
           )}
         </div>
       )}
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }

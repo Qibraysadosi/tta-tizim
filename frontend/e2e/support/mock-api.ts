@@ -51,10 +51,17 @@ export class MockApi {
   validToken = 1;
   /** Seconds to wait after too many attempts; 0 means that signing in is allowed. */
   blockedFor = 0;
+  /** Accepts the calls, but never answers. */
+  isSilent = false;
+  /** The data of the pages stays on its way instead of being refused: in a picture they are loading. */
+  isLoading = false;
 
   private lastToken = 0;
 
-  static async install(page: Page, setup: Partial<Pick<MockApi, "hasSession" | "role">> = {}): Promise<MockApi> {
+  static async install(
+    page: Page,
+    setup: Partial<Pick<MockApi, "hasSession" | "role" | "isSilent" | "isLoading">> = {},
+  ): Promise<MockApi> {
     const api = Object.assign(new MockApi(), setup);
     await page.route(
       (url) => url.pathname.startsWith("/api/"),
@@ -88,6 +95,7 @@ export class MockApi {
     const request = route.request();
     const call = `${request.method()} ${new URL(request.url()).pathname}`;
     this.calls.push(call);
+    if (this.isSilent) return Promise.resolve();
     const refuse = (status: number, code: string, params = {}) =>
       route.fulfill({ status, json: { detail: { code, params } } });
 
@@ -118,7 +126,7 @@ export class MockApi {
       case "GET /api/meta":
         return route.fulfill({ json: meta() });
       default:
-        return refuse(404, "not_found");
+        return this.isLoading ? Promise.resolve() : refuse(404, "not_found");
     }
   }
 }

@@ -38,6 +38,56 @@ async function signIn(page: Page, password = PASSWORD) {
 
 const openProfile = (page: Page) => page.getByRole("button", { name: "Profil: Namunaev Botir" }).click();
 
+/** Controls inside `where` that a thumb would miss: less than 44 px in one direction. */
+const tooSmall = (page: Page, where: string) =>
+  page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll(selector)]
+        .flatMap((area) => [...area.querySelectorAll("a, button, label:has(input)")])
+        .map((element) => ({ text: element.textContent || element.ariaLabel, box: element.getBoundingClientRect() }))
+        .filter(({ box }) => box.width > 0 && (box.height < 44 || box.width < 44))
+        .map(({ text, box }) => `${text ?? ""} ${Math.round(box.width)}x${Math.round(box.height)}`),
+    where,
+  );
+
+test.describe("the first seconds", () => {
+  test("before the code arrives, the mark stands there in the brightness of Telegram", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    let arrive = () => {};
+    const slow = new Promise<void>((resolve) => (arrive = resolve));
+    await page.route(/\/assets\/index-.*\.js/, async (route) => {
+      await slow;
+      await route.continue();
+    });
+    await MockApi.install(page);
+    const night = JSON.stringify({ bg_color: "#17212b", text_color: "#f5f5f5", button_color: "#5288c1" });
+    await page.goto(`/#tgWebAppThemeParams=${encodeURIComponent(night)}`, { waitUntil: "commit" });
+
+    const mark = page.locator("#root svg");
+    await expect(mark).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(await mark.boundingBox()).toMatchObject({ width: 40, height: 40 });
+    arrive();
+    await title(page, "Panelga kirish");
+    await expect(page.locator("html")).toHaveAttribute("data-telegram", "");
+  });
+
+  test("a server that accepts the call but stays silent is not waited for without end", async ({ page }) => {
+    await page.clock.install();
+    const api = await MockApi.install(page, { hasSession: true, isSilent: true });
+    await page.goto("/");
+    await expect.poll(() => api.count("POST /api/auth/refresh")).toBe(1);
+    await page.clock.runFor(29_000);
+    await expect(page.getByRole("status")).toHaveText("Panel ochilmoqda");
+    await page.clock.runFor(1_000);
+    await expect(page.getByRole("alert")).toContainText("Server juda uzoq javob bermadi.");
+
+    api.isSilent = false;
+    await page.getByRole("button", { name: "Qayta urinish" }).click();
+    await title(page, "Bosh sahifa");
+  });
+});
+
 test.describe("sign-in", () => {
   test("leads to the requested page, and signing out closes it again", async ({ page }) => {
     await MockApi.install(page);
@@ -65,6 +115,8 @@ test.describe("sign-in", () => {
     await signIn(page, "xato-parol");
     await expect(page.getByRole("alert")).toHaveText("Login yoki parol noto'g'ri.");
     await expect(page.getByLabel("Login")).toHaveValue("botir");
+    // Somebody at a keyboard goes on from the button, not from the start of the page.
+    await expect(page.getByRole("button", { name: "Kirish" })).toBeFocused();
 
     const password = page.getByLabel("Parol", { exact: true });
     await expect(password).toHaveAttribute("type", "password");
@@ -167,6 +219,9 @@ test("filters live in the address and go along to other pages", async ({ page })
     await sheet.getByRole("checkbox", { name: "Massaj" }).check();
     await sheet.getByRole("checkbox", { name: "Tanilmagan kurs" }).check();
     await sheet.getByRole("button", { name: "Tuman" }).click();
+    // The options unfold in sight, and the list that was open before makes room.
+    await expect(sheet.getByRole("checkbox", { name: "Chilonzor" })).toBeInViewport();
+    await expect(sheet.getByRole("group", { name: "Kurs" })).toHaveCount(0);
     await sheet.getByRole("searchbox", { name: "Tuman qidirish" }).fill("ulugbek");
     await sheet.getByRole("checkbox", { name: "Mirzo Ulug'bek" }).check();
     expect(params(page).size).toBe(0); // nothing is applied before the button
@@ -182,6 +237,8 @@ test("filters live in the address and go along to other pages", async ({ page })
     await page.getByRole("button", { name: "Tuman" }).click();
     await page.getByRole("searchbox", { name: "Tuman qidirish" }).fill("ulugbek");
     await page.getByRole("checkbox", { name: "Mirzo Ulug'bek" }).check();
+    // A click on a heading takes the focus from the check box, but Esc still closes the drop-down.
+    await page.getByRole("dialog", { name: "Tuman" }).getByText("Toshkent shahri").click();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Kurs: 2 ta" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Tuman: Mirzo Ulug'bek" })).toBeFocused();
@@ -317,21 +374,33 @@ test("a dialog keeps the keyboard inside, closes on Esc and gives the focus back
   await expect(opener).toBeFocused();
 });
 
+test("a window opened on a tablet stays usable when the tablet is turned", async ({ page }) => {
+  test.skip(isPhone(), "a phone keeps its layout");
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await MockApi.install(page, { hasSession: true });
+  await page.goto("/");
+  await menu(page).getByRole("button", { name: "Yana" }).click();
+  const more = page.getByRole("dialog", { name: "Boshqa sahifalar" });
+  await expect(more).toBeVisible();
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await more.getByRole("button", { name: "Yopish" }).click();
+  await expect(more).toBeHidden();
+  await menu(page).getByRole("link", { name: "Lidlar" }).click();
+  await title(page, "Lidlar");
+});
+
 test("on a narrow phone everything fits and is large enough for a thumb", async ({ page }) => {
   test.skip(!isPhone());
   await page.setViewportSize({ width: 360, height: 640 });
-  await MockApi.install(page, { hasSession: true });
+  await MockApi.install(page, { hasSession: true, role: "admin" });
   await page.goto("/?course_id=1&course_id=2&district_id=3&operator_id=0");
   await expect(page.getByRole("button", { name: "«Buxgalteriya» filtrini olib tashlash" })).toBeVisible();
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
-  const small = await page.evaluate(() =>
-    [...document.querySelectorAll("nav a, nav button, header button, main button, main a")]
-      .map((element) => ({ text: element.textContent || element.ariaLabel, box: element.getBoundingClientRect() }))
-      .filter(({ box }) => box.width > 0 && (box.height < 44 || box.width < 44))
-      .map(({ text, box }) => `${text ?? ""} ${Math.round(box.width)}x${Math.round(box.height)}`),
-  );
-  expect(small).toEqual([]);
+  expect(await tooSmall(page, "nav, header, main")).toEqual([]);
+  await openProfile(page);
+  await expect(page.getByText("Qorong'i")).toBeVisible();
+  expect(await tooSmall(page, "dialog[open]")).toEqual([]);
 });
 
 test("the keyboard can skip the menu", async ({ page }) => {

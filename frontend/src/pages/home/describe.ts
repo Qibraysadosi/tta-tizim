@@ -1,0 +1,101 @@
+/** What the figures and alerts of the home page say in words, and where they lead. */
+import type { Schema } from "@/api/types";
+import type { BarItem } from "@/components/charts/HorizontalBars";
+import type { OpenLink } from "@/hooks/useOpenLink";
+import { t, type MessageKey } from "@/i18n";
+import { UNKNOWN_ID } from "@/lib/filters";
+import { EMPTY, formatMoney, formatNumber, formatPercent, formatPeriod, moneyParts } from "@/lib/format";
+
+export type Alert = Schema<"Alert">;
+
+/** The number that opens the sentence and the rest of it: "27" + "ta o'quvchi imtihonga qo'yilmaydi". */
+export function describeAlert({ code, count, params }: Alert): { number: string | null; text: string } {
+  const number = code === "import_stale" ? params.days : count;
+  return {
+    number: typeof number === "number" ? formatNumber(number) : null,
+    text: t(`home.alert.${code}`, {
+      ...params,
+      source: params.source === undefined ? "" : t(`source.${params.source}` as MessageKey),
+      share: formatPercent(Number(params.share)),
+    }),
+  };
+}
+
+const PAGES: Record<Schema<"AlertTarget">, string> = {
+  leads: "/lidlar",
+  groups: "/guruhlar",
+  import: "/import",
+  settings: "/sozlamalar",
+};
+
+/** What the page has to show so that its list is as long as the number of the alert says. */
+const LISTS: Partial<Record<Schema<"AlertCode">, Readonly<Record<string, string>>>> = {
+  neglected_leads: { neglected: "true" },
+  // Counted over the last 30 days, whatever period the home page shows
+  unrecognized_cards: { period: "30d", unrecognized: "true" },
+  students_not_admitted: { mark: "not_admitted" },
+  students_cannot_reach: { mark: "impossible" },
+  students_behind_pace: { mark: "pace" },
+};
+
+/** Address of exactly the rows that the alert counts; undefined when the page is closed to this user. */
+export const alertLink = ({ code, target }: Pick<Alert, "code" | "target">, link: OpenLink) =>
+  link(PAGES[target], LISTS[code]);
+
+/** What one lead cost, and how much was spent. Days that no advertising report covers are not part of it. */
+export function describeCost(
+  { costs, reason, first_day, last_day }: Schema<"CostTile">,
+  period: Schema<"Period">,
+): { value: string; unit: string; note: string } {
+  const [main, ...others] = costs;
+  if (!main) return { value: EMPTY, unit: "", note: reason ? t(`home.cost_${reason}`) : "" };
+  const sum = formatMoney(Number(main.spend), main.currency);
+  const isWhole = first_day === period.first_day && last_day === period.last_day;
+  const notes = [
+    isWhole || !first_day || !last_day
+      ? t("home.spent", { sum })
+      : t("home.spent_on", { days: formatPeriod(first_day, last_day), sum }),
+    // Currencies are never added up: the others stand beside the first one
+    others.length > 0 &&
+      t("home.cost_also", {
+        sums: others.map(({ value, currency }) => formatMoney(value === null ? null : Number(value), currency)).join(", "),
+      }),
+  ];
+  return {
+    ...moneyParts(main.value === null ? null : Number(main.value), main.currency),
+    note: notes.filter(Boolean).join(", "),
+  };
+}
+
+/** The share must not be taken for certain: how many of the found ones somebody should look at stands beside it. */
+export function describeVoucher({ leads, found, to_check }: Schema<"CoverageTile">): string {
+  if (found === null) return leads === null ? "" : t("home.voucher_not_loaded");
+  return to_check ? t("home.voucher_to_check", { to_check }) : t("home.voucher_found", { found });
+}
+
+/** So many names are read at a glance; the rest is one line. */
+const SHOWN = 5;
+
+/**
+ * The largest courses or districts, then what was not recognised, then everything else as one line. `linkTo` gives the
+ * list of a group; "everything else" has none.
+ */
+export function topItems(
+  groups: readonly Schema<"FunnelGroup">[],
+  by: "course" | "district",
+  linkTo: (id: number) => string,
+): BarItem[] {
+  const counted = groups.map(({ id, name, stages }) => ({ id, name, leads: stages[0]?.count ?? 0 }));
+  const known = counted.filter(({ id }) => id !== null).sort((a, b) => b.leads - a.leads);
+  const unknown = counted.find(({ id }) => id === null);
+  // A single small group is shown under its own name instead of "everything else"
+  const shown = known.length <= SHOWN + 1 ? known : known.slice(0, SHOWN);
+  const others = known.slice(shown.length).reduce((sum, { leads }) => sum + leads, 0);
+  return [
+    ...shown.map(({ id, name, leads }) => ({ key: id ?? 0, name: name ?? "", value: leads, to: linkTo(id ?? 0) })),
+    ...(unknown
+      ? [{ key: "unknown", name: t(`filter.unknown.${by}`), value: unknown.leads, to: linkTo(UNKNOWN_ID), isRest: true }]
+      : []),
+    ...(others > 0 ? [{ key: "others", name: t("home.others"), value: others, isTail: true }] : []),
+  ];
+}

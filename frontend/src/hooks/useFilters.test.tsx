@@ -1,14 +1,15 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { renderApp } from "@/test-utils";
+import { FILTER_FIELDS, type FilterField } from "@/lib/filters";
 import { useFilteredLink, useFilters } from "./useFilters";
 
 beforeEach(() => vi.setSystemTime(new Date("2026-12-22T04:41:00Z")));
 afterEach(() => vi.useRealTimers());
 
-function Probe() {
-  const { queryString, ids, update, clear } = useFilters();
+function Probe({ fields = FILTER_FIELDS }: { fields?: readonly FilterField[] }) {
+  const { queryString, ids, update, clear } = useFilters(fields);
   const link = useFilteredLink();
   return (
     <>
@@ -23,11 +24,12 @@ function Probe() {
   );
 }
 
-const show = (at: string) => {
-  const { router } = renderApp(<Probe />, { at });
+const show = (at: string, fields?: readonly FilterField[]) => {
+  const { router } = renderApp(<Probe fields={fields} />, { at });
   return {
     press: (name: string) => userEvent.click(screen.getByRole("button", { name })),
     address: () => router.state.location.search,
+    lastStep: () => router.state.historyAction,
     query: () => screen.getByRole("status").textContent,
     href: (name: string) => screen.getByRole("link", { name }).getAttribute("href"),
   };
@@ -44,6 +46,30 @@ test("a change goes to the address and to the API query", async () => {
 
   await page.press("custom");
   expect(page.address()).toBe("?period=custom&from=2026-12-01&to=2026-12-05&course_id=2");
+});
+
+test("changes do not pile up in the history: «back» leaves the page, not the last tick", async () => {
+  const page = show("/lidlar");
+  for (const name of ["today", "course", "custom", "clear"]) {
+    await page.press(name);
+    expect(page.lastStep()).toBe("REPLACE");
+  }
+});
+
+test("a filter that the page does not show stays in the address but out of its requests", async () => {
+  const page = show("/reklama?course_id=1&district_id=3&operator_id=2", ["course"]);
+  expect(page.query()).toBe("from=2026-12-16&to=2026-12-22&course_id=1");
+  await page.press("course");
+  expect(page.address()).toBe("?course_id=2&district_id=3&operator_id=2");
+  expect(page.query()).toBe("from=2026-12-16&to=2026-12-22&course_id=2");
+});
+
+test("a panel left open over midnight goes on with the new day", () => {
+  const page = show("/?period=today");
+  expect(page.query()).toBe("from=2026-12-22&to=2026-12-22");
+  vi.setSystemTime(new Date("2026-12-23T04:00:00Z"));
+  act(() => void window.dispatchEvent(new Event("visibilitychange")));
+  expect(page.query()).toBe("from=2026-12-23&to=2026-12-23");
 });
 
 test("other parameters of the page stay, but the page number starts again", async () => {

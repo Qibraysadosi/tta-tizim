@@ -12,7 +12,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 /** Look of a button, also for links that act as one. 44 px high for a thumb, 40 px on the wide layout. */
 export function buttonClass(variant: ButtonVariant = "secondary", className?: string): string {
   return cx(
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-body font-semibold",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 py-2 text-center text-body font-semibold",
     "transition-colors lg:min-h-10",
     VARIANTS[variant],
     className,

@@ -1,8 +1,13 @@
+import { useState } from "react";
 import { TextField } from "@/components/ui/fields";
 import { t } from "@/i18n";
 import { cx } from "@/lib/cx";
-import { type Day, isDay, today } from "@/lib/dates";
-import { type Filters, PERIODS } from "@/lib/filters";
+import { useToday } from "@/hooks/useToday";
+import { type Day, isDay } from "@/lib/dates";
+import { type Filters, periodRange, PERIODS } from "@/lib/filters";
+
+/** Nothing in the panel is older; the API refuses earlier days. */
+const EARLIEST: Day = "2000-01-01";
 
 export type PeriodChoice = Pick<Filters, "period" | "from" | "to">;
 
@@ -13,17 +18,29 @@ interface PeriodFieldsProps {
   onChange: (choice: PeriodChoice) => void;
 }
 
+/** What is being typed into one of the dates, and the other date as it was before. */
+interface Typed {
+  name: "from" | "to";
+  text: string;
+  other: Day;
+}
+
 /** Named periods and, for "Boshqa davr", two dates. */
 export function PeriodFields({ value, firstDay, onChange }: PeriodFieldsProps) {
-  const limits = { min: firstDay ?? undefined, max: today() };
+  const now = useToday();
+  const limits = { min: firstDay ?? undefined, max: now };
+  const [typed, setTyped] = useState<Typed | null>(null);
 
-  const setDay = (name: "from" | "to", day: string) => {
-    // The browser reports an empty value while a date is being typed.
-    if (!isDay(day)) return;
-    const next: PeriodChoice = { ...value, period: "custom", [name]: day };
-    // A start after the end moves the other date along instead of showing an error.
-    if (next.from > next.to) next[name === "from" ? "to" : "from"] = day;
-    onChange(next);
+  const setDay = (name: Typed["name"], text: string) => {
+    const other = typed?.name === name ? typed.other : value[name === "from" ? "to" : "from"];
+    setTyped({ name, text, other });
+    // While a date is being typed the browser reports an empty text, or a year such as 0002.
+    if (!isDay(text) || text < EARLIEST) return;
+    // A start after the end moves the other date along instead of showing an error. It is worked out from the
+    // remembered date every time: "1" on the way to "12" must not leave the period in January.
+    const isReversed = name === "from" ? text > other : text < other;
+    const moved = isReversed ? text : other;
+    onChange(name === "from" ? { period: "custom", from: text, to: moved } : { period: "custom", from: moved, to: text });
   };
 
   return (
@@ -34,7 +51,7 @@ export function PeriodFields({ value, firstDay, onChange }: PeriodFieldsProps) {
             key={period}
             type="button"
             aria-pressed={period === value.period}
-            onClick={() => onChange({ ...value, period })}
+            onClick={() => onChange(period === "custom" ? { ...value, period } : { period, ...periodRange(period, now) })}
             className={cx(
               "min-h-11 rounded-control border px-1 text-small lg:min-h-9",
               period === "custom" && "col-span-3",
@@ -54,9 +71,10 @@ export function PeriodFields({ value, firstDay, onChange }: PeriodFieldsProps) {
               key={name}
               type="date"
               label={t(`period.${name}`)}
-              value={value[name]}
+              value={typed?.name === name ? typed.text : value[name]}
               {...limits}
               onChange={(event) => setDay(name, event.target.value)}
+              onBlur={() => setTyped(null)}
             />
           ))}
         </div>

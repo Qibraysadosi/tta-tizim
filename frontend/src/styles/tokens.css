@@ -5,8 +5,8 @@
  * dark blue ink); dark theme is the blackboard (green-black board, chalk). Sheets are divided by hairlines,
  * not by floating cards. Colour carries meaning only: petrol = action, five pencil colours = lead status.
  *
- * Every text/background pair is at least 4.5:1 and every chart mark at least 3:1 on `--sheet`.
- * Status and series colours are pairwise distinguishable with protanopia and deuteranopia (OKLab dE >= 8).
+ * Every text/background pair is at least 4.5:1 and every chart mark at least 3:1 on `--sheet`. Any two statuses, and
+ * any two series, can be told apart with protanopia and deuteranopia (OKLab dE >= 8). tokens.test.ts checks all of it.
  */
 :root {
   color-scheme: light;
@@ -58,7 +58,7 @@
   --raqam-yoq: #6f3a78;
   --raqam-yoq-text: #72357c;
   --raqam-yoq-soft: #f8e8fb;
-  --holatsiz: #b4c0c3;
+  --holatsiz: #7f9094;
   --holatsiz-text: #3b545d;
   --holatsiz-soft: #e9eff1;
 
@@ -68,8 +68,8 @@
   --series-3: #7955bf;
   --series-4: #648900;
   --series-5: #005f8a;
-  --series-6: #de628a;
-  --series-other: #8b9ba0;
+  --series-6: #e2699d;
+  --series-other: #656d6f;
 
   --shadow-float: 0 1px 2px rgb(15 41 49 / 0.08), 0 12px 32px -8px rgb(15 41 49 / 0.28);
 }
@@ -118,7 +118,7 @@
   --raqam-yoq: #a25cac;
   --raqam-yoq-text: #eec3f4;
   --raqam-yoq-soft: #48334b;
-  --holatsiz: #586761;
+  --holatsiz: #718278;
   --holatsiz-text: #bdcbc4;
   --holatsiz-soft: #2a3b35;
 
@@ -126,9 +126,9 @@
   --series-2: #cd845d;
   --series-3: #897ae1;
   --series-4: #767a27;
-  --series-5: #0276ae;
-  --series-6: #b3487e;
-  --series-other: #7b8a84;
+  --series-5: #1c7eab;
+  --series-6: #c1507a;
+  --series-other: #929a9b;
 
   --shadow-float: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -8px rgb(0 0 0 / 0.6);
 }
@@ -150,19 +150,19 @@
     --tabs: color-mix(in srgb, var(--tg-ink) 6%, var(--ground));
 
     --rule: color-mix(in srgb, var(--tg-ink) 14%, var(--tg-sheet));
-    --rule-strong: color-mix(in srgb, var(--tg-ink) 50%, var(--tg-sheet));
+    --rule-strong: color-mix(in srgb, var(--tg-ink) 55%, var(--tg-sheet));
 
     --ink: var(--tg-ink);
     --ink-2: color-mix(in srgb, var(--tg-ink) 78%, var(--tg-sheet));
     --ink-3: color-mix(in srgb, var(--tg-ink) 66%, var(--tg-sheet));
 
-    --holatsiz: color-mix(in srgb, var(--tg-ink) 34%, var(--tg-sheet));
+    --holatsiz: var(--rule-strong);
     --holatsiz-text: var(--ink-2);
     --holatsiz-soft: color-mix(in srgb, var(--tg-ink) 9%, var(--tg-sheet));
 
-    /* Telegram's button colour is darkened so that white labels on it reach 4.5:1 */
-    --accent: color-mix(in srgb, var(--tg-theme-button-color) 80%, black);
-    --accent-strong: color-mix(in srgb, var(--tg-theme-button-color) 64%, black);
+    /* Telegram's button colour is darkened so that white labels on it, and its own text on chips, reach 4.5:1 */
+    --accent: color-mix(in srgb, var(--tg-theme-button-color) 64%, black);
+    --accent-strong: color-mix(in srgb, var(--tg-theme-button-color) 50%, black);
     --accent-soft: color-mix(in srgb, var(--tg-theme-button-color) 16%, var(--tg-sheet));
     --on-accent: var(--tg-theme-button-text-color, white);
   }

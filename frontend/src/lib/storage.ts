@@ -12,6 +12,15 @@ export function readPreference(key: string): string | null {
   }
 }
 
+/** Calls back when another tab of this browser writes the key. */
+export function watchPreference(key: string, onChange: () => void): () => void {
+  const listener = (event: StorageEvent) => {
+    if (event.key === key) onChange();
+  };
+  window.addEventListener("storage", listener);
+  return () => window.removeEventListener("storage", listener);
+}
+
 export function writePreference(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);

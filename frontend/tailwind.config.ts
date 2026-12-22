@@ -90,6 +90,8 @@ export default {
       animation: {
         "drawer-in": "drawer-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1)",
         "fade-in": "fade-in 140ms ease-out",
+        // For words that are only needed when something takes long
+        late: "fade-in 300ms ease-out 3s backwards",
         "progress-in": "progress-in 6s cubic-bezier(0.1, 0.7, 0.2, 1) 120ms both",
       },
     },

@@ -1,33 +1,27 @@
-import {
-  type InputHTMLAttributes,
-  type ReactNode,
-  type SelectHTMLAttributes,
-  type TextareaHTMLAttributes,
-  useId,
-  useState,
-} from "react";
+import { type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, useId, useState } from "react";
 import { t } from "@/i18n";
 import { cx } from "@/lib/cx";
 import { Icon } from "./icons";
 import { IconButton } from "./IconButton";
 
 /** 16 px text: with anything smaller iOS zooms the page when the field gets focus. */
-const BOX =
-  "w-full rounded-control border bg-sheet px-3 text-[1rem] text-ink placeholder:text-ink-3 " +
-  "disabled:opacity-55 lg:text-body";
-
-const CONTROL = `${BOX} h-12 lg:h-10`;
+const CONTROL =
+  "h-12 w-full rounded-control border bg-sheet px-3 text-[1rem] text-ink placeholder:text-ink-3 " +
+  "disabled:opacity-55 lg:h-10 lg:text-body";
 
 const outline = (invalid: boolean) => (invalid ? "border-danger" : "border-rule-strong");
 
-interface Explained {
+interface FieldProps {
+  id: string;
   label: string;
   error?: string | null;
-  /** What to write or what the choice changes. Gives way to an error. */
+  /** A plain sentence under the control; an error takes its place. */
   hint?: ReactNode;
+  children: ReactNode;
 }
 
-function Field({ id, label, error, hint, children }: Explained & { id: string; children: ReactNode }) {
+/** Text under a control, connected with it by `describedBy`. */
+function Field({ id, label, error, hint, children }: FieldProps) {
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-small font-medium text-ink-2">
@@ -35,13 +29,13 @@ function Field({ id, label, error, hint, children }: Explained & { id: string; c
       </label>
       {children}
       {error ? (
-        <p id={`${id}-text`} className="mt-1.5 flex gap-1.5 text-small text-danger">
+        <p id={`${id}-error`} className="mt-1.5 flex gap-1.5 text-small text-danger">
           <Icon name="alert" className="mt-px size-4" />
           {error}
         </p>
       ) : (
         hint && (
-          <p id={`${id}-text`} className="mt-1.5 text-small text-ink-3">
+          <p id={`${id}-hint`} className="mt-1.5 text-small text-ink-3">
             {hint}
           </p>
         )
@@ -50,87 +44,44 @@ function Field({ id, label, error, hint, children }: Explained & { id: string; c
   );
 }
 
-/** Connects a control with the line under it. */
-const explained = (id: string, { error, hint }: Pick<Explained, "error" | "hint">) => ({
-  "aria-invalid": error ? true : undefined,
-  "aria-describedby": error || hint ? `${id}-text` : undefined,
-});
+const describedBy = (id: string, error: unknown, hint: unknown) =>
+  error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
-interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement>, Explained {
+interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
-}
-
-export function TextField({ label, error, hint, className, ...rest }: TextFieldProps) {
-  const id = useId();
-  return (
-    <Field id={id} label={label} error={error} hint={hint}>
-      <input
-        id={id}
-        className={cx(CONTROL, outline(Boolean(error)), className)}
-        {...explained(id, { error, hint })}
-        {...rest}
-      />
-    </Field>
-  );
-}
-
-interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement>, Explained {
-  label: string;
-}
-
-/** Several lines of text, or a list with one entry per line. */
-export function TextArea({ label, error, hint, className, rows = 4, ...rest }: TextAreaProps) {
-  const id = useId();
-  return (
-    <Field id={id} label={label} error={error} hint={hint}>
-      <textarea
-        id={id}
-        rows={rows}
-        className={cx(BOX, "block py-2.5 lg:py-2", outline(Boolean(error)), className)}
-        {...explained(id, { error, hint })}
-        {...rest}
-      />
-    </Field>
-  );
-}
-
-interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
-  label: ReactNode;
+  error?: string | null;
   hint?: ReactNode;
+  /** Printed after the control: "soat", "kun". */
+  unit?: string;
 }
 
-/** One yes-or-no choice. The whole line can be tapped. */
-export function Checkbox({ label, hint, className, ...rest }: CheckboxProps) {
+export function TextField({ label, error, hint, unit, className, ...rest }: TextFieldProps) {
   const id = useId();
+  const input = (
+    <input
+      id={id}
+      className={cx(CONTROL, outline(Boolean(error)), className)}
+      aria-invalid={error ? true : undefined}
+      aria-describedby={describedBy(id, error, hint)}
+      {...rest}
+    />
+  );
   return (
-    <label
-      className={cx(
-        "flex min-h-11 cursor-pointer items-start gap-3 py-2.5 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55",
-        "lg:min-h-9 lg:py-1.5",
-        className,
+    <Field id={id} label={label} error={error} hint={hint}>
+      {unit ? (
+        <div className="flex items-center gap-2.5">
+          {input}
+          <span className="text-ink-2">{unit}</span>
+        </div>
+      ) : (
+        input
       )}
-    >
-      <input
-        type="checkbox"
-        aria-labelledby={`${id}-label`}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className="mt-0.5 size-[1.125rem] shrink-0"
-        {...rest}
-      />
-      <span className="min-w-0 flex-1">
-        <span id={`${id}-label`}>{label}</span>
-        {hint && (
-          <span id={`${id}-hint`} className="block text-small text-ink-3">
-            {hint}
-          </span>
-        )}
-      </span>
-    </label>
+    </Field>
   );
 }
 
 /** Password with a button that shows what was typed: on a phone keyboard mistakes are easy and invisible. */
-export function PasswordField({ label, error, hint, ...rest }: Omit<TextFieldProps, "type" | "className">) {
+export function PasswordField({ label, error, hint, ...rest }: Omit<TextFieldProps, "type" | "className" | "unit">) {
   const id = useId();
   const [shown, setShown] = useState(false);
   return (
@@ -143,7 +94,8 @@ export function PasswordField({ label, error, hint, ...rest }: Omit<TextFieldPro
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          {...explained(id, { error, hint })}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, error, hint)}
           {...rest}
         />
         <IconButton
@@ -157,17 +109,26 @@ export function PasswordField({ label, error, hint, ...rest }: Omit<TextFieldPro
   );
 }
 
-interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement>, Explained {
+interface SelectOption {
+  value: string;
+  label: string;
+  /** Options with the same group that follow each other stand under its name. */
+  group?: string;
+}
+
+interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
   /** Without a frame and a visible label: for a side choice inside a card, such as sorting. */
   plain?: boolean;
-  options: readonly { value: string; label: string }[];
+  options: readonly SelectOption[];
+  error?: string | null;
+  hint?: ReactNode;
 }
 
 const PLAIN_SELECT = "h-11 rounded-control bg-transparent text-small font-medium text-ink-2";
 
 /** Native list: phones open their own large picker for it. For several choices see components/filters. */
-export function Select({ label, error, hint, plain = false, options, className, ...rest }: SelectProps) {
+export function Select({ label, plain = false, options, error, hint, className, ...rest }: SelectProps) {
   const id = useId();
   const list = (
     <div className={cx("relative", plain && "inline-block")}>
@@ -177,14 +138,11 @@ export function Select({ label, error, hint, plain = false, options, className, 
           plain ? `${PLAIN_SELECT} pr-6` : `${CONTROL} ${outline(Boolean(error))} pr-10`,
           "appearance-none truncate",
         )}
-        {...explained(id, { error, hint })}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy(id, error, hint)}
         {...rest}
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
+        {inGroups(options)}
       </select>
       <Icon
         name="chevron-down"
@@ -195,20 +153,46 @@ export function Select({ label, error, hint, plain = false, options, className, 
       />
     </div>
   );
+  if (plain) {
+    return (
+      <div className={className}>
+        <label htmlFor={id} className="sr-only">
+          {label}
+        </label>
+        {list}
+      </div>
+    );
+  }
   return (
     <div className={className}>
-      {plain ? (
-        <>
-          <label htmlFor={id} className="sr-only">
-            {label}
-          </label>
-          {list}
-        </>
-      ) : (
-        <Field id={id} label={label} error={error} hint={hint}>
-          {list}
-        </Field>
-      )}
+      <Field id={id} label={label} error={error} hint={hint}>
+        {list}
+      </Field>
     </div>
   );
+}
+
+/** Neighbours of one group are put together under its name. */
+function inGroups(options: readonly SelectOption[]): ReactNode[] {
+  const runs: SelectOption[][] = [];
+  for (const option of options) {
+    const run = runs.at(-1);
+    if (run && run[0]?.group === option.group) run.push(option);
+    else runs.push([option]);
+  }
+  return runs.map((run) => {
+    const [first] = run;
+    const items = run.map(({ value, label }) => (
+      <option key={value} value={value}>
+        {label}
+      </option>
+    ));
+    return first?.group === undefined ? (
+      items
+    ) : (
+      <optgroup key={`${first.group} ${first.value}`} label={first.group}>
+        {items}
+      </optgroup>
+    );
+  });
 }

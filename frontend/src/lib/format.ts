@@ -3,7 +3,7 @@
  *
  * Every function accepts `null` ("cannot be calculated", TZ 4.7) and then returns "—", never zero.
  */
-import { t, type MessageKey } from "@/i18n";
+import { type MessageKey, t, tn } from "@/i18n";
 import { addDays, type Day, isDay, today, toTashkent, weekday } from "./dates";
 import { groupDigits, NBSP } from "./digits";
 
@@ -43,8 +43,14 @@ export function formatPercent(ratio: Maybe<number>): string {
 
 const CURRENCY_SIGNS: Readonly<Record<string, string>> = { USD: "$", EUR: "€", RUB: "₽" };
 
+/** A sum of money: the API sends it as text ("12.50"), because a decimal number is not exact in JSON. */
+export type Amount = number | string;
+
+const toNumber = (amount: Maybe<Amount>): Maybe<number> => (typeof amount === "string" ? parseFloat(amount) : amount);
+
 /** Amount and unit apart, for tiles that print the unit smaller: { value: "12 400", unit: "so'm" }. */
-export function moneyParts(value: Maybe<number>, currency: string, compact = false): { value: string; unit: string } {
+export function moneyParts(amount: Maybe<Amount>, currency: string, compact = false): { value: string; unit: string } {
+  const value = toNumber(amount);
   if (!isNumber(value)) return { value: EMPTY, unit: "" };
   const unit = currency === "UZS" ? t("unit.uzs") : (CURRENCY_SIGNS[currency] ?? currency);
   if (compact && Math.abs(value) >= 1_000_000) return { value: formatCompact(value), unit };
@@ -54,8 +60,8 @@ export function moneyParts(value: Maybe<number>, currency: string, compact = fal
 }
 
 /** 12400 UZS -> "12 400 so'm", 12.5 USD -> "12,50 $" (the sign goes last, as Uzbek locale data prescribes). */
-export function formatMoney(value: Maybe<number>, currency: string): string {
-  const parts = moneyParts(value, currency);
+export function formatMoney(amount: Maybe<Amount>, currency: string): string {
+  const parts = moneyParts(amount, currency);
   return parts.unit ? `${parts.value}${NBSP}${parts.unit}` : parts.value;
 }
 
@@ -71,24 +77,39 @@ export function formatDuration(seconds: Maybe<number>): string {
       : [["duration.days", Math.floor(hours / 24)], ["duration.hours", hours % 24]];
   return parts
     .filter(([, count]) => count > 0)
-    .map(([key, count]) => t(key, { count }))
+    .map(([key, count]) => tn(key, count))
     .join(" ");
 }
 
-const monthOf = (day: Day) => t(`month.${Number(day.slice(5, 7))}` as MessageKey);
+/**
+ * Working time: "45 daqiqa", "5 soat 20 daqiqa", "27 soat". Never days: 24 hours of work are not one day but almost
+ * three.
+ */
+export function formatWorkTime(seconds: Maybe<number>): string {
+  const isShort = !isNumber(seconds) || Math.round(seconds / 60) < 1440;
+  return isShort ? formatDuration(seconds) : tn("duration.hours", Math.round(seconds / 3600));
+}
+
 const dayNumber = (day: Day) => Number(day.slice(8, 10));
+
+/** Day and month in the order of the language. */
+const dayAndMonth = (day: Day, isShort: boolean) =>
+  t(isShort ? "date.day_short" : "date.day", {
+    day: dayNumber(day),
+    month: t(`${isShort ? "month_short" : "month"}.${Number(day.slice(5, 7))}` as MessageKey),
+  });
 
 /** "22-dekabr"; a day of another year keeps the year: "2025-yil 22-dekabr". */
 export function formatDay(day: Maybe<Day>): string {
   if (!day || !isDay(day)) return EMPTY;
-  const text = `${dayNumber(day)}-${monthOf(day)}`;
+  const text = dayAndMonth(day, false);
   return day.slice(0, 4) === today().slice(0, 4) ? text : t("date.with_year", { year: day.slice(0, 4), day: text });
 }
 
 /** "22-dek", for chart axes. */
 export function formatDayShort(day: Maybe<Day>): string {
   if (!day || !isDay(day)) return EMPTY;
-  return `${dayNumber(day)}-${t(`month_short.${Number(day.slice(5, 7))}` as MessageKey)}`;
+  return dayAndMonth(day, true);
 }
 
 /** "22-dekabr, seshanba": the weekday explains most dips in a daily chart. */
@@ -123,18 +144,31 @@ export function formatDateTime(iso: Maybe<string>): string {
   return `${sameYear ? formatDay(local.day) : numericDate(local.day)} ${local.time}`;
 }
 
-/** "22-dekabr", "16–22-dekabr", "28-noyabr – 4-dekabr"; numeric when another year is involved. */
-export function formatPeriod(from: Day, to: Day): string {
-  if (from === to) return formatDay(from);
+/** "22-dekabr", "16–22-dekabr", "28-noyabr – 4-dekabr", short "16–22-dek"; numeric when another year is involved. */
+export function formatPeriod(from: Day, to: Day, isShort = false): string {
+  const format = isShort ? formatDayShort : formatDay;
+  if (from === to) return format(from);
   const year = today().slice(0, 4);
   if (from.slice(0, 4) !== year || to.slice(0, 4) !== year) return `${numericDate(from)} – ${numericDate(to)}`;
-  if (from.slice(0, 7) === to.slice(0, 7)) return `${dayNumber(from)}–${formatDay(to)}`;
-  return `${formatDay(from)} – ${formatDay(to)}`;
+  if (from.slice(0, 7) === to.slice(0, 7)) return `${dayNumber(from)}–${format(to)}`;
+  return `${format(from)} – ${format(to)}`;
 }
 
-/** "+998001234567" -> "+998 00 123 45 67". Masked and foreign numbers are shown as they came. */
+/**
+ * "+998001234567" -> "+998 00 123 45 67". Masked and foreign numbers are shown as they came. Like any number, a phone
+ * number stays on one line: its spaces are non-breaking.
+ */
 export function formatPhone(phone: Maybe<string>): string {
   if (!phone) return EMPTY;
-  const uzbek = /^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(phone);
-  return uzbek ? `+998 ${uzbek.slice(1).join(" ")}` : phone;
+  const uzbek = /^(\+998)(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(phone);
+  return uzbek ? uzbek.slice(1).join(NBSP) : phone.replaceAll(" ", NBSP);
+}
+
+/** Size of a file: 21967 -> "21 KB", 1258291 -> "1,2 MB". Never "0 KB": an empty file would be a mistake. */
+export function formatFileSize(bytes: Maybe<number>): string {
+  if (!isNumber(bytes)) return EMPTY;
+  const kilobytes = bytes / 1024;
+  return kilobytes < 1000
+    ? `${groupDigits(Math.max(1, kilobytes))}${NBSP}${t("unit.kilobyte")}`
+    : `${groupDigits(kilobytes / 1024, 1)}${NBSP}${t("unit.megabyte")}`;
 }

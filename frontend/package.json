@@ -16,7 +16,6 @@
     "e2e": "playwright test",
     "e2e:shell": "playwright test --config playwright.shell.config.ts",
     "e2e:shots": "playwright test --config playwright.shots.config.ts",
-    "e2e:page-shots": "playwright test --config playwright.page-shots.config.ts",
     "api-types": "openapi-typescript src/api/openapi.json -o src/api/schema.d.ts"
   },
   "dependencies": {

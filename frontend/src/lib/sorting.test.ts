@@ -1,6 +1,9 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { visiblePages } from "./pagination";
 import { sortRows } from "./sorting";
+
+/** Sorted by themselves, from the first letter. */
+const inOrder = (names: string[]) => sortRows(names, (name) => name, false);
 
 test("figures that cannot be calculated stay at the end in both directions", () => {
   const rows = [3, null, 1, 2, null];
@@ -16,6 +19,22 @@ test("names are compared without regard to case; equal rows keep their order", (
     { id: 2, count: 5 },
   ];
   expect(sortRows(rows, (row) => row.count, true).map((row) => row.id)).toEqual([1, 2]);
+});
+
+test("names stand in the order of the Uzbek alphabet, also in a browser without its rules", () => {
+  // Any order that the browser might offer must not be asked.
+  vi.spyOn(String.prototype, "localeCompare").mockImplementation(() => {
+    throw new Error("Chrome has no Uzbek collation");
+  });
+  const names = ["Abror", "Davron", "Gulnora", "Nargiza", "Nigora", "Olim", "Sardor", "Zafar"];
+  const ofTwoCharacters = ["O'tkir", "G'ani", "Shahlo", "Chori"];
+  expect(inOrder([...ofTwoCharacters, ...names].reverse())).toEqual([...names, ...ofTwoCharacters]);
+  expect(inOrder(["Bong", "Bonu", "Bon'gul"])).toEqual(["Bon'gul", "Bonu", "Bong"]);
+});
+
+test("an apostrophe may be typed in any way; words, digits and Cyrillic have their places", () => {
+  expect(inOrder(["O‘tkir B", "Oʻtkir A", "O'tkir C", "Zafar"])).toEqual(["Zafar", "Oʻtkir A", "O‘tkir B", "O'tkir C"]);
+  expect(inOrder(["Ғулом", "Alibek", "Ali Zafar", "7-guruh"])).toEqual(["7-guruh", "Ali Zafar", "Alibek", "Ғулом"]);
 });
 
 test.each([

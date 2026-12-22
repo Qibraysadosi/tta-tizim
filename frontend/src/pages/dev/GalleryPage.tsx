@@ -2,7 +2,7 @@
  * Every component on one page (/dev/ui, development builds only): to compare them side by side in both themes and
  * to see how they are meant to be used. Section names are in English, everything else is sample data.
  */
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { ApiError } from "@/api/errors";
 import { FunnelChart } from "@/components/charts/FunnelChart";
@@ -26,14 +26,17 @@ import { Segmented } from "@/components/ui/Segmented";
 import { LoadingRows } from "@/components/ui/Skeleton";
 import { StaleBanner } from "@/components/ui/StaleBanner";
 import { StatTile, TileGrid } from "@/components/ui/StatTile";
-import { ErrorState, NoData, NothingFound } from "@/components/ui/states";
+import { ErrorState, NoData, NothingFound, QueryView } from "@/components/ui/states";
 import { StatusStrip } from "@/components/ui/StatusStrip";
 import { Toaster } from "@/components/ui/Toaster";
+import { ToggleChips } from "@/components/ui/ToggleChips";
 import { AuthContext } from "@/hooks/useAuth";
 import { t } from "@/i18n";
 import { formatDateTime, formatDuration, formatMoney, formatPhone, moneyParts } from "@/lib/format";
 import { LEAD_STATUSES, STATUS_MARK } from "@/lib/statuses";
 import { showToast } from "@/lib/toast";
+import { ListSamples } from "./ListSamples";
+import { ReportSamples } from "./ReportSamples";
 import { type SampleLead, sampleCounts, sampleLeads, sampleMeta, samplePoints, sampleUser } from "./sample-data";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
@@ -59,6 +62,8 @@ export default function GalleryPage() {
             <Charts />
           </div>
           <Table />
+          <ListSamples />
+          <ReportSamples />
           <Controls />
           <States />
           <Colours />
@@ -90,24 +95,30 @@ function Tiles() {
           label="Ishlov berilgan"
           value="82,5%"
           delta={{ value: -0.032, kind: "points", goodWhen: "up" }}
-          trend={leadsOfDay.slice(3, 17)}
+          trend={leadsOfDay.slice(-27, -13)}
           to="/operatorlar"
         />
-        <StatTile label="Qarovsiz lidlar" value="17" delta={{ value: 0.21, goodWhen: "down" }} to="/lidlar" />
+        <StatTile
+          label="Qarovsiz lidlar"
+          value="17"
+          tone="warning"
+          delta={{ value: 0.21, goodWhen: "down" }}
+          to="/lidlar"
+        />
         <StatTile label="Shu hafta «keladi»" value="96" delta={{ value: 0, goodWhen: "up" }} />
         <StatTile label="Vaucher qamrovi" value="31,4%" delta={{ value: 0.018, kind: "points", goodWhen: "up" }} />
-        <StatTile label="Imtihonga qo'yilmaydi" value="9" note="4 ta guruhda" to="/guruhlar" />
+        <StatTile label="Imtihonga qo'yilmaydi" value="9" tone="attention" note="4 ta guruhda" to="/guruhlar" />
         <StatTile label="Bitta lid narxi" {...price} delta={{ value: -0.08, goodWhen: "down" }} />
       </TileGrid>
       <Card title="Qo'ng'iroqlar natijasi" note="Oxirgi 7 kun, 1 395 ta lid">
-        <StatusStrip counts={sampleCounts} legend />
+        <StatusStrip counts={sampleCounts} legend linkTo={(status) => `/lidlar?status=${status}`} />
       </Card>
     </>
   );
 }
 
 function Charts() {
-  const [days, setDays] = useState<"7" | "30">("30");
+  const [days, setDays] = useState<"1" | "7" | "30" | "731">("30");
   const points = samplePoints.slice(-Number(days));
   return (
     <>
@@ -119,8 +130,10 @@ function Charts() {
             value={days}
             onChange={setDays}
             options={[
+              { value: "1", label: "1 kun" },
               { value: "7", label: "7 kun" },
               { value: "30", label: "30 kun" },
+              { value: "731", label: "2 yil" },
             ]}
           />
         }
@@ -158,6 +171,26 @@ function Charts() {
           points={points.slice(-14)}
         />
       </Card>
+      <Card title="Uzun davr" note="90 kun">
+        <StackedBars
+          label="Natijalar, 90 kun"
+          series={[
+            { key: "keladi", name: t("status.keladi"), colour: STATUS_MARK.keladi },
+            { key: "kotarmadi", name: t("status.kotarmadi"), colour: STATUS_MARK.kotarmadi },
+          ]}
+          points={samplePoints.slice(-90)}
+        />
+      </Card>
+      <Card title="Ikki kun">
+        <LineTrend
+          label="Lidlar, oldingi davr bilan"
+          series={[
+            { key: "leads", name: "Shu davr", colour: "var(--accent)" },
+            { key: "previous", name: "Oldingi davr", colour: CONTEXT_COLOUR },
+          ]}
+          points={samplePoints.slice(-2)}
+        />
+      </Card>
       <Card title="Kurslar" note="Lidlar soni va ulushi">
         <HorizontalBars
           label="Kurslar bo'yicha lidlar"
@@ -169,6 +202,7 @@ function Charts() {
             { key: 4, name: "Mobilografiya", value: 133, to: "/lidlar?course_id=4" },
             { key: 5, name: "Massaj", value: 58, to: "/lidlar?course_id=5" },
             { key: 0, name: "Tanilmagan kurs", value: 191, to: "/lidlar?course_id=0", isRest: true },
+            { key: "tail", name: "Boshqa 6 ta kurs", value: 486, isTail: true },
           ]}
         />
       </Card>
@@ -180,8 +214,8 @@ function Charts() {
             { key: "handled", name: "Ishlov berildi", value: 1_298 },
             { key: "coming", name: "Keladi", value: 512, note: "«Keladi» belgisi bor: 412" },
             { key: "voucher", name: "Vaucher tizimida bor", value: 438 },
-            { key: "studying", name: "O'qiyapti", value: 297 },
-            { key: "finished", name: "Tugatgan", value: 121 },
+            { key: "studying", name: "O'qiyapti", value: 297, isWeakest: true },
+            { key: "finished", name: "Tugatgan", value: 121, step: "176 tasi hozir o'qiyapti" },
           ]}
         />
       </Card>
@@ -214,14 +248,25 @@ const LEAD_COLUMNS: Column<SampleLead>[] = [
     align: "end",
     cell: (row) => formatDateTime(row.receivedAt),
     sortValue: (row) => row.receivedAt,
-    phone: "line",
+    phone: "corner",
   },
 ];
 
+const CHIPS = [
+  { value: "neglected", label: "Qarovsiz" },
+  { value: "keladi", label: t("status.keladi"), icon: "status-keladi", iconClass: "text-keladi-text" },
+  { value: "kotarmadi", label: t("status.kotarmadi"), icon: "status-kotarmadi", iconClass: "text-kotarmadi-text" },
+  { value: "duplicates", label: "Takroriy" },
+] as const;
+
 function Table() {
   const [page, setPage] = useState(3);
+  const [chips, setChips] = useState<(typeof CHIPS)[number]["value"][]>(["keladi"]);
   return (
     <Card title="Oxirgi lidlar" flush>
+      <div className="pb-3">
+        <ToggleChips label="Tezkor filtrlar" chips={CHIPS} selected={chips} onChange={setChips} />
+      </div>
       <DataTable
         caption="Oxirgi lidlar"
         columns={LEAD_COLUMNS}
@@ -269,7 +314,11 @@ function Controls() {
             <Badge tone="warn">Tekshirib ko'ring</Badge>
             <Badge tone="danger">Yo'q</Badge>
           </Row>
-          <StatusStrip counts={{ keladi: 14, kotarmadi: 9, none: 2 }} className="w-40" />
+          {/* As in a table: the longer strip stands for more work */}
+          <div className="w-40 space-y-1.5">
+            <StatusStrip counts={{ keladi: 14, kotarmadi: 9, none: 2 }} outOf={25} />
+            <StatusStrip counts={{ keladi: 6, kotarmadi: 3, none: 1 }} outOf={25} />
+          </div>
         </div>
         <div className="space-y-4">
           <SearchInput label="Ism yoki telefon" onSearch={() => undefined} />
@@ -314,8 +363,25 @@ function States() {
       <Card flush>
         <LoadingRows />
       </Card>
+      <Card title="Yangilanmagan raqam">
+        <OldFigure />
+      </Card>
     </div>
   );
+}
+
+const HOURS_AGO = Date.now() - 3 * 3_600_000;
+
+/** The server could not refresh the figure: it stays, with a note about its age. */
+function OldFigure() {
+  const query = useQuery({
+    queryKey: ["old-figure"],
+    queryFn: () => Promise.reject<string>(new ApiError(503, "server")),
+    initialData: "1 395",
+    initialDataUpdatedAt: HOURS_AGO,
+    staleTime: 0,
+  });
+  return <QueryView query={query}>{(text) => <p className="text-figure font-semibold">{text}</p>}</QueryView>;
 }
 
 const SURFACES = ["bg-ground", "bg-sheet", "bg-sunken", "bg-raised", "bg-tabs", "bg-rule", "bg-rule-strong"];

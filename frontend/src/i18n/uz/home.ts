@@ -1,2 +1,60 @@
 /** Page «Bosh sahifa»: every key starts with "home.". */
-export const home = {} as const;
+export const home = {
+  // The first figure. It is about today, or about the latest day with data when today is not loaded yet.
+  "home.leads_of.today": "Bugungi lidlar",
+  "home.leads_of.yesterday": "Kechagi lidlar",
+  "home.leads_of.day": "{day} kuni kelgan lidlar",
+  "home.work_of.today": "Bugun ishlov berildi",
+  "home.work_of.yesterday": "Kecha ishlov berildi",
+  "home.work_of.day": "{day} kuni ishlov berildi",
+  "home.until": "{name}, {time} gacha",
+  "home.yesterday": "kecha {count} ta",
+  "home.today_not_loaded": "bugungi ma'lumot hali yuklanmagan",
+  "home.in_period": "{period} {count} ta",
+
+  // The other figures
+  "home.processed": "Ishlov berilgan",
+  "home.neglected": "Qarovsiz lidlar",
+  "home.week_keladi": "Shu hafta «keladi»",
+  "home.week_ago": "bir hafta oldin {count} ta",
+  "home.voucher": "Vaucher tizimida bor",
+  "home.voucher_found": "{found} ta lid",
+  "home.voucher_to_check": "{to_check} tasi tekshirilsin",
+  "home.voucher_not_loaded": "vaucher ro'yxati yuklanmagan",
+  "home.not_admitted": "Imtihonga qo'yilmaydi",
+  "home.attendance_not_loaded": "davomat yuklanmagan",
+  "home.cost_per_lead": "Bitta lid narxi",
+  "home.spent": "jami {sum} sarflandi",
+  "home.spent_on": "{days}: jami {sum}",
+  "home.cost_also": "yana {sums}",
+  "home.cost_no_data": "bu davrda reklama sarfi yo'q",
+  "home.cost_not_attributable": "bu filtr bo'yicha hisoblab bo'lmaydi",
+  "home.work_period": "{period} ishlov berildi",
+  "home.answer_time": "O'rtacha javob vaqti",
+  "home.answer_time_note": "ish vaqti hisobida",
+
+  // What needs attention. The number stands before the sentence, in a column of its own.
+  "home.alerts": "E'tibor bering",
+  "home.alerts.none": "Hozircha e'tibor talab qiladigan narsa yo'q.",
+  "home.alert.students_not_admitted": "ta o'quvchi imtihonga qo'yilmaydi, soati yetmagan ({groups}\u00a0ta\u00a0guruhda)",
+  "home.alert.students_cannot_reach": "ta o'quvchining soati endi hamma darsga kelsa ham yetmaydi ({groups}\u00a0ta\u00a0guruhda)",
+  "home.alert.students_behind_pace": "ta o'quvchi hozirgidek qatnashsa, imtihonga qo'yilmaydi ({groups}\u00a0ta\u00a0guruhda)",
+  "home.alert.neglected_leads": "ta lidga {hours} ish soatidan beri hech kim javob bermagan",
+  "home.alert.import_failed": "ta fayl yuklanmay qoldi: {source}",
+  "home.alert.import_stale": "kundan beri yangilanmagan: {source}",
+  "home.alert.import_missing": "Hali yuklanmagan: {source}",
+  "home.alert.unrecognized_cards": "ta kartochkani panel o'qiy olmadi (30 kunda, {share})",
+  "home.alert.unknown_courses": "ta lidning kursi tanilmadi (30 kunda, {share})",
+
+  // Below
+  "home.chart": "Kunlik lidlar",
+  "home.chart_work": "Kunlik ish",
+  "home.chart_days": "Grafik davri",
+  "home.chart_rest": "Qolganlari",
+  "home.results": "Qo'ng'iroqlar natijasi",
+  "home.results_of": "{period} kelgan {count} ta lid, {persons} kishi",
+  "home.results_of_work": "{period} ishlov berilgan {count} ta lid",
+  "home.courses": "Lidlar qaysi kursga",
+  "home.districts": "Lidlar qaysi tumandan",
+  "home.others": "Boshqalar",
+} as const;

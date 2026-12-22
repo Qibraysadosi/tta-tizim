@@ -16,15 +16,17 @@ const emptyMeta = { courses: [], districts: [], sources: [], operators: [], firs
 
 type Answer = () => Response | Promise<Response>;
 
-/** Answers by path; anything else is an empty /api/meta. */
+/** Answers by path. The data of the pages never arrives: what they do with it is tested with each page. */
 let server: Record<string, Answer>;
+const silence: Answer = () => new Promise(() => undefined);
 
 beforeEach(() => {
   setAccessToken(null);
-  server = { "/api/auth/refresh": () => refusal(401, "not_authenticated") };
-  vi.stubGlobal("fetch", (path: string) =>
-    Promise.resolve().then(() => server[path]?.() ?? Response.json(emptyMeta)),
-  );
+  server = {
+    "/api/auth/refresh": () => refusal(401, "not_authenticated"),
+    "/api/meta": () => Response.json(emptyMeta),
+  };
+  vi.stubGlobal("fetch", (path: string) => Promise.resolve().then(server[path] ?? silence));
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -130,6 +132,48 @@ describe("session", () => {
     await fillSignIn("operator", "namuna-parol");
     await heading("Bosh sahifa");
     expect(address()).toBe("/");
+  });
+
+  test("signing out in one tab ends the session in the others", async () => {
+    server["/api/auth/refresh"] = () => session("admin");
+    open("/lidlar");
+    await heading("Lidlar");
+    act(() => void window.dispatchEvent(new StorageEvent("storage", { key: "tta-signed-out", newValue: "1" })));
+    await heading("Panelga kirish");
+  });
+
+  test("somebody else's session, renewed in this tab, does not see what was loaded before", async () => {
+    server["/api/auth/refresh"] = () => session("admin");
+    const router = createMemoryRouter(routes, { initialEntries: ["/lidlar"] });
+    const queryClient = createQueryClient();
+    render(<App queryClient={queryClient} router={router} />);
+    await heading("Lidlar");
+    queryClient.setQueryData(["/api/leads"], "phones for the administrator");
+
+    server["/api/auth/refresh"] = () => Response.json({ access_token: "token", expires_in: 900, user: { ...sampleUser("operator"), id: 2 } });
+    server["/api/other"] = () => refusal(401, "not_authenticated");
+    await act(() => api.get("/api/other").catch(() => undefined));
+    expect(queryClient.getQueryData(["/api/leads"])).toBeUndefined();
+  });
+
+  test("nothing that was loaded outlives a sign-out or a sign-in", async () => {
+    server["/api/auth/refresh"] = () => session("admin");
+    server["/api/auth/logout"] = () => new Response(null, { status: 204 });
+    server["/api/auth/login"] = () => session("operator");
+    const queryClient = createQueryClient();
+    render(<App queryClient={queryClient} router={createMemoryRouter(routes, { initialEntries: ["/"] })} />);
+    await heading("Bosh sahifa");
+    queryClient.setQueryData(["/api/leads"], "phones for the administrator");
+    await userEvent.click(screen.getAllByRole("button", { name: "Profil: Namunaev Botir" })[0] as HTMLElement);
+    await userEvent.click(screen.getByRole("button", { name: "Chiqish" }));
+    await heading("Panelga kirish");
+    expect(queryClient.getQueryData(["/api/leads"])).toBeUndefined();
+
+    // A call that was still on its way at the sign-out may bring its answer afterwards.
+    queryClient.setQueryData(["/api/leads"], "phones for the administrator");
+    await fillSignIn("operator", "namuna-parol");
+    await heading("Bosh sahifa");
+    expect(queryClient.getQueryData(["/api/leads"])).toBeUndefined();
   });
 
   test("a failed sign-out is not passed off as a success", async () => {

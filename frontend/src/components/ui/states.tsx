@@ -3,12 +3,14 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { errorText } from "@/api/errors";
-import type { ImportKind } from "@/api/meta";
+import { type ImportKind, useMeta } from "@/api/meta";
 import { useCan } from "@/hooks/useAuth";
 import { t } from "@/i18n";
 import { cx } from "@/lib/cx";
+import { formatDateTime } from "@/lib/format";
 import { Button } from "./Button";
 import { buttonClass } from "./button-class";
+import { Card } from "./Card";
 import { Icon, type IconName } from "./icons";
 import { LoadingRows } from "./Skeleton";
 
@@ -66,6 +68,17 @@ export function NothingFound({ onClear }: { onClear?: () => void }) {
   );
 }
 
+/** An empty list: `source` was never imported, or it was and the filters leave nothing of it. */
+export function NoRows({ source, onClear }: { source: ImportKind; onClear?: () => void }) {
+  const { data: meta } = useMeta();
+  // Leads may also come without a file, through the API.
+  const isMissing =
+    source === "telegram"
+      ? meta?.first_day === null
+      : meta?.freshness.some(({ kind, last_import_at }) => kind === source && last_import_at === null);
+  return isMissing ? <NoData source={source} /> : <NothingFound onClear={onClear} />;
+}
+
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
     <EmptyState
@@ -88,24 +101,69 @@ interface QueryViewProps<Result> {
   query: UseQueryResult<Result>;
   /** Shown during the first load only; give it the shape of the content. */
   loading?: ReactNode;
+  /** Set it inside a `<Card flush>`, which leaves the padding to its content: an error then brings its own. */
+  isFlush?: boolean;
   children: (data: Result) => ReactNode;
+}
+
+/** The server did not confirm what is on the screen: figures of an hour ago must not pass for those of now. */
+function NotRefreshed({ dataUpdatedAt, isFetching, refetch }: UseQueryResult) {
+  return (
+    <div role="status" className="mb-3 flex items-center gap-2.5 bg-warn-soft px-4 text-small text-warn lg:rounded-control">
+      <Icon name={isFetching ? "retry" : "alert"} className={cx("size-4", isFetching && "animate-spin")} />
+      <p className="min-w-0 flex-1 py-1.5">
+        {t("error.not_refreshed", { time: formatDateTime(new Date(dataUpdatedAt).toISOString()) })}
+      </p>
+      <button
+        type="button"
+        onClick={() => void refetch()}
+        className="min-h-11 font-semibold underline underline-offset-2 lg:min-h-9"
+      >
+        {t("action.retry")}
+      </button>
+    </div>
+  );
 }
 
 /**
  * One way for every page to go from "loading" to "error" or "data". After a change of filters the old answer stays,
- * dimmed, until the new one arrives.
+ * dimmed and out of reach (nobody means to open a row that is about to go), until the new one arrives; when a later
+ * refresh fails, it stays with a note about its age.
  */
-export function QueryView<Result>({ query, loading = <LoadingRows />, children }: QueryViewProps<Result>) {
+export function QueryView<Result>({ query, loading = <LoadingRows />, isFlush, children }: QueryViewProps<Result>) {
   if (query.data !== undefined) {
     return (
       <div
         aria-busy={query.isPlaceholderData || undefined}
-        className={cx("transition-opacity", query.isPlaceholderData && "opacity-50")}
+        className={cx("min-w-0 transition-opacity", query.isPlaceholderData && "pointer-events-none opacity-50")}
       >
+        {query.isError && <NotRefreshed {...query} />}
         {children(query.data)}
       </div>
     );
   }
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  if (query.isError) {
+    const error = <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+    return isFlush ? <div className="px-4 lg:px-5">{error}</div> : error;
+  }
   return loading;
+}
+
+/**
+ * For "nothing here" inside a `QueryCards` while other filters load (`query.isPlaceholderData`): that answer is about the
+ * filters before, and nobody knows yet whether it is still true.
+ */
+export function LoadingCard() {
+  return (
+    <Card flush>
+      <LoadingRows />
+    </Card>
+  );
+}
+
+/** `QueryView` for content that brings its own cards: until there is content, the waiting and the error get one. */
+export function QueryCards<Result>(props: QueryViewProps<Result>) {
+  const { data, isError } = props.query;
+  const view = <QueryView {...props} />;
+  return data === undefined ? <Card flush={!isError}>{view}</Card> : view;
 }

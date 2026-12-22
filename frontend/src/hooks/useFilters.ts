@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { today } from "@/lib/dates";
-import { type Filters, keepFilterParams, NO_IDS, parseFilters, toQueryString, toUrlParams } from "@/lib/filters";
+import { type FilterField, type Filters, keepFilterParams, NO_IDS, parseFilters, toQueryString, toUrlParams } from "@/lib/filters";
+import { useToday } from "./useToday";
 
 export interface FiltersApi extends Filters {
   /** `from=…&to=…&course_id=…`: append it to an API path. Changes only when the filters do. */
@@ -12,11 +12,14 @@ export interface FiltersApi extends Filters {
   clear: () => void;
 }
 
-/** Filters of the current page. They live in the address, so a reload, a link and "back" keep them. */
-export function useFilters(): FiltersApi {
+/**
+ * Filters of the current page. They live in the address, so a reload, a link and "back" keep them.
+ * `fields` are the same as in the `<FilterBar>` of the page: only these go into `queryString`.
+ */
+export function useFilters(fields: readonly FilterField[]): FiltersApi {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const now = today();
+  const now = useToday();
   const filters = useMemo(() => parseFilters(new URLSearchParams(search), now), [search, now]);
 
   const update = useCallback(
@@ -38,10 +41,8 @@ export function useFilters(): FiltersApi {
 
   const clear = useCallback(() => update({ ids: NO_IDS }), [update]);
 
-  return useMemo(
-    () => ({ ...filters, queryString: toQueryString(filters), update, clear }),
-    [filters, update, clear],
-  );
+  const queryString = toQueryString(filters, fields);
+  return useMemo(() => ({ ...filters, queryString, update, clear }), [filters, queryString, update, clear]);
 }
 
 /**
