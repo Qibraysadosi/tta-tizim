@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # Notes about the work itself: they change often and must not cancel the check of the code before them.
+    paths-ignore: ["*.md", "holat/**"]
   pull_request:
 
 permissions:
