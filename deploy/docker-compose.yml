@@ -4,7 +4,7 @@ name: tta-panel
 
 services:
   app:
-    image: tta-panel:latest
+    image: ${COMPOSE_PROJECT_NAME:-tta-panel} # smoke-test.sh builds one of its own under another name
     build:
       context: ..
       dockerfile: deploy/Dockerfile
@@ -35,6 +35,8 @@ services:
 
   db:
     image: postgres:16-alpine
+    # Without the DETAIL lines, which quote the values of a refused row.
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_USER: tta
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD .env faylida yozilmagan}
@@ -51,6 +53,9 @@ services:
     shm_size: 128m
     restart: unless-stopped
     stop_grace_period: 60s
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
     logging: *logging
 
 networks:

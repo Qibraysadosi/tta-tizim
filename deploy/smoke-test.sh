@@ -36,6 +36,9 @@ check() { # check DESCRIPTION ACTUAL EXPECTED
 fetch() { curl --silent --show-error --fail --noproxy '*' "$@"; }
 field() { python3 -c "import json, sys; print(json.load(sys.stdin)$1)"; }
 in_app() { docker compose exec -T app "$@"; }
+restore() { # restore ANSWER FILE: tells what restore.sh reported
+    echo "$1" | sh deploy/restore.sh "$2" >restore.log 2>&1 && echo restored || echo refused
+}
 sql() { docker compose exec -T db psql -U tta -d tta -Atc "$1" </dev/null; }
 add_admin() { echo "$password" | in_app python -m app.cli create-admin --login "$1" --name "Sinov" --password-stdin; }
 login() {
@@ -82,23 +85,45 @@ check "import" "$(last_import status)" "done"
 check "new leads" "$(last_import rows_new)" 1
 
 step "Backup, an update that goes wrong, and back again"
+in_app sh -c 'mkdir -p /data/reports && head -c 300000 /dev/urandom >/data/reports/haftalik.xlsx'
 sh deploy/backup.sh
 backup=$(echo backups/baza_*.dump)
+touch -d '20 days ago' backups/* # old enough to be cleaned away, but not while it is being restored
 add_admin ikkinchi
+in_app rm /data/reports/haftalik.xlsx
 sql 'CREATE TABLE table_of_a_newer_version (id int)'
-check "answer other than HA" "$(echo ha | sh deploy/restore.sh "$backup" >/dev/null 2>&1 && echo restored || echo refused)" refused
+check "answer other than HA" "$(restore ha "$backup")" refused
 check "second account" "$(login ikkinchi | field '["user"]["login"]')" ikkinchi
-echo HA | sh deploy/restore.sh "$backup"
+check "answer HA" "$(restore HA "$backup")" restored
+check "what it reports" "$(tail -n 1 restore.log)" "Tiklandi: 1 ta lid, 1 ta foydalanuvchi. Panelni ochib, raqamlarni tekshiring."
 check "second account after the restore" "$(login ikkinchi | field '["detail"]["code"]')" login_failed
 check "table of the newer version" "$(sql "SELECT count(*) FROM pg_tables WHERE tablename = 'table_of_a_newer_version'")" 0
 token=$(login birinchi | field '["access_token"]')
 check "leads after the restore" "$(last_import rows_new)" 1
-check "copies in backups/" "$(find backups -name '*.dump' | wc -l | tr -d ' ')" 2
+check "file of a report" "$(in_app sh -c 'wc -c </data/reports/haftalik.xlsx')" 300000
+check "both copies are kept" "$(find backups -name '*.dump' | wc -l | tr -d ' ')" 2
 
-step "A damaged backup changes nothing"
+step "Files that must not be restored"
 head -c 3000 "$backup" >backups/baza_damaged.dump
-check "result" "$(echo HA | sh deploy/restore.sh backups/baza_damaged.dump >/dev/null 2>&1 && echo restored || echo refused)" refused
+cp "$backup" backups/baza_cut.dump
+head -c 100000 "$(echo "$backup" | sed 's/baza_/hisobotlar_/; s/dump$/tar/')" >backups/hisobotlar_cut.tar
+sql 'CREATE DATABASE other' && docker compose exec -T db psql -qU tta -d other -c 'CREATE TABLE bot (id int)' </dev/null
+docker compose exec -T db pg_dump -U tta -d other --format=custom </dev/null >backups/baza_other.dump
+check "damaged database" "$(restore HA backups/baza_damaged.dump)" refused
+check "damaged reports" "$(restore HA backups/baza_cut.dump)" refused
+check "backup of another program" "$(restore HA backups/baza_other.dump)" refused
 check "sign-in" "$(login birinchi | field '["user"]["role"]')" admin
+check "leads" "$(sql 'SELECT count(*) FROM leads')" 1
+check "file of a report" "$(in_app sh -c 'wc -c </data/reports/haftalik.xlsx')" 300000
+
+step "A backup under a name of its own, and one that fails"
+cp "$backup" backups/yangilashdan-oldin.dump
+check "renamed" "$(restore HA backups/yangilashdan-oldin.dump)" restored
+check "sign-in" "$(login birinchi | field '["user"]["role"]')" admin
+docker compose stop db
+check "without a database" "$(sh deploy/backup.sh failed >/dev/null 2>&1 && echo made || echo failed)" failed
+check "leftovers" "$(ls -A failed)" ""
+docker compose up -d --wait
 
 step "Restart"
 docker compose restart app

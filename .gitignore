@@ -20,6 +20,13 @@ htmlcov/
 data/
 backups/
 *.dump
+hisobotlar_*.tar
+chala.*/
+# Telegram eksporti va arxivlar
+result.json
+ChatExport_*/
+*.zip
+*.xls
 uploads/
 *.sqlite
 *.sqlite3

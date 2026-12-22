@@ -29,7 +29,7 @@ Texnik tomondan cheklov yo'q: panel tashqi bulut xizmatlariga bog'lanmagan, hamm
 | Protsessor | 1 yadro | 2 yadro |
 | Disk | 10 GB bo'sh joy | 20 GB |
 
-Yana: Docker (Compose bilan), Git va serverga ulangan domen yoki subdomen, masalan `panel.sizning-domen.uz`. Botlar turgan serverda Docker va Caddy allaqachon bor bo'lsa, qayta o'rnatish shart emas: panel ularga tegmaydi.
+Yana: Docker (Compose bilan), Git, [Caddy](https://caddyserver.com/docs/install) (HTTPS uchun) va serverga ulangan domen yoki subdomen, masalan `panel.sizning-domen.uz`. Botlar turgan serverda bular allaqachon bor bo'lsa, qayta o'rnatish shart emas: panel ularga tegmaydi.
 
 Docker bor-yo'qligini tekshirish:
 
@@ -37,22 +37,22 @@ Docker bor-yo'qligini tekshirish:
 docker compose version
 ```
 
-Versiya 2.20 yoki undan yangi bo'lsin ([shu versiyadan](https://github.com/docker/compose/releases/tag/v2.20.0) boshlab panel fayllari o'qiladi). Docker yo'q yoki eski bo'lsa, rasmiy yo'riqnoma: <https://docs.docker.com/engine/install/ubuntu/>.
+Versiya 2.21 yoki undan yangi bo'lsin (panel fayllariga kerakli imkoniyat [2.20 da](https://github.com/docker/compose/releases/tag/v2.20.0) qo'shilgan). Docker yo'q yoki eski bo'lsa, rasmiy yo'riqnoma: <https://docs.docker.com/engine/install/ubuntu/>. Botlar ishlab turgan serverda Docker'ni yangilash ularni bir necha daqiqaga to'xtatadi.
 
 ## 2. Panelni ishga tushirish
 
-Shu yo'riqnomadagi hamma buyruq repo papkasida (`tta-tizim`) bajariladi.
+Buyruqlar `root` foydalanuvchi va `/root/tta-tizim` papkasi uchun yozilgan. Papka boshqa joyda bo'lsa, yo'lni almashtiring. Har bir blok `cd /root/tta-tizim` bilan boshlanadi, uni tashlab ketmang: xuddi shu buyruq boshqa papkada, masalan bot papkasida bajarilsa, o'sha dasturga ta'sir qiladi.
 
 **1-qadam. Kodni yuklab oling.**
 
 ```sh
-git clone https://github.com/Qibraysadosi/tta-tizim.git
-cd tta-tizim
+git clone https://github.com/Qibraysadosi/tta-tizim.git /root/tta-tizim
 ```
 
 **2-qadam. Sozlama faylini yarating.**
 
 ```sh
+cd /root/tta-tizim
 sh deploy/init-env.sh
 ```
 
@@ -61,13 +61,17 @@ Buyruq `.env` faylini yaratadi, maxfiy kalit va baza parolini o'zi tanlaydi. Qo'
 **3-qadam. Ishga tushiring.** Birinchi marta 3–10 daqiqa ketadi.
 
 ```sh
+cd /root/tta-tizim
 docker compose up -d --build --wait
 ```
 
-**4-qadam. O'zingizga hisob oching.** Parol so'raladi; bo'sh qoldirsangiz, tasodifiy parol yaratib, bir marta ko'rsatadi.
+`port is already allocated` yoki `address already in use` chiqsa, 8010-portni boshqa dastur band qilgan: `.env` da `PANEL_PORT` ga boshqa son yozing (masalan 8011) va buyruqni qaytaring. Caddy sozlamasida ham (3-bo'lim) shu son tursin.
+
+**4-qadam. O'zingizga hisob oching.** `admin` va ismni o'zingiznikiga almashtiring. Parol so'raladi: yozayotganingizda ekranda ko'rinmaydi, kamida 8 belgi bo'lsin. Bo'sh qoldirsangiz, tasodifiy parol yaratib, bir marta ko'rsatadi.
 
 ```sh
-docker compose exec app python -m app.cli create-admin --login shohrux --name "Shohrux Yerjanov"
+cd /root/tta-tizim
+docker compose exec app python -m app.cli create-admin --login admin --name "Ism Familiya"
 ```
 
 **5-qadam. Tekshiring.**
@@ -78,21 +82,28 @@ curl http://127.0.0.1:8010/api/health
 
 `{"status":"ok", …}` chiqsa, panel ishlayapti. Hozircha u faqat shu serverning ichidan ochiladi.
 
-> **Avval sinab ko'rmoqchimisiz?** Bo'sh bazaga sintetik (o'ylab topilgan) ma'lumot yuklash mumkin:
-> `docker compose exec app python -m app.cli demo --folder /data/demo`.
-> Buyruq demo loginlar va parolni ko'rsatadi. Real ishni boshlashdan oldin bazani tozalang:
-> `docker compose down -v` (bu **hamma** ma'lumotni o'chiradi), so'ng 3-qadamdan qaytaring.
-
 ## 3. Domen va HTTPS
 
-1. Domen boshqaruvida `panel` nomli **A** yozuv qo'shing, qiymati — server IP manzili.
-2. Serverdagi `Caddyfile` ga [deploy/Caddyfile.example](../deploy/Caddyfile.example) dagi blokni qo'shing va `panel.example.uz` o'rniga o'z domeningizni yozing.
-3. Caddy sozlamasini qayta o'qiting: `sudo systemctl reload caddy`. Caddy Docker ichida ishlayotgan bo'lsa, quyidagi bandga qarang.
-4. Brauzerda `https://panel.sizning-domen.uz` ni oching. Sertifikatni Caddy o'zi oladi.
+**1-qadam.** Domen boshqaruvida `panel` nomli **A** yozuv qo'shing, qiymati — server IP manzili.
 
-**Caddy Docker ichida ishlasa.** Unda `127.0.0.1` — Caddy konteynerining o'zi, panel emas. Caddy'ni panel tarmog'iga ulang:
+**2-qadam.** Caddy qayerda ishlayotganini aniqlang:
 
-1. Caddy turgan `docker-compose.yml` da uning xizmatiga `tta-panel_web` tarmog'ini qo'shing. Xizmatda `networks` hali bo'lmasa, `default` ni ham yozing, aks holda u eski tarmog'idan (botlardan) uziladi:
+```sh
+systemctl is-active caddy                                    # active — serverning o'zida
+docker ps --format '{{.Names}}  {{.Image}}' | grep -i caddy  # qator chiqsa — Docker ichida
+```
+
+**3-qadam. Caddy serverning o'zida bo'lsa.** `/etc/caddy/Caddyfile` oxiriga [deploy/Caddyfile.example](../deploy/Caddyfile.example) dagi blokni qo'shing, `panel.example.uz` o'rniga o'z domeningizni yozing, so'ng: `sudo systemctl reload caddy`.
+
+**3-qadam. Caddy Docker ichida bo'lsa.** Unda `127.0.0.1` — Caddy konteynerining o'zi, panel emas. Shuning uchun Caddy'ni panel tarmog'iga ulaysiz. Tarmoqni panel yaratadi, u oldin ishga tushgan bo'lsin.
+
+1. Caddy papkasini toping (`NOMI` — 2-qadamda chiqqan birinchi so'z):
+
+   ```sh
+   docker inspect NOMI --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}'
+   ```
+
+2. O'sha papkadagi compose faylida Caddy xizmatiga tarmoq qo'shing. Xizmatda `networks` hali bo'lmasa, `default` ni ham yozing, aks holda Caddy botlardan uziladi:
 
    ```yaml
    services:
@@ -105,12 +116,13 @@ curl http://127.0.0.1:8010/api/health
        external: true
    ```
 
-2. `Caddyfile` dagi blokda `127.0.0.1:8010` o'rniga `tta-panel:8000` yozing.
-3. O'sha papkada `docker compose up -d`, so'ng `docker compose exec -w /etc/caddy caddy caddy reload` ([Caddy hujjati](https://caddyserver.com/docs/running)). Birinchi `caddy` — xizmat nomi, sizda boshqacha bo'lishi mumkin.
+   Xizmatda `network_mode: host` yozilgan bo'lsa, tarmoq qo'shmang: bunday Caddy `127.0.0.1:8010` ni o'zi ko'radi.
+3. `Caddyfile` ga namunadagi blokni qo'shing, domenni yozing va `127.0.0.1:8010` o'rniga `tta-panel:8000` qo'ying.
+4. **Caddy papkasida** bajaring: `docker compose up -d`, so'ng `docker compose exec -w /etc/caddy caddy caddy reload` ([Caddy hujjati](https://caddyserver.com/docs/running)). Birinchi `caddy` — xizmat nomi, sizda boshqacha bo'lishi mumkin.
 
-Panel Caddy'dan oldin ishga tushgan bo'lsin: tarmoqni panel yaratadi.
+**4-qadam.** Brauzerda `https://panel.sizning-domen.uz` ni oching. Sertifikatni Caddy o'zi oladi.
 
-Caddy'siz (faqat HTTP) kirib bo'lmaydi: kirish cookie'si faqat HTTPS orqali yuboriladi. Lokal sinov uchun `.env` da `COOKIE_SECURE=false` qiling, internetda esa hech qachon bunday qoldirmang.
+Panelga `http://` orqali kirmang: kirish cookie'si faqat HTTPS orqali yuboriladi, sahifa yangilanganda qayta kirish so'raladi. Lokal sinov uchun `.env` da `COOKIE_SECURE=false` qilsa bo'ladi, internetda esa hech qachon.
 
 ## 4. Birinchi kirish va birinchi fayllar
 
@@ -126,57 +138,82 @@ Kundalik ishlatish — [QOLLANMA.md](QOLLANMA.md).
 Qo'lda olish:
 
 ```sh
+cd /root/tta-tizim
 sh deploy/backup.sh
 ```
 
-Har safar `backups/` papkasiga ikkita fayl tushadi: `baza_….dump` va `hisobotlar_….tar`. 14 kundan eskisi o'chiriladi (`KEEP_DAYS=30 sh deploy/backup.sh` — 30 kun). Har kecha soat 03:00 da avtomatik olish uchun `crontab -e` ga shu qatorni qo'shing (yo'lni o'zingiznikiga almashtiring):
+Oxirida `Tayyor: …` chiqsa, nusxa olindi. `XATO: nusxa OLINMADI` chiqsa — olinmadi, sababi yuqorida yozilgan. `backups/` papkasiga ikkita fayl tushadi: `baza_….dump` va `hisobotlar_….tar`.
+
+**Har kecha avtomatik.** `crontab -e` ga shu qatorni qo'shing:
 
 ```text
-0 3 * * * cd /root/tta-tizim && sh deploy/backup.sh >> /var/log/tta-backup.log 2>&1
+0 3 * * * cd /root/tta-tizim && sh deploy/backup.sh >> backups/zaxira.log 2>&1
 ```
 
-Nusxa shu serverning o'zida tursa, server ishdan chiqqanda u ham yo'qoladi. Haftada bir marta `backups/` ni boshqa joyga ko'chiring. Faylda odamlarning ma'lumoti bor — ochiq joyda saqlamang.
+Soat 03:00 — server vaqti. Server UTC da bo'lsa (`date` buyrug'i ko'rsatadi), bu Toshkentda 08:00.
 
-Tiklash (hozirgi ma'lumot o'rniga nusxadagisi yoziladi):
+**Ertasi kuni albatta tekshiring,** keyin haftada bir marta: oxirgi fayllar bugungi sana bilan turibdimi, diskda joy bormi.
 
 ```sh
+cd /root/tta-tizim
+ls -lh backups | tail -4
+df -h .
+```
+
+Fayl yo'q bo'lsa, sababi `backups/zaxira.log` da.
+
+- 14 kundan eski nusxalar o'chiriladi. 30 kun saqlash uchun **cron qatorining o'zida** `KEEP_DAYS=30 sh deploy/backup.sh` deb yozing.
+- Nusxa shu serverning o'zida tursa, server ishdan chiqqanda u ham yo'qoladi. Haftada bir marta o'z kompyuteringizga yuklab oling: `scp -r root@SERVER_IP:/root/tta-tizim/backups .` Ichida odamlarning ma'lumoti bor — ochiq joyda saqlamang.
+- `.env` nusxaga kirmaydi. Uning **nusxasini** alohida, ishonchli joyda saqlang; faylning o'zi shu papkada qolsin.
+
+**Tiklash** (hozirgi ma'lumot o'rniga nusxadagisi yoziladi):
+
+```sh
+cd /root/tta-tizim
 sh deploy/restore.sh backups/baza_2026-12-22_03-00-00.dump
 ```
 
-Buyruq avval so'raydi: davom etish uchun `HA` deb yozasiz. So'ng hozirgi holatdan ham nusxa oladi, ya'ni adashib tiklasangiz, orqaga qaytish mumkin. Yonidagi `hisobotlar_….tar` ham o'zi tiklanadi. Nusxa buzuq bo'lib chiqsa, panel hozirgi ma'lumoti bilan qoladi.
+Davom etish uchun `HA` deb yozasiz. Panel avval hozirgi holatdan ham nusxa oladi, ya'ni adashib tiklasangiz, orqaga qaytish mumkin. Yonidagi `hisobotlar_….tar` o'zi tiklanadi. Fayl buzuq yoki boshqa dasturniki bo'lsa, hozirgi ma'lumot o'zgarmaydi. Oxirida nechta lid va foydalanuvchi tiklangani yoziladi: kutganingizga mosmi, qarang.
 
-`.env` nusxaga kirmaydi. Uni alohida, ishonchli joyda saqlang.
-
-Zaxira ishlashini bilishning yagona yo'li — tiklab ko'rish. Buni oyda bir marta sinov serverida qiling.
+Zaxira ishlashini bilishning yagona yo'li — tiklab ko'rish. Oyda bir marta sinab ko'ring.
 
 ## 6. Yangilash
 
 ```sh
-sh deploy/backup.sh
-git pull
-docker compose up -d --build --wait
+cd /root/tta-tizim
+sh deploy/backup.sh && git pull && docker compose up -d --build --wait
 ```
 
-Baza tuzilishi o'zgargan bo'lsa, panel ishga tushganda o'zi yangilaydi. Muammo chiqsa, oldingi versiyaga shunday qaytiladi:
+Bitta qatorda yozing: nusxa olinmasa, yangilanish ham boshlanmaydi. Baza tuzilishi o'zgargan bo'lsa, panel ishga tushganda o'zi yangilaydi.
+
+**Oldingi versiyaga qaytish.** Yangilashdan keyin kiritilgan ma'lumot yo'qoladi.
 
 ```sh
-git log --oneline -5                   # oldingi versiyaning belgisini toping
-git checkout <belgi>
+cd /root/tta-tizim
+git reflog -5                              # ikkinchi qator boshidagi belgi — oldingi versiya
+git checkout BELGI
 docker compose build
 sh deploy/restore.sh backups/baza_….dump   # yangilashdan oldin olingan nusxa
 ```
 
-Keyin yana yangi versiyaga o'tish uchun: `git checkout main`, so'ng shu bo'lim boshidagi buyruqlar.
+Keyin yana yangi versiyaga o'tish: `git checkout main`, so'ng shu bo'lim boshidagi buyruqlar.
+
+**Oyda bir marta** Python va PostgreSQL ning xavfsizlik tuzatishlarini ham oling:
+
+```sh
+cd /root/tta-tizim
+sh deploy/backup.sh && docker compose pull db && docker compose build --pull && docker compose up -d --wait
+```
 
 ## 7. Telegram Mini App
 
-Panelni Telegram ichida, login-parolsiz ochish uchun. Panel botga hech narsa yozmaydi, token faqat Telegram yuborgan imzoni tekshirishga ishlatiladi.
+Panelni Telegram ichida, login-parolsiz ochish uchun. Panel botga hech narsa yozmaydi: token bilan faqat Telegram imzosini tekshiradi. **Tokenni parol kabi saqlang:** uni bilgan odam panelga ulangan istalgan xodim nomidan kira oladi.
 
 > **Yordamchi bot tugmasini almashtirib yubormang.** Bitta botda menyu tugmasi bitta. Yordamchi botda u o'z Mini App'ini ochayotgan bo'lsa, panel havolasini yozsangiz, o'sha Mini App tugmasi yo'qoladi. Shuning uchun panelga alohida bot oching: [@BotFather](https://t.me/BotFather) da `/newbot`.
 
 1. @BotFather da: `/mybots` → panel boti → **Bot Settings** → **Menu Button** → havolaga `https://panel.sizning-domen.uz` ni yozing ([Telegram hujjati](https://core.telegram.org/bots/webapps#launching-mini-apps-from-the-menu-button), 2026-12-22 da tekshirilgan).
 2. Shu botning tokenini `.env` ga yozing: `TELEGRAM_BOT_TOKEN=…`
-3. Panelni qayta ishga tushiring: `docker compose up -d`.
+3. Panelni qayta ishga tushiring: `cd /root/tta-tizim && docker compose up -d`.
 4. Kim kira olishini belgilang: Sozlamalar → Foydalanuvchilar → odam → **Telegram ID**. ID ni bilish oson: odam Mini App'ni ochsa, panel «hisobingiz ulanmagan» deb o'sha odamning ID raqamini ko'rsatadi, u sizga yuboradi.
 5. Botni ochib, menyu tugmasini bosing — panel darrov ochilishi kerak.
 
@@ -186,28 +223,68 @@ Telegram ma'lumoti 24 soat amal qiladi (`TELEGRAM_INIT_MAX_AGE_MINUTES`); ilova 
 
 ## 8. Boshqa serverga ko'chirish
 
-1. Eski serverda: `sh deploy/backup.sh`.
-2. Yangi serverda 2-bo'limning 1–3-qadamlarini bajaring. `.env` faylini eski serverdan ko'chiring (`SECRET_KEY` o'zgarsa, hamma qayta kirishi kerak bo'ladi, xolos).
-3. Nusxaning ikkala faylini (`baza_….dump` va `hisobotlar_….tar`) yangi serverdagi `backups/` papkasiga ko'chirib, `sh deploy/restore.sh backups/baza_….dump` bilan tiklang.
-4. Domenning A yozuvini yangi IP ga o'zgartiring.
-5. Hammasi ishlashiga ishonch hosil qilgach, eski serverdagi ma'lumotni o'chiring: `docker compose down -v` va `backups/` papkasi.
+`YANGI_IP` — yangi server manzili. Tartibini o'zgartirmang: `.env` yangi serverda panel birinchi marta ishga tushishidan **oldin** turishi kerak.
+
+1. **Yangi serverda** kodni yuklab oling (2-bo'lim, 1-qadam). Hali hech narsani ishga tushirmang.
+2. **Eski serverda** panelni to'xtating, nusxa oling va fayllarni yuboring. Shundan keyin eski panelga ma'lumot kiritilmaydi.
+
+   ```sh
+   cd /root/tta-tizim
+   docker compose stop app
+   sh deploy/backup.sh
+   ssh root@YANGI_IP 'mkdir -p /root/tta-tizim/backups'
+   scp .env root@YANGI_IP:/root/tta-tizim/
+   scp backups/baza_….dump backups/hisobotlar_….tar root@YANGI_IP:/root/tta-tizim/backups/
+   ```
+
+3. **Yangi serverda** ishga tushiring va tiklang:
+
+   ```sh
+   cd /root/tta-tizim
+   docker compose up -d --build --wait
+   sh deploy/restore.sh backups/baza_….dump
+   ```
+
+4. Yangi serverda Caddy'ni sozlang (3-bo'lim) va zaxira uchun cron qatorini qo'shing (5-bo'lim).
+5. Domenning A yozuvini yangi IP ga o'zgartiring, panelni ochib tekshiring.
+6. Hammasi ishlaganiga ishonch hosil qilgach, eski serverni tozalang: cron qatorini olib tashlang, so'ng `cd /root/tta-tizim && docker compose down -v` (**hamma** ma'lumotni o'chiradi) va `backups/`, `.env` fayllarini o'chiring.
 
 ## 9. Muammo chiqsa
 
-| Belgi | Sababi va yechimi |
-|---|---|
-| `POSTGRES_PASSWORD .env faylida yozilmagan` | `.env` yo'q yoki qiymat bo'sh. 2-qadamga qayting |
-| `SECRET_KEY must be set…` | `SECRET_KEY` bo'sh yoki 32 belgidan qisqa |
-| `password authentication failed for user "tta"` | Baza birinchi ishga tushganda boshqa parol bilan yaratilgan. `.env` dagi parolni o'sha qiymatga qaytaring (bo'sh bazada `down -v` qilib boshidan boshlasa ham bo'ladi) |
-| Kirgandan keyin darrov chiqarib yuboradi | Panel `http://` orqali ochilgan. HTTPS dan foydalaning |
-| `413` xatosi fayl yuklaganda | Fayl `MAX_UPLOAD_MB` dan katta. `.env` dagi qiymatni va Caddy'dagi `max_size` ni oshiring |
-| Tiklashdan keyin panel ochilmaydi, jurnalda `Can't locate revision` | Nusxa yangiroq versiyadan olingan. Avval kodni yangilang: `git pull`, so'ng `docker compose up -d --build --wait` |
-| Tiklash `pg_dump` xatosi bilan to'xtadi | Hozirgi baza buzilgan, undan nusxa olib bo'lmayapti. Shunda ham davom etish: `NO_BACKUP=1 sh deploy/restore.sh …` |
-| Import «uzildi» deb turibdi | Import paytida server qayta ishga tushgan. Faylni qayta yuklang — takror qator qo'shilmaydi |
-| Parol unutilgan | Yangi admin yarating (4-qadam, boshqa login bilan), so'ng eski hisobga Sozlamalarda yangi parol bering |
+Avval jurnalni oching, so'ng jadvaldan o'sha yozuvni qidiring:
 
-Jurnalni ko'rish: `docker compose logs --tail 100 app`. Jurnalda ism va telefonlar yozilmaydi.
+```sh
+cd /root/tta-tizim
+docker compose ps
+docker compose logs --tail 60 app
+```
+
+| Yozuv yoki belgi | Sababi va yechimi |
+|---|---|
+| `no configuration file provided` yoki `.env: no such file` | Boshqa papkadasiz: `cd /root/tta-tizim`. Papka to'g'ri bo'lsa, `.env` yo'q: 2-bo'lim, 2-qadam |
+| `POSTGRES_PASSWORD .env faylida yozilmagan` | `.env` da qiymat bo'sh qolgan. Saqlab qo'ygan nusxangizdan qaytaring. Panel hali ishga tushmagan bo'lsa: `rm .env && sh deploy/init-env.sh` |
+| `SECRET_KEY must be set…` | `.env` da `SECRET_KEY` bo'sh yoki 32 belgidan qisqa |
+| `password authentication failed for user "tta"` | `.env` dagi parol bazanikidan boshqa, masalan `.env` yo'qolib, yangisi yaratilgan. **Ma'lumot joyida, hech narsani o'chirmang.** Jadval ostidagi buyruq bazaga yangi parolni beradi |
+| `port is already allocated`, `address already in use` | Port band: `.env` da `PANEL_PORT` ni o'zgartiring, Caddy sozlamasida ham |
+| Sahifa yangilansa, qayta kirish so'raydi | Panel `http://` orqali ochilgan. HTTPS dan foydalaning |
+| Fayl yuklaganda `413` | Fayl `MAX_UPLOAD_MB` dan katta. `.env` dagi qiymatni va Caddy'dagi `max_size` ni oshiring, so'ng `docker compose up -d` |
+| Import «uzildi» deb turibdi | Import paytida server qayta ishga tushgan. Faylni qayta yuklang — takror qator qo'shilmaydi |
+| Tiklash yarmida uzildi, panel ochilmayapti | `docker compose up -d --wait`. Hozirgi ma'lumot joyida; tiklashni qaytadan boshlang |
+| Tiklashdan keyin `Can't locate revision` | Nusxa yangiroq versiyadan. `git checkout main && git pull`, so'ng `docker compose up -d --build --wait` |
+| Tiklash nusxa ololmay to'xtadi | Avval diskni tekshiring: `df -h .` Joy bo'lsa, hozirgi baza buzilgan: `NO_BACKUP=1 sh deploy/restore.sh …` |
+| Parol unutilgan | Yangi admin yarating (2-bo'lim, 4-qadam, boshqa login bilan), so'ng eski hisobga Sozlamalarda yangi parol bering |
+
+Baza parolini `.env` dagiga moslash (hech narsani o'chirmaydi):
+
+```sh
+cd /root/tta-tizim
+docker compose up -d
+docker compose exec db sh -c "psql -U tta -c \"ALTER ROLE tta PASSWORD '\$POSTGRES_PASSWORD'\""
+docker compose up -d --wait
+```
+
+Panel jurnaliga qidiruv so'zlari, ism va telefonlar yozilmaydi. Caddy esa panel o'chiq turgan paytdagi so'rovlar manzilini o'z jurnaliga yozadi, unda qidirilgan ism ham bo'lishi mumkin.
 
 ## 10. Sozlamalar ro'yxati
 
-Hammasi `.env` da, izohlari bilan — [.env.example](../.env.example). Qoidalar, ish vaqti, reaksiyalar ma'nosi, tabel imzolovchilari kabi ish sozlamalari esa panelning o'zida — **Sozlamalar** sahifasida.
+Hammasi `.env` da, izohlari bilan — [.env.example](../.env.example). `.env` o'zgargach: `cd /root/tta-tizim && docker compose up -d` (`restart` yetmaydi). Qoidalar, ish vaqti, reaksiyalar ma'nosi, tabel imzolovchilari kabi ish sozlamalari esa panelning o'zida — **Sozlamalar** sahifasida.
