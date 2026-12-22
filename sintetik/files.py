@@ -87,28 +87,15 @@ def write_telegram_group(world: World, path: Path) -> Path:
     """The linked discussion group: automatic copies of the posts, comments and reactions with names."""
     entries: list[tuple[datetime, int, dict[str, Any]]] = []
     for lead in world.leads:
-        reactions = [
-            {
-                "type": "emoji",
-                "count": 1,
-                "emoji": EMOJI[status],
-                "recent": [
-                    {
-                        "from": OPERATORS[op][0],
-                        "from_id": f"user{OPERATOR_IDS[op]}",
-                        "date": at.strftime("%Y-%m-%dT%H:%M:%S"),
-                    }
-                ],
-            }
-            for op, (status, at) in _last_reactions(lead).items()
-        ]
         post: dict[str, Any] = {
             "from": CHANNEL_NAME,
             "from_id": f"channel{CHANNEL_ID}",
             "forwarded_from": CHANNEL_NAME,
+            "forwarded_from_id": f"channel{CHANNEL_ID}",
+            "saved_from": CHANNEL_NAME,
             **_text(lead.text),
         }
-        if reactions:
+        if reactions := _reactions(lead):
             post["reactions"] = reactions
         entries.append((lead.at + timedelta(seconds=1), lead.message_id, post))
         entries += [
@@ -135,6 +122,29 @@ def write_telegram_group(world: World, path: Path) -> Path:
             body = {"reply_to_message_id": group_ids[channel_message], **body}
         messages.append({"id": number, "type": "message", **_stamp(at), **body})
     return _dump(path, "TA lidlar muhokamasi (sintetik)", "private_supergroup", GROUP_ID, messages)
+
+
+def _reactions(lead: SyntheticLead) -> list[dict[str, Any]]:
+    """One entry per emoji; people are named with the latest first and only with a local date."""
+    people: dict[str, list[tuple[datetime, int]]] = {}
+    for operator, (status, at) in _last_reactions(lead).items():
+        people.setdefault(EMOJI[status], []).append((at, operator))
+    return [
+        {
+            "type": "emoji",
+            "count": len(own),
+            "emoji": emoji,
+            "recent": [
+                {
+                    "from": OPERATORS[operator][0],
+                    "from_id": f"user{OPERATOR_IDS[operator]}",
+                    "date": at.strftime("%Y-%m-%dT%H:%M:%S"),
+                }
+                for at, operator in sorted(own, reverse=True)
+            ],
+        }
+        for emoji, own in people.items()
+    ]
 
 
 def _dump(path: Path, name: str, kind: str, chat_id: int, messages: list[dict[str, Any]]) -> Path:

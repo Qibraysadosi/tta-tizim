@@ -19,7 +19,7 @@ from app.core.permissions import ROLE_PERMISSIONS, Permission
 from app.core.security import TokenKind, create_token, token_lifetime
 from app.models import User
 from app.models.enums import Role
-from app.schemas.auth import LoginRequest, PasswordChange, SessionOut, SessionUser
+from app.schemas.auth import LoginRequest, PasswordChange, SessionOut, SessionUser, TelegramLogin
 from app.services import audit, users
 
 COOKIE_NAME = "tta_refresh"
@@ -44,6 +44,18 @@ def login(body: LoginRequest, request: Request, response: Response, db: Db) -> S
     user = users.sign_in(db, body.login, body.password, request)
     db.commit()
     return _open_session(response, user)
+
+
+@router.post("/telegram")
+def login_with_telegram(body: TelegramLogin, request: Request, db: Db) -> SessionOut:
+    """Automatic sign-in inside the Telegram Mini App.
+
+    No refresh cookie: Telegram Web shows the panel in a frame, where browsers drop it. The Mini App signs
+    in again with the same `initData` instead.
+    """
+    user = users.sign_in_with_telegram(db, body.init_data, request)
+    db.commit()
+    return _session(user)
 
 
 @router.post("/refresh")
@@ -88,6 +100,10 @@ def me(current: Annotated[CurrentUser, Depends(get_current_user)]) -> SessionUse
 
 def _open_session(response: Response, user: User) -> SessionOut:
     _set_refresh_cookie(response, user)
+    return _session(user)
+
+
+def _session(user: User) -> SessionOut:
     return SessionOut(
         access_token=create_token(TokenKind.ACCESS, user.id, user.token_version),
         expires_in=int(token_lifetime(TokenKind.ACCESS).total_seconds()),

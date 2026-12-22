@@ -1,0 +1,92 @@
+"""Share of leads that are in the voucher system.
+
+lead  course  district   citizen
+1     Massaj  Yunusobod  found
+2     Massaj  Yunusobod  found
+3     Massaj  Chilonzor  not found
+4     SMM     Chilonzor  found, but gone from the latest voucher list
+5     –       –          found
+6     SMM     Yunusobod  not checked yet (no row in `matches`)
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import NamedTuple
+
+import pytest
+from sqlalchemy.orm import Session
+
+from app.models.enums import ParseState
+from app.services.metrics.coverage import Coverage, coverage_by, voucher_coverage
+from app.services.metrics.filters import UNKNOWN, Filters, GroupBy
+from tests.factories import make_citizen, make_course, make_district, make_lead, make_match
+
+DAY = date(2026, 12, 22)
+TODAY = Filters(DAY, DAY)
+
+
+class Ids(NamedTuple):
+    massaj: int
+    smm: int
+    yunusobod: int
+    chilonzor: int
+
+
+@pytest.fixture
+def ids(db: Session) -> Ids:
+    massaj, smm = make_course(db, "Massaj").id, make_course(db, "SMM").id
+    yunusobod, chilonzor = make_district(db, "Yunusobod").id, make_district(db, "Chilonzor").id
+    first, second = (make_lead(db, course_id=massaj, district_id=yunusobod) for _ in range(2))
+    citizen = make_citizen(db)
+    make_match(db, first, citizen)
+    make_match(db, second, citizen)  # two applications of one person: both leads are covered
+    make_match(db, make_lead(db, course_id=massaj, district_id=chilonzor))
+    retired = make_citizen(db, is_active=False)
+    make_match(db, make_lead(db, course_id=smm, district_id=chilonzor), retired)
+    make_match(db, make_lead(db), make_citizen(db))
+    make_lead(db, course_id=smm, district_id=yunusobod)
+    make_match(db, make_lead(db, parse_state=ParseState.UNRECOGNIZED), citizen)
+    return Ids(massaj, smm, yunusobod, chilonzor)
+
+
+def test_coverage_of_a_day(db: Session, ids: Ids) -> None:
+    coverage = voucher_coverage(db, TODAY)
+    assert coverage == Coverage(leads=6, found=3)  # 1, 2 and 5
+    assert coverage.found_share == 0.5
+
+
+def test_coverage_by_district_and_course(db: Session, ids: Ids) -> None:
+    by_district = {
+        g.key: (g.coverage.found, g.coverage.leads) for g in coverage_by(db, TODAY, GroupBy.DISTRICT)
+    }
+    assert by_district == {ids.yunusobod: (2, 3), ids.chilonzor: (0, 2), None: (1, 1)}
+    by_course = coverage_by(db, TODAY, GroupBy.COURSE)
+    assert [(g.key, g.coverage.found, g.coverage.leads) for g in by_course] == [
+        (ids.massaj, 2, 3),
+        (ids.smm, 0, 2),
+        (None, 1, 1),
+    ]
+    assert [g.coverage.found_share for g in by_course] == [2 / 3, 0.0, 1.0]
+
+
+def test_coverage_with_filters(db: Session, ids: Ids) -> None:
+    here = Filters(DAY, DAY, course_ids=(ids.massaj, UNKNOWN), district_ids=(ids.yunusobod, ids.chilonzor))
+    assert voucher_coverage(db, here) == Coverage(leads=3, found=2)
+    nobody = voucher_coverage(db, Filters(DAY, DAY, course_ids=(999,)))
+    assert nobody == Coverage(leads=0, found=0)
+    assert nobody.found_share is None
+
+
+def test_empty_period_has_no_coverage(db: Session, ids: Ids) -> None:
+    january = Filters(date(2026, 1, 1), date(2026, 1, 31))
+    assert voucher_coverage(db, january) is None
+    assert coverage_by(db, january, GroupBy.DISTRICT) == []
+
+
+def test_without_a_voucher_list_coverage_is_unknown_not_zero(db: Session) -> None:
+    make_match(db, make_lead(db))
+    coverage = voucher_coverage(db, TODAY)
+    assert coverage == Coverage(leads=1, found=None)
+    assert coverage.found_share is None
+    assert [g.coverage.found for g in coverage_by(db, TODAY, GroupBy.COURSE)] == [None]

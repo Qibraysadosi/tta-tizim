@@ -30,6 +30,7 @@ from app.models import AuditLog, Operator, User
 from app.models.enums import Role
 from app.schemas.users import UserCreate, UserUpdate
 from app.services import audit
+from app.services.telegram_auth import InitDataError, telegram_user_id
 
 MIN_PASSWORD_LENGTH = 8
 # A whole office may share one address, so an address is allowed more failures than a single login.
@@ -69,6 +70,39 @@ def verify_credentials(db: Session, login: str, password: str, request: Request)
     audit.record(db, audit.LOGIN_FAILED, user=user, request=request, object_type="login", object_id=digest)
     db.commit()
     return None
+
+
+def sign_in_with_telegram(db: Session, init_data: str, request: Request) -> User:
+    """The account linked to the Telegram user who opened the Mini App.
+
+    Forged data counts as a failed sign-in of this address. A genuine but unknown Telegram user learns his own
+    id: the administrator needs it to link the account.
+    """
+    settings = get_settings()
+    if settings.telegram_bot_token is None:
+        raise ApiError(503, "telegram_not_configured")
+    digest = keyed_digest("telegram")
+    _limit_attempts(db, digest, client_ip(request))
+    try:
+        telegram_id = telegram_user_id(
+            init_data,
+            settings.telegram_bot_token.get_secret_value(),
+            now=utc_now(),
+            max_age=timedelta(minutes=settings.telegram_init_max_age_minutes),
+        )
+    except InitDataError as error:
+        if error.code == "telegram_data_invalid":  # an app left open for a day is not an attack
+            audit.record(db, audit.LOGIN_FAILED, request=request, object_type="login", object_id=digest)
+            db.commit()
+        raise ApiError(401, error.code) from None
+    user = db.scalar(select(User).where(User.telegram_id == telegram_id, User.is_active))
+    if user is None:
+        raise ApiError(403, "telegram_not_linked", telegram_id=telegram_id)
+    user.last_login_at = utc_now()
+    audit.record(
+        db, audit.LOGIN, user=user, request=request, object_type="login", object_id=digest, via="telegram"
+    )
+    return user
 
 
 def _limit_attempts(db: Session, login_digest: str, ip: str | None) -> None:

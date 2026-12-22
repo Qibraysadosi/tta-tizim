@@ -1,0 +1,402 @@
+"""The lead card parser: many layouts in, the same fields out."""
+
+from __future__ import annotations
+
+import time
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+
+from app.models.enums import ParseState, SourceCode
+from app.services.leads_card import (
+    DEFAULT_FORMATS,
+    CardFormats,
+    CardLayout,
+    ParsedCard,
+    guess_source,
+    may_be_card,
+    parse_card,
+    place_words,
+)
+from app.services.normalize import COURSE_NOISE, DISTRICT_NOISE, DictEntry, DictionaryIndex
+from tests.leads.cards import (
+    SAMPLE_META,
+    SAMPLE_SHORT,
+    SAMPLE_SITE,
+    SAMPLE_UNTIDY,
+    CardCase,
+    built_cases,
+)
+
+PHONE = "+998001112233"
+OTHER_PHONE = "+998001112244"
+
+SAMPLES = [
+    CardCase("sample/meta", SAMPLE_META),
+    CardCase(
+        "sample/site",
+        SAMPLE_SITE,
+        name="Жасур",
+        phones=("+998001112244", "+998001112255"),
+        age=31,
+        district="Qibray",
+        course="komp savodxonlik",
+    ),
+    CardCase(
+        "sample/untidy",
+        SAMPLE_UNTIDY,
+        name="malika",
+        phones=("+998001112266", "+998001112277"),
+        age=16,
+        district="chilonzor t",
+        course="massaj, vizaj",
+    ),
+]
+CASES = [*SAMPLES, *built_cases()]
+
+
+def numbers(card: ParsedCard) -> tuple[str, ...]:
+    return tuple(phone.e164 or phone.raw for phone in card.phones)
+
+
+def fields(card: ParsedCard) -> dict[str, Any]:
+    """Only what was found."""
+    found = {
+        "name": card.raw_name,
+        "phones": numbers(card),
+        "age": card.age,
+        "district": card.raw_district,
+        "course": card.raw_course,
+    }
+    return {key: value for key, value in found.items() if value}
+
+
+def test_enough_different_cards() -> None:
+    assert len({case.text for case in CASES}) == len(CASES) >= 40
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case.id)
+def test_same_person_in_every_layout(case: CardCase) -> None:
+    card = parse_card(case.text)
+    assert (card.raw_name or None, numbers(card), card.age, card.raw_district, card.raw_course) == (
+        case.name,
+        case.phones,
+        case.age,
+        case.district,
+        case.course,
+    )
+    assert card.state == ParseState.OK
+
+
+# --- single fields --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Ism: Dilnoza\nFamiliya: Karimova\nOtasining ismi: Alisher qizi", "Karimova Dilnoza Alisher qizi"),
+        ("Ism, familiya: Karimova Dilnoza", "Karimova Dilnoza"),
+        ("Ism-sharifi: Karimova Dilnoza", "Karimova Dilnoza"),
+        ("Mijoz ismi: O'g'iloy", "O'g'iloy"),
+        ("Ism: Lola (onasi Karima)", "Lola"),
+        ("Ism: Lola 00 111 22 33", "Lola"),
+        ("Ism: Lola, 24 yosh, Qibray", "Lola"),
+        ("Ism: Raqamova Kursiya", "Raqamova Kursiya"),  # begins like a label, but is a name
+        ("Ism: yo'q", ""),
+        ("Ism: 12345", ""),
+        ("𝐈𝐬𝐦: 𝐋𝐨𝐥𝐚", "Lola"),
+        ("Ism:\u00a0Lo\u200bla\u00a0", "Lola"),
+    ],
+)
+def test_name(text: str, expected: str) -> None:
+    assert parse_card(f"{text}\nKurs: massaj").raw_name == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Tel: 00 111 22 33\nTel: 00 111 22 44", (PHONE, OTHER_PHONE)),
+        ("Tel: 001112233 / 00-111-22-44", (PHONE, OTHER_PHONE)),
+        ("00–111–22–33", (PHONE,)),  # typographic dashes
+        ("Tel: 00 111 22 33\nRaqami: +998 (00) 111 22 33", (PHONE,)),
+        ("Tel: 00 111 22", ("00 111 22",)),
+        ("Tel: 00 111 22\nQo'shimcha aloqa: 00 111 22 33", ("00 111 22", PHONE)),
+        ("Qo'shimcha raqam: 00 111 22 44\nTelefon raqami: 00 111 22 33", (PHONE, OTHER_PHONE)),
+        ("Onasining telefoni: 00 111 22 44\nTel: 00 111 22 33", (PHONE, OTHER_PHONE)),
+        ("Ism: Lola 00 111 22 33", (PHONE,)),
+        ("Tuman: Qibray, tel 00 111 22 33", (PHONE,)),
+        ("00 111 22 33", (PHONE,)),
+        ("Aloqaga chiqish: 00 111 22 33", (PHONE,)),
+        ("WhatsApp: 00 111 22 33", (PHONE,)),  # an unknown label with a real number
+        ("ID: 1234567", ()),
+        ("Tel: yo'q", ()),
+        ("Tel: 7", ()),
+        ("Sana: 22.12.2026 10:15:00", ()),
+        ("22.12.2026 10:15", ()),
+        ("Narxi 1 500 000 so'm", ()),
+    ],
+)
+def test_phones(text: str, expected: tuple[str, ...]) -> None:
+    assert numbers(parse_card(f"{text}\nKurs: massaj")) == expected
+
+
+def test_main_phone_first_and_raw_text_kept() -> None:
+    phones = parse_card(SAMPLE_SITE).phones
+    assert [(phone.raw, phone.e164) for phone in phones] == [
+        ("+998(00)111-22-44", "+998001112244"),
+        ("+998001112255", "+998001112255"),
+    ]
+
+
+def test_extra_contact_is_not_the_name() -> None:
+    text = "Raqami: 00 111 22 33\nQo'shimcha aloqa: JASUR | p:+998001112244\nTuman: Qibray"
+    assert fields(parse_card(text)) == {"phones": (PHONE, OTHER_PHONE), "district": "Qibray"}
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("24", 24),
+        ("24 yosh", 24),
+        ("24 da", 24),
+        ("yoshim 24", 24),
+        ("99", 99),
+        ("4", None),
+        ("124", None),
+        ("2002", None),
+        ("18-25", None),
+        ("yigirma", None),
+    ],
+)
+def test_age(value: str, expected: int | None) -> None:
+    assert parse_card(f"Ism: Lola\nYoshi: {value}").age == expected
+
+
+def test_preferred_label_wins_over_the_order_of_lines() -> None:
+    card = parse_card("Viloyat: Toshkent\nManzil: Navoiy ko'chasi\nTuman: Qibray\nKasbi: hamshira\nKurs: SMM")
+    assert fields(card) == {"district": "Qibray", "course": "SMM"}
+    assert parse_card("Tuman: yo'q\nManzil: Qibray").raw_district == "Qibray"
+
+
+def test_value_may_stand_on_the_next_line_but_a_dash_is_an_answer() -> None:
+    card = parse_card("Ism:\nLola\nTuman: -\n00 111 22 33\nKurs -\nmassaj")
+    assert fields(card) == {"name": "Lola", "phones": (PHONE,), "course": "massaj"}
+
+
+def test_label_without_separator_does_not_replace_a_clear_one() -> None:
+    card = parse_card("Ism: Lola\nManzil: Qibray, tuman markazi")
+    assert card.raw_district == "Qibray"
+
+
+# --- cards without labels -------------------------------------------------------------------------------
+
+COURSES = DictionaryIndex(
+    [
+        DictEntry(1, "Massaj", ("massajist",)),
+        DictEntry(2, "Vizaj"),
+        DictEntry(3, "Kompyuter savodxonligi", ("komp savodxonlik", "kompyuter")),
+    ],
+    noise=COURSE_NOISE,
+    strict=True,
+)
+DISTRICTS = DictionaryIndex(
+    [
+        DictEntry(1, "Chilonzor", ("Чиланзар",)),
+        DictEntry(2, "Mirzo Ulug'bek", ("Ulug'bek",)),
+        DictEntry(3, "Navbahor"),
+        DictEntry(4, "Toshkent shahri", ("Toshkent",), is_fallback=True),
+    ],
+    noise=DISTRICT_NOISE,
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (SAMPLE_SHORT, {"name": "Malika", "phones": (PHONE,), "course": "massaj", "district": "Chilonzor"}),
+        (
+            "👤 Malika\n📞 00 111 22 33\n🎂 20\n📚 kompyuter savodxonligi\n📍 Mirzo Ulug'bek",
+            {
+                "name": "Malika",
+                "phones": (PHONE,),
+                "age": 20,
+                "course": "kompyuter savodxonligi",
+                "district": "Mirzo Ulug'bek",
+            },
+        ),
+        (
+            "Малика 20 ёшда 001112233 массаж Чиланзар",
+            {"name": "Малика", "phones": (PHONE,), "age": 20, "course": "массаж", "district": "Чиланзар"},
+        ),
+        (
+            "Chilonzor, massaj, 00 111 22 33, Malika Karimova",
+            {"name": "Malika Karimova", "phones": (PHONE,), "course": "massaj", "district": "Chilonzor"},
+        ),
+        (
+            "Malika Chilonzor massaj 00 111 22 33 / 00 111 22 44",
+            {"name": "Malika", "phones": (PHONE, OTHER_PHONE), "course": "massaj", "district": "Chilonzor"},
+        ),
+        (
+            "Navbahor, 00 111 22 33, massaj, Chilonzor",
+            {"name": "Navbahor", "phones": (PHONE,), "course": "massaj", "district": "Chilonzor"},
+        ),
+        (
+            "Malika - 00 111 22 33 - Toshkent shahri, Chilonzor tumani - massaj kursi",
+            {
+                "name": "Malika",
+                "phones": (PHONE,),
+                "course": "massaj kursi",
+                "district": "Toshkent shahri, Chilonzor tumani",
+            },
+        ),
+        (
+            "🆕 Yangi lid keldi!\n@malika_01\nhttps://t.me/malika_01\nMalika\n00 111 22 3\nvizaj",
+            {"name": "Malika", "phones": ("00 111 22 3",), "course": "vizaj"},
+        ),
+        ("Yangi lid: Malika, 00 111 22 33", {"name": "Malika", "phones": (PHONE,)}),
+        ("Malika tel: 00 111 22 33 massaj", {"name": "Malika", "phones": (PHONE,), "course": "massaj"}),
+        ("massaj 00 111 22 33", {"phones": (PHONE,), "course": "massaj"}),
+        ("Malika, 00 111 22 33, ingliz tili", {"name": "Malika", "phones": (PHONE,)}),
+    ],
+)
+def test_short_cards(text: str, expected: dict[str, Any]) -> None:
+    card = place_words(parse_card(text), COURSES, DISTRICTS)
+    assert fields(card) == expected
+    assert card.state == ParseState.OK
+
+
+def test_words_that_no_dictionary_knows_are_kept() -> None:
+    card = place_words(parse_card("Malika, 00 111 22 33, ingliz tili"), COURSES, DISTRICTS)
+    assert card.words == ("ingliz tili",)
+
+
+def test_dictionaries_complete_a_card_that_only_had_a_phone() -> None:
+    card = parse_card("00 111 22 33, Mirzo Ulug'bek 2")
+    assert card.state == ParseState.PARTIAL
+    placed = place_words(card, COURSES, DISTRICTS)
+    assert (placed.state, placed.raw_district) == (ParseState.OK, "Mirzo Ulug'bek 2")
+
+
+# --- states ---------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "state"),
+    [
+        ("Ism: Lola\nTel: 00 111 22 33", ParseState.OK),
+        ("Ism: Lola\nKurs: massaj", ParseState.OK),
+        ("Tel: 00 111 22 33\nYosh: 20", ParseState.OK),
+        ("Ism: Lola", ParseState.PARTIAL),
+        ("Tel: 00 111 22", ParseState.PARTIAL),
+        ("Kurs: massaj\nTuman: Qibray", ParseState.PARTIAL),
+        ("Yoshi 24", ParseState.PARTIAL),
+        ("1234567", ParseState.PARTIAL),
+        ("Ism:\nTel:", ParseState.UNRECOGNIZED),
+        ("Malika Chilonzor", ParseState.UNRECOGNIZED),
+        ("Kurs boshlandi", ParseState.UNRECOGNIZED),
+        ("Kurs", ParseState.UNRECOGNIZED),
+        ("", ParseState.UNRECOGNIZED),
+    ],
+)
+def test_state(text: str, state: ParseState) -> None:
+    assert parse_card(text).state == state
+
+
+ADVERT = """🎓 BEPUL KURSLAR!
+Buxgalteriya, massaj va vizaj kurslariga qabul davom etmoqda.
+Joylar soni cheklangan, shoshiling, do'stlaringizga ham ulashing.
+Manzil: Chilonzor tumani
+Telefon: +998 00 111 22 33"""
+FREE_TEXT = (
+    "Assalomu alaykum, 00 111 22 33 raqamiga telefon qilib yuboringlar, singlim massajga yozilmoqchi edi,"
+    " qachon boshlanishini ham aytib qo'ysangiz"
+)
+NEWS = "Hurmatli hamkasblar! Ertaga soat 10:00 da yig'ilish bo'ladi, hammani kutamiz."
+FOREIGN = [
+    # text, should somebody look at it
+    (ADVERT, True),
+    (ADVERT + " Batafsil ma'lumot" * 25, False),
+    (FREE_TEXT, True),
+    (NEWS, False),
+    ("Hisobot 22.12.2026: 15 ta", False),
+    ("Nom: Lola\nBo'lim: 3-qavat", True),
+    ("🆕 YANGI ARIZA", True),
+    ("The quick brown fox jumps over the lazy dog", False),
+    ("今日は良い天気ですね", False),
+    ("👍👍👍", False),
+]
+
+
+@pytest.mark.parametrize(("text", "is_suspect"), FOREIGN)
+def test_text_that_is_no_card(text: str, is_suspect: bool) -> None:
+    assert parse_card(text) == ParsedCard()
+    assert may_be_card(text) == is_suspect
+
+
+# --- formats and sources --------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "author", "source", "label"),
+    [
+        (SAMPLE_META, None, SourceCode.META_FORM, "meta_forma"),
+        (SAMPLE_UNTIDY, None, SourceCode.META_FORM, "meta_forma"),
+        ("Исм: Лола\nТелефон рақами: 001112233\nкурс: СММ", None, SourceCode.META_FORM, "meta_forma"),
+        (SAMPLE_SITE, None, SourceCode.SITE, "yangi_ariza"),
+        ("Янги ариза\nТел: 001112233", None, SourceCode.SITE, "yangi_ariza"),
+        ("Ismi: Lola\nRaqami: 001112233\nTuman: Qibray", None, SourceCode.SITE, "yangi_ariza"),
+        ("📩 Instagramdan\nMalika\n001112233", None, SourceCode.INSTAGRAM_BOT, "instagram"),
+        (SAMPLE_META, "TA Instagram bot", SourceCode.INSTAGRAM_BOT, "meta_forma"),
+        (SAMPLE_SHORT, None, SourceCode.OTHER, "short"),
+        ("Ism: Lola\nTel: 001112233", "Aziza", SourceCode.OTHER, "labelled"),
+    ],
+)
+def test_source_and_format(text: str, author: str | None, source: SourceCode, label: str) -> None:
+    assert guess_source(text, author) == source
+    assert parse_card(text).format == label
+
+
+def test_new_words_and_layouts_need_no_code() -> None:
+    text = "TELEMARKETING\nAbonent: Lola\nQurilma: 001112233\nFakultet: Dizayn"
+    unknown = parse_card(text)  # nothing is guessed when most labels are strange, but the phone is not lost
+    assert (fields(unknown), unknown.state) == ({"phones": (PHONE,)}, ParseState.PARTIAL)
+
+    stored = DEFAULT_FORMATS.model_dump(mode="json")  # as it will lie in the settings
+    stored["name"].append("abonent")
+    stored["phone"].append("qurilma")
+    stored["course"].append("fakultet")
+    stored["layouts"].insert(0, {"name": "telemarketing", "source": "manual", "phrases": ["telemarketing"]})
+    formats = CardFormats.model_validate(stored)
+
+    card = parse_card(text, formats)
+    assert fields(card) == {"name": "Lola", "phones": (PHONE,), "course": "Dizayn"}
+    assert card.format == "telemarketing"
+    assert guess_source(text, formats=formats) == SourceCode.MANUAL
+    assert may_be_card("Telemarketing", formats)
+
+
+def test_empty_entries_of_the_settings_match_nothing() -> None:
+    layout = CardLayout(name="bo'sh", source=SourceCode.SITE, phrases=("", "🔥"), labels=("",))
+    formats = CardFormats(name=("", "ism"), layouts=(layout,))
+    assert guess_source(SAMPLE_META, formats=formats) == SourceCode.OTHER
+    assert parse_card(SAMPLE_META, formats).raw_name == "Dilnoza Karimova"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["a" + "-" * 50_000 + "1", "9" * 50_000, "Ism: " * 20_000, "1 " * 50_000 + "so'm", "tel" + " " * 50_000],
+)
+def test_hostile_text_is_read_quickly(text: str) -> None:
+    started = time.process_time()
+    parse_card(f"00 111 22 33\n{text}")
+    parse_card(text)
+    may_be_card(text)
+    assert time.process_time() - started < 1
+
+
+def test_formats_refuse_unknown_settings() -> None:
+    with pytest.raises(ValidationError):
+        CardFormats.model_validate({"nmae": ["ism"]})
+    with pytest.raises(ValidationError):
+        CardLayout.model_validate({"name": "", "source": "site"})

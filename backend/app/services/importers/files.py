@@ -1,0 +1,228 @@
+"""Opens uploaded XLSX and CSV files as sheets of plain rows, or says why it cannot.
+
+Rows are streamed, so a sheet is never held in memory as a whole. Formulas are never evaluated: only the
+results saved in the file are read. Hidden columns and sheets are left out, nobody is supposed to see them.
+"""
+
+from __future__ import annotations
+
+import codecs
+import csv
+import io
+import mmap
+import re
+from collections import Counter
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
+from contextlib import contextmanager, suppress
+from dataclasses import dataclass
+from functools import partial
+from itertools import repeat
+from pathlib import Path
+from typing import Any, BinaryIO
+from zipfile import ZipFile
+
+from defusedxml.ElementTree import iterparse  # type: ignore[import-untyped]
+from openpyxl.reader.excel import ExcelReader
+from openpyxl.styles.stylesheet import apply_stylesheet
+from openpyxl.worksheet._reader import COL_TAG, DATA_TAG, ROW_TAG, WorkSheetParser
+
+from app.services.importers.base import ImportFailed
+from app.services.importers.cells import Row, plain_row
+
+MB = 1024 * 1024
+
+# Guards against files that are small on disk and huge in memory. A real sheet of 200 000 rows unpacks to
+# about 150 MB and shrinks 10-50 times when packed.
+MAX_UNPACKED = 500 * MB
+MAX_SHARED_STRINGS = 150 * MB  # the only part of a workbook that is loaded as a whole
+MAX_PACK_RATIO = 200
+SMALL_ENOUGH = 20 * MB  # below this size a high ratio is harmless
+EXCEL_ROWS = 1_048_576
+MAX_COLUMNS = 512
+
+HEAD_BYTES = 64 * 1024
+
+_ZIP = b"PK\x03\x04"
+_OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # container of old .xls files and of encrypted .xlsx files
+_ENCRYPTED = "EncryptedPackage".encode("utf-16-le")
+_UTF16 = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+_BINARY = re.compile(rb"[\x00-\x08\x0e-\x1f]")
+_DELIMITERS = ",;\t"
+
+
+@dataclass(frozen=True, slots=True)
+class Sheet:
+    """A visible worksheet, or a whole CSV file. Every call of `open_rows` reads from the top again."""
+
+    name: str
+    open_rows: Callable[[], Iterator[Row]]
+
+
+@contextmanager
+def open_sheets(path: Path) -> Iterator[list[Sheet]]:
+    """The sheets of an XLSX or CSV file. The type is judged by content, never by the file name."""
+    with path.open("rb") as source:
+        head = source.read(HEAD_BYTES)
+        if head.startswith(_ZIP):
+            _check_archive(source)
+            yield _workbook_sheets(source)
+            return
+    _check_text(path, head)
+    yield [_csv_sheet(path, head)]
+
+
+def _check_archive(source: BinaryIO) -> None:
+    """Refuse archives that are no workbook or would unpack to an absurd size (a "zip bomb").
+
+    The sizes are taken from the archive's own directory. That is safe: `zipfile` never returns more data
+    than declared there.
+    """
+    with _broken_file(), ZipFile(source) as archive:
+        entries = archive.infolist()
+    names = {entry.filename for entry in entries}
+    if "content.xml" in names:  # OpenDocument, the format of LibreOffice
+        raise ImportFailed("file_not_xlsx")
+    if not any(name.startswith("xl/") for name in names):
+        raise ImportFailed("file_not_table")
+    unpacked = sum(entry.file_size for entry in entries)
+    packed = sum(entry.compress_size for entry in entries)
+    strings = sum(e.file_size for e in entries if e.filename.lower().endswith("sharedstrings.xml"))
+    is_bomb = unpacked > SMALL_ENOUGH and unpacked > packed * MAX_PACK_RATIO
+    if is_bomb or unpacked > MAX_UNPACKED or strings > MAX_SHARED_STRINGS:
+        raise ImportFailed("file_unpacks_too_large")
+
+
+@contextmanager
+def _broken_file() -> Iterator[None]:
+    """Whatever a parser raises on a damaged file means the same to the user: the file cannot be read."""
+    try:
+        yield
+    except ImportFailed:
+        raise
+    except Exception as error:
+        raise ImportFailed("file_broken") from error
+
+
+class _WorkbookReader(ExcelReader):
+    """Loads the cells and what is needed to understand them, nothing else.
+
+    openpyxl refuses a whole file because of one page setting, colour or property that it does not know, and
+    files written by web systems are full of these. Here they are never looked at.
+    """
+
+    def read(self) -> None:
+        self.read_manifest()
+        self.read_strings()
+        self.read_workbook()
+        # Styles tell dates from numbers. Without them dates arrive as day numbers, as parse_date expects.
+        with suppress(Exception):
+            apply_stylesheet(self.archive, self.wb)
+
+    def visible_sheets(self) -> list[Sheet]:
+        return [
+            Sheet(sheet.name, partial(self._rows, link.target))
+            for sheet, link in self.parser.find_sheets()
+            if sheet.state == "visible" and "chartsheet" not in link.Type and link.target in self.valid_files
+        ]
+
+    def _rows(self, path: str) -> Iterator[Row]:
+        book: Any = self.wb
+        hidden: set[int] = set()
+        previous = 0
+        with _broken_file(), self.archive.open(path) as source:
+            parser = WorkSheetParser(
+                source,
+                self.shared_strings,
+                data_only=True,
+                epoch=book.epoch,
+                date_formats=book._date_formats,
+                timedelta_formats=book._timedelta_formats,
+            )
+            for _event, element in iterparse(source):
+                if element.tag == COL_TAG and element.get("hidden") in ("1", "true"):
+                    last = min(int(element.get("max")), MAX_COLUMNS)
+                    hidden.update(range(int(element.get("min")), last + 1))
+                elif element.tag == ROW_TAG:
+                    number, cells = parser.parse_row(element)
+                    element.clear()
+                    if number > EXCEL_ROWS:
+                        raise ImportFailed("file_broken")
+                    yield from repeat((), number - previous - 1)  # rows that the file leaves out
+                    previous = number
+                    yield _cells_in_order(cells, hidden)
+                elif element.tag == DATA_TAG:
+                    return
+
+
+def _cells_in_order(cells: Iterable[Mapping[str, Any]], hidden: Collection[int]) -> Row:
+    """A row from cells that name their column, counted from 1; empty cells may be missing."""
+    places = {cell["column"]: cell["value"] for cell in cells if cell["column"] <= MAX_COLUMNS}
+    return plain_row(
+        None if column in hidden else places.get(column) for column in range(1, max(places, default=0) + 1)
+    )
+
+
+def _workbook_sheets(source: BinaryIO) -> list[Sheet]:
+    with _broken_file():
+        reader = _WorkbookReader(source, read_only=True, data_only=True, keep_links=False)
+        reader.read()
+        return reader.visible_sheets()
+
+
+def _check_text(path: Path, head: bytes) -> None:
+    """Refuse files that are certainly not CSV, naming the reason when the user can do something about it."""
+    if head.startswith(_OLE):
+        with path.open("rb") as source, mmap.mmap(source.fileno(), 0, access=mmap.ACCESS_READ) as content:
+            is_encrypted = content.find(_ENCRYPTED) >= 0
+        raise ImportFailed("file_has_password" if is_encrypted else "file_not_xlsx")
+    if head.startswith(_UTF16):
+        return
+    text = head.removeprefix(codecs.BOM_UTF8).lstrip()
+    if text.startswith(b"<"):  # web systems like to save an HTML or XML table under the name .xls
+        raise ImportFailed("file_not_xlsx")
+    if _BINARY.search(head) or text.startswith((b"{", b"[")):
+        raise ImportFailed("file_not_table")
+
+
+def _csv_sheet(path: Path, head: bytes) -> Sheet:
+    encoding = _csv_encoding(path, head)
+    with path.open(encoding=encoding, errors="replace", newline="") as source:
+        sample = source.read(HEAD_BYTES)
+    marker = re.match(r"sep=([,;\t])\r?\n", sample)  # a hint that Excel writes for itself
+    delimiter = marker[1] if marker else _csv_delimiter(sample)
+
+    def open_rows() -> Iterator[Row]:
+        with _broken_file(), path.open(encoding=encoding, errors="replace", newline="") as source:
+            for values in csv.reader((line.replace("\0", "") for line in source), delimiter=delimiter):
+                yield plain_row(values[:MAX_COLUMNS])
+
+    return Sheet("", open_rows)
+
+
+def _csv_encoding(path: Path, head: bytes) -> str:
+    """UTF-16 and UTF-8 announce or prove themselves; anything else is the old Cyrillic Windows encoding."""
+    if head.startswith(_UTF16):
+        return "utf-16"
+    if head.startswith(codecs.BOM_UTF8):
+        return "utf-8-sig"
+    decoder = codecs.getincrementaldecoder("utf-8")()
+    try:
+        with path.open("rb") as source:
+            while chunk := source.read(MB):
+                decoder.decode(chunk)
+        decoder.decode(b"", final=True)
+    except UnicodeDecodeError:
+        return "cp1251"
+    return "utf-8"
+
+
+def _csv_delimiter(sample: str) -> str:
+    """The separator that splits the most lines into the same number of columns (at least two)."""
+    complete_lines = sample.rpartition("\n")[0] or sample
+
+    def score(delimiter: str) -> tuple[int, int]:
+        reader = csv.reader(io.StringIO(complete_lines, newline=""), delimiter=delimiter)
+        widths = Counter(len(row) for row in reader if len(row) > 1)
+        return max(((lines, width) for width, lines in widths.items()), default=(0, 0))
+
+    return max(_DELIMITERS, key=score)

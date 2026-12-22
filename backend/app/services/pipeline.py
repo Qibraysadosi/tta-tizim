@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from sqlalchemy.orm import Session
+from app.services.duplicates import link_duplicates
+from app.services.importers.base import ImportContext
+from app.services.leads_state import refresh_leads
 
-from app.models.enums import ImportKind
 
-
-def after_import(db: Session, kind: ImportKind) -> None:
-    """Bring derived data up to date after new rows of `kind` have been written (the caller commits)."""
+def after_import(ctx: ImportContext) -> None:
+    """Bring derived data up to date after an importer has written its rows (the caller commits)."""
+    if ctx.touched_leads:
+        refresh_leads(ctx.db, ctx.settings, ctx.touched_leads)
+        link_duplicates(ctx.db, ctx.touched_leads)

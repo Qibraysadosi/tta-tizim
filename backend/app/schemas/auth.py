@@ -23,6 +23,10 @@ class LoginRequest(BaseModel):
     password: Password
 
 
+class TelegramLogin(BaseModel):
+    init_data: str = Field(max_length=8192, description="`Telegram.WebApp.initData`, unchanged")
+
+
 class PasswordChange(BaseModel):
     current_password: Password
     new_password: Password
