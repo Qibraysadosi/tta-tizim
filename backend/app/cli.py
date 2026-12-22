@@ -9,12 +9,15 @@ import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from getpass import getpass
+from pathlib import Path
 
 from pydantic import ValidationError
 
 from app.api.errors import ApiError
+from app.core.clock import local_today
+from app.core.config import REPO_DIR, get_settings
 from app.db.seed import ensure_defaults
-from app.db.session import session_scope
+from app.db.session import get_sessionmaker, session_scope
 from app.main import app
 from app.models.enums import Role
 from app.schemas.users import UserCreate
@@ -98,6 +101,37 @@ def _seed(_args: argparse.Namespace) -> int:
     return 0
 
 
+def _demo_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--password", help="uchala hisobning paroli; berilmasa, tasodifiy yaratiladi")
+    parser.add_argument("--folder", type=Path, help="namunaviy fayllar papkasi (odatda DATA_DIR/namunalar)")
+    parser.add_argument("--leads", type=int, default=8000, help="lidlar soni (odatda 8000)")
+
+
+def _demo(args: argparse.Namespace) -> int:
+    """An empty database gets half a year of an invented centre; a database in use is left alone."""
+    sys.path.append(str(REPO_DIR))  # the generator lives next to backend/, not inside it
+    from sintetik.world import WorldConfig
+
+    from app.services import demo
+
+    folder: Path = args.folder or get_settings().data_dir / "namunalar"
+    password = args.password or _random_password()
+    config = WorldConfig(end=local_today(), leads=args.leads)
+    print("Sintetik ma'lumot tayyorlanyapti, bir-ikki daqiqa kuting.", flush=True)
+    try:
+        for batch in demo.fill(get_sessionmaker(), folder, config, password):
+            print(f"  {batch.file_name}: {batch.rows_new} ta yangi qator", flush=True)
+    except demo.DemoRefused:
+        print("Xato: bazada ma'lumot bor. Demo faqat bo'sh bazaga yuklanadi.", file=sys.stderr)
+        return 1
+    except demo.DemoFailed as error:
+        print("Xato: {} yuklanmadi ({}).".format(*error.args), file=sys.stderr)
+        return 1
+    print(f"Tayyor. Fayllar: {folder}")
+    print(f"Loginlar: {', '.join(role.value for role in demo.ACCOUNTS)}. Hammasining paroli: {password}")
+    return 0
+
+
 def _print_openapi(_args: argparse.Namespace) -> int:
     print(json.dumps(app.openapi(), ensure_ascii=False, indent=2))
     return 0
@@ -107,6 +141,7 @@ def _print_openapi(_args: argparse.Namespace) -> int:
 COMMANDS: dict[str, Command] = {
     "create-admin": Command("administrator hisobini yaratish", _create_admin, _admin_arguments),
     "seed": Command("boshlang'ich lug'atlarni (tumanlar, kurslar) to'ldirish", _seed),
+    "demo": Command("bo'sh bazani sintetik ma'lumot bilan to'ldirish", _demo, _demo_arguments),
     "openapi": Command("API sxemasini (OpenAPI, JSON) chiqarish", _print_openapi),
 }
 
