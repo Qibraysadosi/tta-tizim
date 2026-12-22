@@ -34,7 +34,7 @@ export const FILTER_FIELDS = ["course", "district", "source", "operator"] as con
 
 export type FilterField = (typeof FILTER_FIELDS)[number];
 
-/** Selects the rows whose course, district, source or operator was not recognised. */
+/** Selects the rows whose course, district or operator was not recognised. The source is always known. */
 export const UNKNOWN_ID = 0;
 
 export interface Filters {
@@ -79,7 +79,8 @@ const isNamedPeriod = (value: string | null): value is NamedPeriod =>
 const sorted = (ids: readonly number[]) => [...new Set(ids)].sort((a, b) => a - b);
 
 function readIds(params: URLSearchParams, field: FilterField): number[] {
-  return sorted(params.getAll(`${field}_id`).filter((text) => /^\d{1,9}$/.test(text)).map(Number));
+  const ids = params.getAll(`${field}_id`).filter((text) => /^\d{1,9}$/.test(text)).map(Number);
+  return sorted(field === "source" ? ids.filter((id) => id !== UNKNOWN_ID) : ids);
 }
 
 /** Reads the address bar. Anything unusable is ignored: a mistyped link must still open the page. */

@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { language, languages, t, tn } from ".";
 import { createTranslator } from "./translator";
-import { uz } from "./uz";
+import { parts, uz } from "./uz";
 
 test("fills parameters and groups the digits of numbers", () => {
   expect(t("filter.remove", { name: "Massaj" })).toBe("«Massaj» filtrini olib tashlash");
@@ -38,4 +38,10 @@ test("Uzbek is the language of the panel", () => {
 test("Uzbek texts use the plain apostrophe and no letters of another alphabet", () => {
   const wrong = Object.entries(uz).filter(([, text]) => /[ʻʼ‘’`]|[а-яёўқғҳ]/i.test(text));
   expect(wrong).toEqual([]);
+});
+
+test("every key is defined in one file only", () => {
+  const keys = Object.values(parts).flatMap((part) => Object.keys(part));
+  expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([]);
+  expect(keys).toHaveLength(Object.keys(uz).length);
 });

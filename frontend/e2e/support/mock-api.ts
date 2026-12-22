@@ -16,7 +16,7 @@ const PERMISSIONS: Record<Role, string[]> = {
 
 export const PASSWORD = "namuna-parol";
 
-const named = (names: string[]) => names.map((name, index) => ({ id: index + 1, name }));
+const named = (names: string[]) => names.map((name, index) => ({ id: index + 1, name, is_active: true }));
 
 const districts = {
   "Toshkent shahri": ["Chilonzor", "Yashnobod", "Mirzo Ulug'bek", "Olmazor", "Sergeli", "Uchtepa", "Yunusobod"],
@@ -26,10 +26,11 @@ const districts = {
 const DAY = 86_400_000;
 
 const meta = () => ({
+  organization: { name: "Toshkent ta'lim akademiyasi", short_name: "TTA" },
   courses: named(["Buxgalteriya", "Kompyuter savodxonligi", "Mobilografiya", "Marketing", "Massaj", "Hamshiralik"]),
   districts: Object.entries(districts)
     .flatMap(([region, names]) => names.map((name) => ({ name, region })))
-    .map((district, index) => ({ id: index + 1, ...district })),
+    .map((district, index) => ({ id: index + 1, ...district, is_active: true })),
   sources: named(["Meta forma", "Instagram bot", "Sayt"]),
   operators: named(["Dilnoza", "Sardor", "Malika"]),
   first_day: "2026-07-01",

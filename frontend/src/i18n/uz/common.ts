@@ -1,10 +1,5 @@
-/**
- * Uzbek (Latin) interface texts. The apostrophe in o' and g' is always the plain ' character.
- *
- * Keys are flat and grouped by prefix. `{name}` is filled from parameters; `{count}` by `tn()`.
- * Keys built from server codes: `error.<code>`, `status.<lead status>`, `role.<role>`, `source.<import kind>`.
- */
-export const uz = {
+/** Texts that several pages share: navigation, sign-in, filters, tables, units. */
+export const common = {
   "app.title": "TTA nazorat paneli",
   "app.organization": "Toshkent ta'lim akademiyasi",
 
@@ -99,7 +94,6 @@ export const uz = {
   "filter.operator": "Operator",
   "filter.unknown.course": "Tanilmagan kurs",
   "filter.unknown.district": "Tanilmagan tuman",
-  "filter.unknown.source": "Noma'lum manba",
   "filter.unknown.operator": "Noma'lum operator",
   "filter.all": "Hammasi",
   "filter.selected": "{count} ta",
@@ -183,24 +177,6 @@ export const uz = {
   "chart.series_summary": "{name}: oxirgisi {last}, eng kami {min}, eng ko'pi {max}.",
   "funnel.passed": "{percent} o'tdi",
   "funnel.from_start": "boshidan {percent}",
-
-  // Errors. `error.<code>` is the text for a code sent by the server.
-  "error.title": "Ma'lumotni yuklab bo'lmadi",
-  "error.network": "Server javob bermadi. Internet aloqasini tekshiring.",
-  "error.server": "Serverda xatolik yuz berdi. Birozdan keyin qayta urinib ko'ring.",
-  "error.unknown": "Kutilmagan xatolik yuz berdi.",
-  "error.forbidden": "Bu amal uchun ruxsatingiz yo'q.",
-  "error.not_found": "So'ralgan ma'lumot topilmadi.",
-  "error.validation_error": "Kiritilgan ma'lumotda xato bor.",
-  "error.session_expired": "Sessiya muddati tugadi. Qaytadan kiring.",
-  "error.not_authenticated": "Sessiya muddati tugadi. Qaytadan kiring.",
-  "error.login_failed": "Login yoki parol noto'g'ri.",
-  "error.too_many_attempts": "Juda ko'p urinish bo'ldi. Birozdan keyin qayta urinib ko'ring.",
-  "error.wrong_password": "Hozirgi parol noto'g'ri.",
-  "error.password_too_short": "Yangi parol kamida {min_length} ta belgidan iborat bo'lsin.",
-  "error.password_equals_login": "Yangi parol login bilan bir xil bo'lmasin.",
-  "error.operator_not_linked": "Hisobingiz operatorga bog'lanmagan. Administratorga ayting.",
-  "error.sign_out": "Chiqib bo'lmadi: server javob bermadi. Qayta urinib ko'ring.",
 
   // Units, dates, durations
   "unit.uzs": "so'm",

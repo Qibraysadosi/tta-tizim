@@ -250,6 +250,7 @@ describe("nothing to show", () => {
 test("StaleBanner names only the outdated sources of this page", () => {
   vi.setSystemTime(new Date("2026-12-22T04:41:00Z"));
   const meta: Meta = {
+    organization: null,
     courses: [],
     districts: [],
     sources: [],
@@ -257,9 +258,9 @@ test("StaleBanner names only the outdated sources of this page", () => {
     first_day: null,
     last_day: null,
     freshness: [
-      { kind: "telegram", last_import_at: "2026-12-22T01:00:00Z", is_stale: false },
-      { kind: "voucher", last_import_at: "2026-12-12T20:00:00Z", is_stale: true },
-      { kind: "ads", last_import_at: null, is_stale: true },
+      { kind: "telegram", last_import_at: "2026-12-22T01:00:00Z", is_stale: false, limit_days: 2 },
+      { kind: "voucher", last_import_at: "2026-12-12T20:00:00Z", is_stale: true, limit_days: 7 },
+      { kind: "ads", last_import_at: null, is_stale: true, limit_days: 3 },
     ],
   };
   const { unmount } = renderApp(<StaleBanner />, { data: { "/api/meta": meta } });

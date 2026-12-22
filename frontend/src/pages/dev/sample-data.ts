@@ -27,9 +27,10 @@ export const sampleUser: User = {
 
 const now = today();
 const daysAgo = (count: number) => `${addDays(now, -count)}T04:41:00Z`;
-const named = (names: string[]) => names.map((name, index) => ({ id: index + 1, name }));
+const named = (names: string[]) => names.map((name, index) => ({ id: index + 1, name, is_active: true }));
 
 export const sampleMeta: Meta = {
+  organization: { name: "Toshkent ta'lim akademiyasi", short_name: "TTA" },
   courses: named(["Buxgalteriya", "Kompyuter savodxonligi", "Mobilografiya", "Marketing", "Massaj", "Hamshiralik"]),
   districts: [
     ["Chilonzor", "Toshkent shahri"],
@@ -43,17 +44,17 @@ export const sampleMeta: Meta = {
     ["Chirchiq", "Toshkent viloyati"],
     ["Yangiyo'l", "Toshkent viloyati"],
     ["Bo'stonliq", "Toshkent viloyati"],
-  ].map(([name = "", region = ""], index) => ({ id: index + 1, name, region })),
+  ].map(([name = "", region = ""], index) => ({ id: index + 1, name, region, is_active: true })),
   sources: named(["Meta forma", "Instagram bot", "Sayt", "Qo'lda", "Boshqa"]),
   operators: named(["Dilnoza", "Sardor", "Malika", "Jasur"]),
   first_day: addDays(now, -180),
   last_day: now,
   freshness: [
-    { kind: "telegram", last_import_at: daysAgo(0), is_stale: false },
-    { kind: "sheet", last_import_at: daysAgo(2), is_stale: false },
-    { kind: "voucher", last_import_at: daysAgo(9), is_stale: true },
-    { kind: "attendance", last_import_at: daysAgo(3), is_stale: false },
-    { kind: "ads", last_import_at: null, is_stale: true },
+    { kind: "telegram", last_import_at: daysAgo(0), is_stale: false, limit_days: 2 },
+    { kind: "sheet", last_import_at: daysAgo(2), is_stale: false, limit_days: 7 },
+    { kind: "voucher", last_import_at: daysAgo(9), is_stale: true, limit_days: 7 },
+    { kind: "attendance", last_import_at: daysAgo(3), is_stale: false, limit_days: 7 },
+    { kind: "ads", last_import_at: null, is_stale: true, limit_days: 3 },
   ],
 };
 

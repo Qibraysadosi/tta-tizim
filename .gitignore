@@ -38,3 +38,6 @@ frontend/playwright-report/
 *.csv
 !sintetik/namunalar/*.xlsx
 !sintetik/namunalar/*.csv
+
+# Oraliq fayl: `make api-types` undan `schema.d.ts` ni yaratadi
+frontend/src/api/openapi.json
