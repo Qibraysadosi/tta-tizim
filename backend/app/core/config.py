@@ -22,7 +22,10 @@ MIN_SECRET_LENGTH = 32
 class Settings(BaseSettings):
     """Typed view of the environment. Names map to upper-case variables: `database_url` -> `DATABASE_URL`."""
 
-    model_config = SettingsConfigDict(env_file=(REPO_DIR / ".env", ".env"), extra="ignore")
+    # An empty line such as `TELEGRAM_BOT_TOKEN=` in .env means "not set", not "set to an empty text".
+    model_config = SettingsConfigDict(
+        env_file=(REPO_DIR / ".env", ".env"), extra="ignore", env_ignore_empty=True
+    )
 
     environment: Literal["dev", "test", "prod"] = "dev"
     database_url: str = f"sqlite:///{BACKEND_DIR / 'data' / 'panel.sqlite3'}"

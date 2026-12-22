@@ -78,8 +78,15 @@ def test_deactivated_user_is_treated_as_unknown(client: TestClient, add_user: Ad
     assert error_of(_sign_in(client, init_data()))[:2] == (403, "telegram_not_linked")
 
 
-def test_without_a_bot_token_the_mode_is_off(client: TestClient) -> None:
-    assert error_of(_sign_in(client, init_data())) == (503, "telegram_not_configured", {})
+@pytest.mark.parametrize("token", [None, SecretStr("")])
+def test_without_a_bot_token_the_mode_is_off(
+    client: TestClient, add_user: AddUser, monkeypatch: pytest.MonkeyPatch, token: SecretStr | None
+) -> None:
+    """Data signed with an empty key must not open the account of a linked user."""
+    monkeypatch.setattr(get_settings(), "telegram_bot_token", token)
+    add_user(telegram_id=TELEGRAM_ID)
+    forged = init_data(token="", at=datetime.now(UTC))
+    assert error_of(_sign_in(client, forged)) == (503, "telegram_not_configured", {})
 
 
 @pytest.mark.parametrize(

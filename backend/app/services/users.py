@@ -79,7 +79,8 @@ def sign_in_with_telegram(db: Session, init_data: str, request: Request) -> User
     id: the administrator needs it to link the account.
     """
     settings = get_settings()
-    if settings.telegram_bot_token is None:
+    # Empty is as good as absent: anybody can compute a signature made with an empty key.
+    if not settings.telegram_bot_token:
         raise ApiError(503, "telegram_not_configured")
     digest = keyed_digest("telegram")
     _limit_attempts(db, digest, client_ip(request))
