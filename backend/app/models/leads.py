@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, FileText, TimestampMixin, code_column
 from app.models.dictionaries import Course, District, Source
 from app.models.enums import EventKind, LeadStatus, NameLevel, ParseState
 from app.models.people import Operator
@@ -33,29 +33,31 @@ class Lead(TimestampMixin, Base):
     received_at: Mapped[datetime] = mapped_column(index=True)
     received_day: Mapped[date]  # Tashkent calendar day of `received_at`
 
-    raw_text: Mapped[str] = mapped_column(Text, default="")
-    parse_state: Mapped[ParseState] = mapped_column(String(20), default=ParseState.OK, index=True)
+    raw_text: Mapped[str] = mapped_column(FileText, default="")
+    parse_state: Mapped[ParseState] = mapped_column(
+        code_column(ParseState), default=ParseState.OK, index=True
+    )
     parse_format: Mapped[str | None] = mapped_column(String(40))
 
-    raw_name: Mapped[str] = mapped_column(String(255), default="")
-    full_name: Mapped[str] = mapped_column(String(255), default="")
-    last_name: Mapped[str | None] = mapped_column(String(100))
-    first_name: Mapped[str | None] = mapped_column(String(100))
-    middle_name: Mapped[str | None] = mapped_column(String(100))
-    name_key: Mapped[str] = mapped_column(String(255), default="", index=True)
-    name_level: Mapped[NameLevel] = mapped_column(String(20), default=NameLevel.NONE)
+    raw_name: Mapped[str] = mapped_column(FileText(255), default="")
+    full_name: Mapped[str] = mapped_column(FileText(255), default="")
+    last_name: Mapped[str | None] = mapped_column(FileText(100))
+    first_name: Mapped[str | None] = mapped_column(FileText(100))
+    middle_name: Mapped[str | None] = mapped_column(FileText(100))
+    name_key: Mapped[str] = mapped_column(FileText(255), default="", index=True)
+    name_level: Mapped[NameLevel] = mapped_column(code_column(NameLevel), default=NameLevel.NONE)
 
     age: Mapped[int | None]
-    raw_district: Mapped[str | None] = mapped_column(String(255))
+    raw_district: Mapped[str | None] = mapped_column(FileText(255))
     district_id: Mapped[int | None] = mapped_column(
         ForeignKey("districts.id", ondelete="SET NULL"), index=True
     )
-    raw_course: Mapped[str | None] = mapped_column(String(255))
+    raw_course: Mapped[str | None] = mapped_column(FileText(255))
     course_id: Mapped[int | None] = mapped_column(ForeignKey("courses.id", ondelete="SET NULL"), index=True)
     extra_course_ids: Mapped[list[int]] = mapped_column(default=list)
 
     # Derived from `events`; maintained by services/leads_state.py after every import or ingest call.
-    current_status: Mapped[LeadStatus | None] = mapped_column(String(20))
+    current_status: Mapped[LeadStatus | None] = mapped_column(code_column(LeadStatus))
     current_status_at: Mapped[datetime | None]
     status_operator_id: Mapped[int | None] = mapped_column(ForeignKey("operators.id", ondelete="SET NULL"))
     first_response_at: Mapped[datetime | None]
@@ -95,7 +97,7 @@ class LeadPhone(Base):
     lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id", ondelete="CASCADE"))
     position: Mapped[int] = mapped_column(default=0)
     e164: Mapped[str | None] = mapped_column(String(16), index=True)
-    raw: Mapped[str] = mapped_column(String(120), default="")
+    raw: Mapped[str] = mapped_column(FileText(120), default="")
     is_primary: Mapped[bool] = mapped_column(default=False)
     is_valid: Mapped[bool] = mapped_column(default=False)
 
@@ -115,18 +117,18 @@ class LeadEvent(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     external_id: Mapped[str] = mapped_column(String(160), unique=True)
     lead_id: Mapped[int] = mapped_column(ForeignKey("leads.id", ondelete="CASCADE"))
-    kind: Mapped[EventKind] = mapped_column(String(20))
+    kind: Mapped[EventKind] = mapped_column(code_column(EventKind))
     occurred_at: Mapped[datetime]
     occurred_day: Mapped[date]
     # Exports may omit when a reaction was set; estimated times are never used for response-time metrics.
     time_estimated: Mapped[bool] = mapped_column(default=False)
-    status_code: Mapped[LeadStatus | None] = mapped_column(String(20), index=True)
-    emoji: Mapped[str | None] = mapped_column(String(32))
-    text: Mapped[str | None] = mapped_column(Text)
+    status_code: Mapped[LeadStatus | None] = mapped_column(code_column(LeadStatus), index=True)
+    emoji: Mapped[str | None] = mapped_column(FileText(32))
+    text: Mapped[str | None] = mapped_column(FileText)
     operator_id: Mapped[int | None] = mapped_column(ForeignKey("operators.id", ondelete="SET NULL"))
     # True when the operator was inferred from the nearest comment, not stated by the source.
     operator_inferred: Mapped[bool] = mapped_column(default=False)
-    raw_actor: Mapped[str | None] = mapped_column(String(160))
+    raw_actor: Mapped[str | None] = mapped_column(FileText(160))
     raw_actor_id: Mapped[str | None] = mapped_column(String(64), index=True)
     # Set when a later snapshot no longer contains the reaction; kept for history, ignored for the status.
     removed_at: Mapped[datetime | None]

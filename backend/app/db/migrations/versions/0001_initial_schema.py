@@ -150,7 +150,7 @@ def upgrade() -> None:
         sa.Column("ip", sa.String(length=45), nullable=True),
         sa.Column("detail", sa.JSON().with_variant(postgresql.JSONB(), "postgresql"), nullable=False),
         sa.ForeignKeyConstraint(
-            ["user_id"], ["users.id"], name=op.f("fk_audit_log_user_id_users"), ondelete="SET NULL"
+            ["user_id"], ["users.id"], name=op.f("fk_audit_log_user_id_users"), ondelete="RESTRICT"
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_audit_log")),
     )
@@ -218,7 +218,7 @@ def upgrade() -> None:
     op.create_table(
         "import_batches",
         sa.Column("id", sa.Integer(), nullable=False),
-        sa.Column("kind", sa.String(length=20), nullable=False),
+        sa.Column("kind", sa.String(length=20), nullable=True),
         sa.Column("status", sa.String(length=20), nullable=False),
         sa.Column("file_name", sa.String(length=255), nullable=False),
         sa.Column("file_size", sa.Integer(), nullable=False),
@@ -260,14 +260,14 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("row_key", sa.String(length=64), nullable=False),
         sa.Column("day", sa.Date(), nullable=False),
-        sa.Column("campaign", sa.String(length=255), nullable=False),
-        sa.Column("ad_set", sa.String(length=255), nullable=True),
-        sa.Column("ad", sa.String(length=255), nullable=True),
+        sa.Column("campaign", sa.String(), nullable=False),
+        sa.Column("ad_set", sa.String(), nullable=True),
+        sa.Column("ad", sa.String(), nullable=True),
         sa.Column("spend", sa.Numeric(precision=16, scale=2), nullable=False),
         sa.Column("currency", sa.String(length=8), nullable=False),
-        sa.Column("impressions", sa.Integer(), nullable=False),
-        sa.Column("clicks", sa.Integer(), nullable=False),
-        sa.Column("reported_leads", sa.Integer(), nullable=False),
+        sa.Column("impressions", sa.Integer(), nullable=True),
+        sa.Column("clicks", sa.Integer(), nullable=True),
+        sa.Column("reported_leads", sa.Integer(), nullable=True),
         sa.Column("course_id", sa.Integer(), nullable=True),
         sa.Column("import_batch_id", sa.Integer(), nullable=True),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
@@ -297,7 +297,7 @@ def upgrade() -> None:
         sa.Column("source_id", sa.Integer(), nullable=False),
         sa.Column("received_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("received_day", sa.Date(), nullable=False),
-        sa.Column("raw_text", sa.Text(), nullable=False),
+        sa.Column("raw_text", sa.String(), nullable=False),
         sa.Column("parse_state", sa.String(length=20), nullable=False),
         sa.Column("parse_format", sa.String(length=40), nullable=True),
         sa.Column("raw_name", sa.String(length=255), nullable=False),
@@ -392,12 +392,12 @@ def upgrade() -> None:
         sa.Column("row_number", sa.Integer(), nullable=False),
         sa.Column("raw_phone", sa.String(length=255), nullable=False),
         sa.Column("phones", sa.JSON().with_variant(postgresql.JSONB(), "postgresql"), nullable=False),
-        sa.Column("raw_course", sa.String(length=255), nullable=True),
+        sa.Column("raw_course", sa.String(), nullable=True),
         sa.Column("course_id", sa.Integer(), nullable=True),
         sa.Column(
             "extra_course_ids", sa.JSON().with_variant(postgresql.JSONB(), "postgresql"), nullable=False
         ),
-        sa.Column("voucher_note", sa.Text(), nullable=True),
+        sa.Column("voucher_note", sa.String(), nullable=True),
         sa.Column("is_active", sa.Boolean(), nullable=False),
         sa.Column("import_batch_id", sa.Integer(), nullable=True),
         sa.Column("raw_name", sa.String(length=255), nullable=False),
@@ -436,12 +436,12 @@ def upgrade() -> None:
         "voucher_groups",
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("code", sa.String(length=120), nullable=False),
-        sa.Column("raw_direction", sa.String(length=255), nullable=True),
+        sa.Column("raw_direction", sa.String(), nullable=True),
         sa.Column("course_id", sa.Integer(), nullable=True),
         sa.Column("starts_on", sa.Date(), nullable=True),
         sa.Column("ends_on", sa.Date(), nullable=True),
-        sa.Column("planned_hours", sa.Numeric(precision=6, scale=1), nullable=False),
-        sa.Column("held_hours", sa.Numeric(precision=6, scale=1), nullable=False),
+        sa.Column("planned_hours", sa.Numeric(precision=6, scale=2), nullable=False),
+        sa.Column("held_hours", sa.Numeric(precision=6, scale=2), nullable=False),
         sa.Column("import_batch_id", sa.Integer(), nullable=True),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
@@ -477,7 +477,7 @@ def upgrade() -> None:
         sa.Column("time_estimated", sa.Boolean(), nullable=False),
         sa.Column("status_code", sa.String(length=20), nullable=True),
         sa.Column("emoji", sa.String(length=32), nullable=True),
-        sa.Column("text", sa.Text(), nullable=True),
+        sa.Column("text", sa.String(), nullable=True),
         sa.Column("operator_id", sa.Integer(), nullable=True),
         sa.Column("operator_inferred", sa.Boolean(), nullable=False),
         sa.Column("raw_actor", sa.String(length=160), nullable=True),
@@ -537,16 +537,17 @@ def upgrade() -> None:
         sa.Column("origin", sa.String(length=20), nullable=False),
         sa.Column("application_no", sa.String(length=64), nullable=True),
         sa.Column("phones", sa.JSON().with_variant(postgresql.JSONB(), "postgresql"), nullable=False),
-        sa.Column("raw_district", sa.String(length=255), nullable=True),
+        sa.Column("raw_district", sa.String(), nullable=True),
         sa.Column("district_id", sa.Integer(), nullable=True),
-        sa.Column("institution", sa.String(length=255), nullable=True),
+        sa.Column("institution", sa.String(), nullable=True),
         sa.Column("is_ours", sa.Boolean(), nullable=False),
-        sa.Column("raw_direction", sa.String(length=255), nullable=True),
+        sa.Column("raw_direction", sa.String(), nullable=True),
         sa.Column("course_id", sa.Integer(), nullable=True),
-        sa.Column("raw_status", sa.String(length=255), nullable=True),
+        sa.Column("raw_status", sa.String(), nullable=True),
         sa.Column("status_code", sa.String(length=20), nullable=True),
         sa.Column("added_on", sa.Date(), nullable=True),
         sa.Column("voucher_on", sa.Date(), nullable=True),
+        sa.Column("is_active", sa.Boolean(), nullable=False),
         sa.Column("group_id", sa.Integer(), nullable=True),
         sa.Column("import_batch_id", sa.Integer(), nullable=True),
         sa.Column("raw_name", sa.String(length=255), nullable=False),
@@ -596,6 +597,7 @@ def upgrade() -> None:
         batch_op.create_index(
             batch_op.f("ix_voucher_citizens_import_batch_id"), ["import_batch_id"], unique=False
         )
+        batch_op.create_index(batch_op.f("ix_voucher_citizens_is_active"), ["is_active"], unique=False)
         batch_op.create_index(
             "ix_voucher_citizens_is_ours_status_code", ["is_ours", "status_code"], unique=False
         )
@@ -607,7 +609,7 @@ def upgrade() -> None:
         sa.Column("citizen_id", sa.Integer(), nullable=False),
         sa.Column("group_id", sa.Integer(), nullable=False),
         sa.Column("day", sa.Date(), nullable=False),
-        sa.Column("hours", sa.Numeric(precision=4, scale=1), nullable=False),
+        sa.Column("hours", sa.Numeric(precision=5, scale=2), nullable=False),
         sa.Column("import_batch_id", sa.Integer(), nullable=True),
         sa.ForeignKeyConstraint(
             ["citizen_id"],
@@ -693,6 +695,7 @@ def downgrade() -> None:
     with op.batch_alter_table("voucher_citizens", schema=None) as batch_op:
         batch_op.drop_index(batch_op.f("ix_voucher_citizens_name_key"))
         batch_op.drop_index("ix_voucher_citizens_is_ours_status_code")
+        batch_op.drop_index(batch_op.f("ix_voucher_citizens_is_active"))
         batch_op.drop_index(batch_op.f("ix_voucher_citizens_import_batch_id"))
         batch_op.drop_index(batch_op.f("ix_voucher_citizens_group_id"))
         batch_op.drop_index(batch_op.f("ix_voucher_citizens_district_id"))

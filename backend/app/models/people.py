@@ -7,7 +7,7 @@ from datetime import datetime
 from sqlalchemy import BigInteger, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, CreatedMixin, TimestampMixin
+from app.db.base import Base, CreatedMixin, TimestampMixin, code_column
 from app.models.enums import Role
 
 
@@ -45,7 +45,7 @@ class User(TimestampMixin, Base):
     full_name: Mapped[str] = mapped_column(String(200))
     login: Mapped[str] = mapped_column(String(64), unique=True)
     password_hash: Mapped[str | None] = mapped_column(String(255))
-    role: Mapped[Role] = mapped_column(String(20))
+    role: Mapped[Role] = mapped_column(code_column(Role))
     telegram_id: Mapped[int | None] = mapped_column(BigInteger, unique=True)
     operator_id: Mapped[int | None] = mapped_column(ForeignKey("operators.id", ondelete="SET NULL"))
     is_active: Mapped[bool] = mapped_column(default=True)

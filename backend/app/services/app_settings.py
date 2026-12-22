@@ -141,7 +141,12 @@ SECTIONS: dict[str, type[Section]] = {
 
 
 def load_settings(db: Session) -> AppSettings:
-    stored = {row.key: row.value for row in db.scalars(select(Setting)) if row.key in SECTIONS}
+    """Stored sections over the defaults. Options that a newer version no longer knows are ignored."""
+    stored = {
+        row.key: {name: value for name, value in row.value.items() if name in SECTIONS[row.key].model_fields}
+        for row in db.scalars(select(Setting))
+        if row.key in SECTIONS
+    }
     return AppSettings.model_validate(stored)
 
 

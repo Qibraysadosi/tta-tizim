@@ -11,7 +11,7 @@ from sqlalchemy import Connection
 
 import app.models  # noqa: F401 - registers all tables
 from app.core.config import get_settings
-from app.db.base import Base, UTCDateTime
+from app.db.base import Base, FileText, UTCDateTime
 from app.db.session import build_engine
 
 if TYPE_CHECKING:
@@ -30,6 +30,8 @@ def _render_item(kind: str, obj: Any, autogen_context: AutogenContext) -> str | 
     """Render custom types with plain SQLAlchemy names: migrations must not depend on application code."""
     if kind == "type" and isinstance(obj, UTCDateTime):
         return "sa.DateTime(timezone=True)"
+    if kind == "type" and isinstance(obj, FileText | sa.Enum):
+        return f"sa.String(length={obj.length})" if obj.length else "sa.String()"
     if kind == "type" and isinstance(obj, sa.JSON):
         autogen_context.imports.add("from sqlalchemy.dialects import postgresql")
         return 'sa.JSON().with_variant(postgresql.JSONB(), "postgresql")'
@@ -55,6 +57,10 @@ def run_migrations_online() -> None:
         return
     engine = build_engine(_url())
     with engine.connect() as fresh:
+        if fresh.dialect.name == "sqlite":
+            # Changing a column rebuilds the table; with foreign keys on, SQLite would delete the child rows.
+            fresh.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            fresh.commit()  # the pragma has no effect inside a transaction
         _configure(fresh)
         with context.begin_transaction():
             context.run_migrations()

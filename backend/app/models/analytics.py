@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import CheckConstraint, Date, ForeignKey, Index, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, JsonType, TimestampMixin
+from app.db.base import Base, FileText, JsonType, TimestampMixin, code_column
 from app.models.dictionaries import Course
 from app.models.enums import KpiDimension, MatchRule
 from app.models.leads import Lead
@@ -34,7 +34,7 @@ class Match(Base):
         ForeignKey("voucher_citizens.id", ondelete="SET NULL"), index=True
     )
     is_found: Mapped[bool] = mapped_column(default=False)
-    rule: Mapped[MatchRule | None] = mapped_column(String(10))
+    rule: Mapped[MatchRule | None] = mapped_column(code_column(MatchRule, 10))
     confidence: Mapped[float | None]
     flags: Mapped[list[str]] = mapped_column(default=list)
     detail: Mapped[dict[str, Any]] = mapped_column(JsonType, default=dict)
@@ -55,14 +55,15 @@ class AdSpend(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     row_key: Mapped[str] = mapped_column(String(64), unique=True)
     day: Mapped[date]
-    campaign: Mapped[str] = mapped_column(String(255))
-    ad_set: Mapped[str | None] = mapped_column(String(255))
-    ad: Mapped[str | None] = mapped_column(String(255))
+    campaign: Mapped[str] = mapped_column(FileText)
+    ad_set: Mapped[str | None] = mapped_column(FileText)
+    ad: Mapped[str | None] = mapped_column(FileText)
     spend: Mapped[Decimal] = mapped_column(Numeric(16, 2))
     currency: Mapped[str] = mapped_column(String(8), default="")
-    impressions: Mapped[int] = mapped_column(default=0)
-    clicks: Mapped[int] = mapped_column(default=0)
-    reported_leads: Mapped[int] = mapped_column(default=0)
+    # None when the report has no such column: unknown is not the same as zero.
+    impressions: Mapped[int | None]
+    clicks: Mapped[int | None]
+    reported_leads: Mapped[int | None]
     # Recognised from the campaign or ad-set name; lets spend follow the course filter.
     course_id: Mapped[int | None] = mapped_column(ForeignKey("courses.id", ondelete="SET NULL"), index=True)
     import_batch_id: Mapped[int | None] = mapped_column(
@@ -78,7 +79,7 @@ class KpiDaily(Base):
     __tablename__ = "kpi_daily"
 
     day: Mapped[date] = mapped_column(Date, primary_key=True)
-    dimension: Mapped[KpiDimension] = mapped_column(String(20), primary_key=True)
+    dimension: Mapped[KpiDimension] = mapped_column(code_column(KpiDimension), primary_key=True)
     key: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     leads: Mapped[int] = mapped_column(default=0)
     first_time: Mapped[int] = mapped_column(default=0)

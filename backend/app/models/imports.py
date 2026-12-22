@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, CreatedMixin, JsonType
+from app.db.base import Base, CreatedMixin, JsonType, code_column
 from app.models.enums import ImportKind, ImportStatus
 from app.models.people import User
 
@@ -20,7 +20,7 @@ class ImportMapping(CreatedMixin, Base):
     __table_args__ = (UniqueConstraint("kind", "signature"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    kind: Mapped[ImportKind] = mapped_column(String(20))
+    kind: Mapped[ImportKind] = mapped_column(code_column(ImportKind))
     signature: Mapped[str] = mapped_column(String(64))
     headers: Mapped[list[str]] = mapped_column(default=list)
     columns: Mapped[dict[str, Any]] = mapped_column(default=dict)
@@ -31,14 +31,15 @@ class ImportMapping(CreatedMixin, Base):
 
 
 class ImportBatch(CreatedMixin, Base):
-    """One uploaded file (or one ingest-API call) and what happened to its rows."""
+    """One uploaded file and what happened to its rows."""
 
     __tablename__ = "import_batches"
     __table_args__ = (Index("ix_import_batches_kind_created_at", "kind", "created_at"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    kind: Mapped[ImportKind] = mapped_column(String(20))
-    status: Mapped[ImportStatus] = mapped_column(String(20), default=ImportStatus.UPLOADED)
+    # None until the user says what an unrecognised file is.
+    kind: Mapped[ImportKind | None] = mapped_column(code_column(ImportKind))
+    status: Mapped[ImportStatus] = mapped_column(code_column(ImportStatus), default=ImportStatus.UPLOADED)
     file_name: Mapped[str] = mapped_column(String(255))
     file_size: Mapped[int] = mapped_column(default=0)
     sha256: Mapped[str] = mapped_column(String(64), index=True)
@@ -54,7 +55,7 @@ class ImportBatch(CreatedMixin, Base):
     rows_updated: Mapped[int] = mapped_column(default=0)
     rows_skipped: Mapped[int] = mapped_column(default=0)
     rows_error: Mapped[int] = mapped_column(default=0)
-    # Row problems (capped) as {row, column, code, message}; never contains whole personal records.
+    # Row problems (capped) as {row, column, code, params}; never contains whole personal records.
     errors: Mapped[list[Any]] = mapped_column(JsonType, default=list)
     # Fatal reason when status is `failed`, extra counters otherwise.
     summary: Mapped[dict[str, Any]] = mapped_column(default=dict)

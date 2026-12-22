@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy import ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, CreatedMixin, TimestampMixin
+from app.db.base import Base, CreatedMixin, TimestampMixin, code_column
 from app.models.enums import ReportKind
 from app.models.people import User
 
@@ -45,7 +45,7 @@ class ReportFile(CreatedMixin, Base):
     __table_args__ = (Index("ix_report_files_kind_created_at", "kind", "created_at"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    kind: Mapped[ReportKind] = mapped_column(String(30))
+    kind: Mapped[ReportKind] = mapped_column(code_column(ReportKind, 30))
     period_start: Mapped[date | None]
     period_end: Mapped[date | None]
     params: Mapped[dict[str, Any]] = mapped_column(default=dict)
@@ -65,7 +65,8 @@ class AuditLog(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     at: Mapped[datetime] = mapped_column(index=True)
-    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    # Users are deactivated, never deleted: the trail must not forget who acted.
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), index=True)
     action: Mapped[str] = mapped_column(String(60))
     object_type: Mapped[str | None] = mapped_column(String(60))
     object_id: Mapped[str | None] = mapped_column(String(120))
