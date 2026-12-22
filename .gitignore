@@ -24,3 +24,15 @@ uploads/
 *.db
 /*.xlsx
 /*.csv
+
+# Mahalliy ish fayllari
+*.log
+*.tsbuildinfo
+frontend/test-results/
+frontend/playwright-report/
+.vite/
+# Jadval fayllari: sintetik namunalar papkasidan tashqari hech qayerda saqlanmaydi
+*.xlsx
+*.csv
+!sintetik/namunalar/*.xlsx
+!sintetik/namunalar/*.csv

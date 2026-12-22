@@ -1,0 +1,62 @@
+[project]
+name = "tta-panel"
+version = "0.1.0"
+description = "Read-only analytics dashboard for a vocational training centre"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM", "PT", "RET", "RUF", "S", "DTZ", "T20"]
+ignore = [
+  "RUF001", # Cyrillic / typographic characters in strings are intentional
+  "RUF002",
+  "RUF003",
+  "RUF012", # mutable class defaults: SQLAlchemy / pydantic declarations
+  "B008",   # FastAPI Depends() in argument defaults
+  "S101",   # assert is fine for internal invariants and tests
+  "S311",   # the synthetic generator uses seeded pseudo-randomness on purpose
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S107", "S608"]
+"app/db/migrations/versions/**" = ["RUF", "E501"]
+"app/cli.py" = ["T20"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "tests"]
+exclude = ["app/db/migrations/versions/"]
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["docx.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_decorators = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers --strict-config"
+markers = [
+  "postgres: needs a PostgreSQL server (set TEST_POSTGRES_URL)",
+  "slow: performance or volume checks, skipped by default",
+]
+filterwarnings = ["error::sqlalchemy.exc.SAWarning"]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+omit = ["app/db/migrations/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\.$"]

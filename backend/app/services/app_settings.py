@@ -1,0 +1,155 @@
+"""Owner-editable business settings, stored section by section in the `settings` table.
+
+Every section is a pydantic model with sensible defaults, so an empty table behaves exactly like the
+documented defaults and an invalid value can never be saved.
+"""
+
+from __future__ import annotations
+
+from datetime import date, time
+from typing import Annotated, Any
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Setting
+from app.models.enums import LeadStatus
+
+
+class Section(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class StatusMapSettings(Section):
+    """Which reaction means which call result."""
+
+    reactions: dict[str, LeadStatus] = Field(
+        default_factory=lambda: {
+            "🆒": LeadStatus.KOTARMADI,
+            "👍": LeadStatus.KELADI,
+            "👎": LeadStatus.RAD_ETDI,
+            "💔": LeadStatus.RAQAM_YOQ,
+            "🤝": LeadStatus.OYLAYAPTI,
+            "🤔": LeadStatus.OYLAYAPTI,
+        }
+    )
+    # When a lead has several reactions and their times are unknown, the first status here wins.
+    priority: list[LeadStatus] = Field(
+        default_factory=lambda: [
+            LeadStatus.KELADI,
+            LeadStatus.RAD_ETDI,
+            LeadStatus.OYLAYAPTI,
+            LeadStatus.RAQAM_YOQ,
+            LeadStatus.KOTARMADI,
+        ]
+    )
+
+    @model_validator(mode="after")
+    def _priority_is_complete(self) -> StatusMapSettings:
+        if sorted(self.priority) != sorted(LeadStatus):
+            raise ValueError("priority must list every status exactly once")
+        return self
+
+
+class MatchingSettings(Section):
+    """Parameters of the owner's rules Q1-Q3 (TZ 4.6)."""
+
+    added_since: date = date(2026, 8, 1)  # D1: Q2 only looks at citizens added on or after this day
+    voucher_since: date = date(2026, 7, 15)  # D2: Q3 only looks at vouchers issued on or after this day
+    q3_enabled: bool = True
+    all_institutions: bool = False
+    exact_threshold: float = Field(default=0.95, ge=0.5, le=1)
+    check_threshold: float = Field(default=0.88, ge=0.5, le=1)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> MatchingSettings:
+        if self.check_threshold > self.exact_threshold:
+            raise ValueError("check_threshold must not exceed exact_threshold")
+        return self
+
+
+class WorkSchedule(Section):
+    """Call-centre working hours in Tashkent time; Monday is 0."""
+
+    days: list[Annotated[int, Field(ge=0, le=6)]] = Field(default_factory=lambda: [0, 1, 2, 3, 4, 5])
+    start: time = time(9, 0)
+    end: time = time(18, 0)
+
+    @model_validator(mode="after")
+    def _valid(self) -> WorkSchedule:
+        if not self.days:
+            raise ValueError("at least one working day is required")
+        if self.start >= self.end:
+            raise ValueError("work must start before it ends")
+        self.days = sorted(set(self.days))
+        return self
+
+
+class LeadSettings(Section):
+    neglect_hours: float = Field(default=3, gt=0, le=240)  # working hours without any reaction or comment
+    min_age: int = Field(default=17, ge=0, le=100)
+
+
+class ExamSettings(Section):
+    group_hours: float = Field(default=120, gt=0)
+    min_attendance_hours: float = Field(default=60, gt=0)
+
+
+class TabelSettings(Section):
+    """Signatures printed on the monthly attendance sheet."""
+
+    director_title: str = Field(default="Direktor", max_length=200)
+    director_name: str = Field(default="M. K. Karimbekova", max_length=200)
+    responsible_title: str = Field(default="Mas'ul xodim", max_length=200)
+    responsible_name: str = Field(default="", max_length=200)
+
+
+class FreshnessSettings(Section):
+    """After how many days without a new import a data source is shown as outdated."""
+
+    telegram_days: int = Field(default=2, ge=1)
+    sheet_days: int = Field(default=7, ge=1)
+    voucher_days: int = Field(default=7, ge=1)
+    attendance_days: int = Field(default=7, ge=1)
+    ads_days: int = Field(default=3, ge=1)
+
+
+class AppSettings(BaseModel):
+    """All sections together, as used by the services."""
+
+    status_map: StatusMapSettings = Field(default_factory=StatusMapSettings)
+    matching: MatchingSettings = Field(default_factory=MatchingSettings)
+    work: WorkSchedule = Field(default_factory=WorkSchedule)
+    leads: LeadSettings = Field(default_factory=LeadSettings)
+    exam: ExamSettings = Field(default_factory=ExamSettings)
+    tabel: TabelSettings = Field(default_factory=TabelSettings)
+    freshness: FreshnessSettings = Field(default_factory=FreshnessSettings)
+
+
+SECTIONS: dict[str, type[Section]] = {
+    "status_map": StatusMapSettings,
+    "matching": MatchingSettings,
+    "work": WorkSchedule,
+    "leads": LeadSettings,
+    "exam": ExamSettings,
+    "tabel": TabelSettings,
+    "freshness": FreshnessSettings,
+}
+
+
+def load_settings(db: Session) -> AppSettings:
+    stored = {row.key: row.value for row in db.scalars(select(Setting)) if row.key in SECTIONS}
+    return AppSettings.model_validate(stored)
+
+
+def save_section(db: Session, key: str, value: dict[str, Any], user_id: int | None = None) -> Section:
+    """Validate and store one section (the caller commits). Raises KeyError / ValidationError."""
+    section = SECTIONS[key].model_validate(value)
+    row = db.get(Setting, key)
+    if row is None:
+        row = Setting(key=key)
+        db.add(row)
+    row.value = section.model_dump(mode="json")
+    row.updated_by_id = user_id
+    return section
