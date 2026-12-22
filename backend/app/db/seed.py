@@ -34,14 +34,15 @@ class SeedReport:
 def ensure_defaults(db: Session) -> SeedReport:
     """Add the default rows that are missing. Safe to run at every start; the caller commits.
 
-    A course the owner entered by hand counts as present by its name, and a renamed organisation by its short
-    name: a second copy would split the numbers in every report.
+    A course the owner entered by hand counts as present by its name: a second copy would split the numbers
+    in every report. The organisation is only added to an empty table: the owner may rename it completely.
     """
+    has_organization = db.scalar(select(Organization.id).limit(1)) is not None
     return SeedReport(
         districts=_add_missing(db, District, "districts", "code"),
         courses=_add_missing(db, Course, "courses", "code", "name"),
         sources=_add_missing(db, Source, "sources", "code"),
-        organizations=_add_missing(db, Organization, "organizations", "name", "short_name"),
+        organizations=0 if has_organization else _add_missing(db, Organization, "organizations", "name"),
     )
 
 

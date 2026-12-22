@@ -11,6 +11,7 @@ def create_api_router() -> APIRouter:
     from app.api.routes import (
         ads,
         auth,
+        dictionaries,
         funnel,
         groups,
         health,
@@ -22,6 +23,7 @@ def create_api_router() -> APIRouter:
         overview,
         quality,
         reports,
+        settings,
         tabel,
         users,
     )
@@ -41,6 +43,8 @@ def create_api_router() -> APIRouter:
     api_router.include_router(ads.router)
     api_router.include_router(quality.router)
     api_router.include_router(reports.router)
+    api_router.include_router(settings.router)
+    api_router.include_router(dictionaries.router)
     api_router.include_router(users.router)
     api_router.include_router(users.audit_router)
     return api_router

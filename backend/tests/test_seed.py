@@ -110,6 +110,14 @@ def test_course_entered_by_hand_is_not_duplicated(db: Session) -> None:
     assert db.scalars(select(Course.code).where(Course.name == "Massaj")).all() == ["qolda-1"]
 
 
+def test_completely_renamed_organisation_stays_the_only_one(db: Session) -> None:
+    ensure_defaults(db)
+    centre = db.scalars(select(Organization)).one()
+    centre.name, centre.short_name = "Yangi nom", "YN"
+    db.flush()
+    assert ensure_defaults(db) == NOTHING_ADDED
+
+
 def test_commit_is_left_to_the_caller(db: Session) -> None:
     ensure_defaults(db)
     db.rollback()

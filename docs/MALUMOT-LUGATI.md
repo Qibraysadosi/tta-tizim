@@ -728,6 +728,8 @@ Egasi Sozlamalar sahifasida o'zgartiradigan qoidalar.
 | `cards` | Lid kartochkasini o'qish so'zlari (ism, telefon, kurs … qanday yozilishi) va manbani bildiradigan ko'rinishlar |
 | `freshness` | Har bir manba necha kundan keyin eskirgan sanalishi |
 
+Jadvalda yana bitta xizmat qatori bor, kaliti `recalculation` (`services/recalculate.py`): sozlama o'zgargach nimalar qayta hisoblanishi kerakligi, oxirgi hisoblash qachon boshlanib, qanday tugagani. Uni foydalanuvchi o'zgartirmaydi.
+
 ### `api_tokens`
 
 Kirish API si kalitlari ([API.md](API.md)).

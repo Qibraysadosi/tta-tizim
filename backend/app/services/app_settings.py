@@ -9,7 +9,8 @@ from __future__ import annotations
 from datetime import date, time
 from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic_core import PydanticCustomError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -19,6 +20,10 @@ from app.services.leads_card import CardFormats
 
 
 class Section(BaseModel):
+    """Rules that pydantic does not know raise `PydanticCustomError`: its type is the code of the text that
+    the settings page shows beside the field.
+    """
+
     model_config = ConfigDict(extra="forbid")
 
 
@@ -46,10 +51,18 @@ class StatusMapSettings(Section):
         ]
     )
 
+    @field_validator("reactions")
+    @classmethod
+    def _reactions_are_emoji(cls, reactions: dict[str, LeadStatus]) -> dict[str, LeadStatus]:
+        # Letters are no reaction: with a word such as "custom" the owner would wait for a status in vain.
+        if any(not emoji.strip() or len(emoji) > 32 or any(map(str.isalnum, emoji)) for emoji in reactions):
+            raise PydanticCustomError("not_an_emoji", "every reaction must be an emoji")
+        return reactions
+
     @model_validator(mode="after")
     def _priority_is_complete(self) -> StatusMapSettings:
         if sorted(self.priority) != sorted(LeadStatus):
-            raise ValueError("priority must list every status exactly once")
+            raise PydanticCustomError("priority_incomplete", "priority must list every status exactly once")
         return self
 
 
@@ -69,7 +82,9 @@ class MatchingSettings(Section):
     @model_validator(mode="after")
     def _ordered(self) -> MatchingSettings:
         if self.check_threshold > self.exact_threshold:
-            raise ValueError("check_threshold must not exceed exact_threshold")
+            raise PydanticCustomError(
+                "above_exact_threshold", "check_threshold must not exceed exact_threshold"
+            )
         return self
 
 
@@ -83,9 +98,9 @@ class WorkSchedule(Section):
     @model_validator(mode="after")
     def _valid(self) -> WorkSchedule:
         if not self.days:
-            raise ValueError("at least one working day is required")
+            raise PydanticCustomError("no_working_days", "at least one working day is required")
         if self.start >= self.end:
-            raise ValueError("work must start before it ends")
+            raise PydanticCustomError("ends_before_start", "work must start before it ends")
         self.days = sorted(set(self.days))
         return self
 

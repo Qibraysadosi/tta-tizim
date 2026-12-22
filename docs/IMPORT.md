@@ -123,7 +123,7 @@ Namuna (o'ylab topilgan):
 - Bitta katakda bir nechta telefon yoki kurs bo'lishi mumkin. Birinchi kurs asosiy, qolganlari qo'shimcha.
 - Ism ham, telefon ham yo'q qator — xato, u olinmaydi.
 - Telefon noto'g'ri yozilgan bo'lsa, odam baribir yuklanadi, qator hisobotda ko'rsatiladi. Excel `001234567` kabi raqam boshidagi nollarni olib tashlashi mumkin: telefon ustunini «Matn» ko'rinishida saqlang.
-- Lug'atda yo'q kurs «tanilmadi» bo'lib qoladi. Uni Sozlamalarda lug'atga qo'shing, keyingi yuklashda qatorga biriktiriladi.
+- Lug'atda yo'q kurs «tanilmadi» bo'lib qoladi. Uni «Sozlamalar → Tanilmaganlar» bo'limida kursga biriktiring: panel bazadagi hamma qatorni o'zi qayta hisoblaydi, faylni qayta yuklash shart emas.
 
 ### Qatorning kaliti
 

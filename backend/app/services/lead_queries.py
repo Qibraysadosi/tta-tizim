@@ -140,7 +140,9 @@ _LETTER_O = re.compile(
 _DATE = r"(?<!\d)(?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-](?:19|20)\d\d(?!\d)"
 # What people and phones put between digits: punctuation, dashes, invisible marks, parts of emoji digits. But
 # not a comma or a colon, which separate other things: "10:30, 25.12".
-_BETWEEN = r"[\s().+/_*\u00ad\u200b-\u200f\u2010-\u2015\u202a-\u202e\u2060-\u2069\u20e3\u2212\ufe00-\ufe0f-]"
+_BETWEEN = (
+    r"[\s().+/\\_*\u00ad\u200b-\u200f\u2010-\u2015\u202a-\u202e\u2060-\u2069\u20e3\u2212\ufe00-\ufe0f-]"
+)
 # Seven digits are a number without the code of the operator.
 _NUMBER = re.compile(rf"(?P<date>{_DATE})|\d(?:{_BETWEEN}{{0,4}}\d){{6,}}")
 
