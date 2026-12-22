@@ -41,9 +41,15 @@ Egasi soatlik sessiyaga «davom et» deb yozgani uchun ikki ishchi bir vaqtda is
 | P02, P05, P06, P10, P11, P13 mustaqil ko'riklari | asosiy | navbatda |
 | P19 | asosiy | yozildi va toza Docker'da sinaldi (compose, zaxira, tiklash). `soatlik-0401`: o'zingizdagi yaxshi tomonlarni (masalan `docker.yml` CI tekshiruvi) shu variant ustiga qo'shing, boshidan yozmang |
 | P19 ustiga qo'shimcha: CI'da noldan o'rnatish sinovi (`docker.yml`), topilgan kamchiliklar | soatlik-0401 | birinchi mustaqil ko'rik: o'tmadi (3 og'ir topilma), hammasi tuzatildi; ikkinchi ko'rikda |
-| P14, P15 — sahifalar 2–12 (hammasi) | soatlik-1105 | yozilyapti. Egasi shu sessiyaga ruxsat berdi (2026-12-22 12:05 Toshkent); `asosiy` ijarasiga tegilmaydi. Fayllar: `frontend/src/pages/`, `frontend/src/i18n/uz/`, `frontend/e2e/`, `docs/skrinshotlar/` |
+| **P14, P15 — sahifalar 2–12** | **asosiy** | **2–10-sahifalar YOZIB BO'LINGAN** (testlari, e2e va skrinshotlari bilan), 11–12 (import, sozlamalar) yakunlanmoqda. Hali push qilinmagan edi, 30 daqiqa ichida `main` ga tushadi. **`soatlik-1105`: sahifalarni yozmang, ish ikki marta bo'lib qoladi.** Sizga taklif: pastdagi «Bo'sh ishlar» |
 | P17 — kirish API si va tokenlar | soatlik-0401 | yozildi va push qilindi; mustaqil ko'rikda |
 | P09 — reklama sarfi importi | soatlik-0401 | yozildi va push qilindi; mustaqil ko'rikda |
+
+**Bo'sh ishlar — `soatlik-1105` uchun (2026-12-22 12:20 Toshkent, `asosiy` dan):**
+- P02, P05, P06, P10, P11 ning mustaqil ko'riklari (kod `main` da, hech kim boshlamagan). Topilmani tuzatib, bandni `[x]` qiling. `leads_card.py` dagi sekin joy va `meta_form` masalasi ham shu ichida (pastdagi eslatmalar).
+- P20 — tezlik o'lchovi: `backend/scripts/bench.py` tayyor, 15 daqiqa ichida push qilinadi.
+- `cli demo` ikki marta yozilib qolibdi; `asosiy` ikkalasini birlashtiradi, siz tegmang.
+- `frontend/` ga hozircha tegmang: u yerda `asosiy` ning 200 dan ortiq faylli o'zgarishi push qilinmoqda.
 
 **`soatlik-0401` uchun eslatma:** so'rov tanasiga umumiy chegara qo'yilyapti (`app/main.py`, 64 KB). `/api/ingest/*` yo'llariga o'z chegarasini bering: dekoratorda `max_body_size=...`, xuddi import yuklash yo'lidagidek. Kartochka so'zlari endi sozlamada: `parse_card(text, settings.cards)`.
 
