@@ -51,17 +51,14 @@ export const settings = {
   "settings.leave.text": "Hozir chiqsangiz, yozganlaringiz yo'qoladi.",
   "settings.leave.stay": "Davom etish",
   "settings.leave.go": "Saqlamasdan chiqish",
-  "settings.on": "Yoqilgan",
   "settings.off": "Faol emas",
   "settings.empty_name": "Nomini yozing.",
-  "settings.too_long": "Ko'pi bilan {max} ta belgi.",
 
   // Lists of spellings
   "settings.words.add": "Yangi yozilish",
   "settings.words.remove": "«{word}» yozuvini olib tashlash",
   "settings.words.more": "yana {count} ta",
   "settings.words.less": "Kamroq ko'rsatish",
-  "settings.words.none": "Hali boshqa yozilishi yo'q.",
   "settings.words.known": "«{word}» ro'yxatda bor.",
   "settings.spelling_taken_off":
     "«{spelling}» yozuvi «{name}» nomiga tegishli, u esa faol emas. Uni yoqing yoki yozuvni undan olib tashlang.",
@@ -158,7 +155,6 @@ export const settings = {
   "settings.matching.check": "«Tekshirib ko'ring» uchun o'xshashlik",
   "settings.matching.check.hint": "Shundan «bor» gacha bo'lganlari ham topiladi, lekin yonida «tekshirib ko'ring» turadi.",
   "settings.matching.percent": "foiz",
-  "settings.matching.percent.range": "85 dan 100 gacha son yozing.",
   "settings.matching.thresholds": "O'xshashlik chegaralari",
   "settings.matching.thresholds.text": "Odatda o'zgartirish kerak emas. 85 foizdan past o'xshashlik boshqa odam degani, shuning uchun undan pastga tushmaydi.",
   "settings.matching.q2": "2. Lidda faqat ism yozilgan",

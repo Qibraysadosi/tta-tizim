@@ -55,10 +55,17 @@ class Filters:
         return [self.first + timedelta(days=offset) for offset in range(self.days)]
 
     def previous(self) -> Filters:
-        """The period of equal length directly before this one, with the same filters."""
-        return replace(
-            self, first=self.first - timedelta(days=self.days), last=self.first - timedelta(days=1)
-        )
+        """The period to compare with: of equal length, with the same filters, directly before this one.
+
+        Less than a week is compared with the same days of the week before. A Monday and a Tuesday would look
+        far too good or far too bad beside a weekend (QARORLAR 57).
+        """
+        return self.shifted(-max(self.days, 7))
+
+    def shifted(self, days: int) -> Filters:
+        """The same period that many days later, or earlier when the number is negative."""
+        shift = timedelta(days=days)
+        return replace(self, first=self.first + shift, last=self.last + shift)
 
 
 class GroupBy(StrEnum):

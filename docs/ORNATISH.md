@@ -229,19 +229,59 @@ sh deploy/backup.sh && docker compose pull db && docker compose build --pull && 
 
 ## 7. Telegram Mini App
 
-Panelni Telegram ichida, login-parolsiz ochish uchun. Panel botga hech narsa yozmaydi: token bilan faqat Telegram imzosini tekshiradi. **Tokenni parol kabi saqlang:** uni bilgan odam panelga ulangan istalgan xodim nomidan kira oladi.
+Panel Telegram ichida, login va parolsiz ochiladi: telefonda, kompyuterda va <https://web.telegram.org> da. U botga hech narsa yozmaydi, token bilan faqat Telegram imzosini tekshiradi. **Tokenni parol kabi saqlang:** uni bilgan odam panelga ulangan istalgan xodim nomidan kira oladi.
 
-> **Yordamchi bot tugmasini almashtirib yubormang.** Bitta botda menyu tugmasi bitta. Yordamchi botda u o'z Mini App'ini ochayotgan bo'lsa, panel havolasini yozsangiz, o'sha Mini App tugmasi yo'qoladi. Shuning uchun panelga alohida bot oching: [@BotFather](https://t.me/BotFather) da `/newbot`.
+> **Yordamchi bot tugmasini almashtirib yubormang.** Bitta botda menyu tugmasi bitta. Yordamchi botda u o'z Mini App'ini ochayotgan bo'lsa, panel havolasini yozsangiz, o'sha ilovaning tugmasi yo'qoladi. Shuning uchun panelga alohida bot oching.
 
-1. @BotFather da: `/mybots` → panel boti → **Bot Settings** → **Menu Button** → havolaga `https://panel.sizning-domen.uz` ni yozing ([Telegram hujjati](https://core.telegram.org/bots/webapps#launching-mini-apps-from-the-menu-button), 2026-12-22 da tekshirilgan).
-2. Shu botning tokenini `.env` ga yozing: `TELEGRAM_BOT_TOKEN=…`
-3. Panelni qayta ishga tushiring: `cd /root/tta-tizim && docker compose up -d`.
-4. Kim kira olishini belgilang: Sozlamalar → Foydalanuvchilar → odam → **Telegram ID**. ID ni bilish oson: odam Mini App'ni ochsa, panel «hisobingiz ulanmagan» deb o'sha odamning ID raqamini ko'rsatadi, u sizga yuboradi.
-5. Botni ochib, menyu tugmasini bosing — panel darrov ochilishi kerak.
+Avval panel domen va HTTPS bilan ishlab turgan bo'lsin (3-bo'lim).
 
-Panelni aynan menyu tugmasidan oching: pastdagi klaviatura tugmasidan ochilsa, Telegram kim kirayotganini aytmaydi va avtomatik kirish ishlamaydi. Token begona qo'lga tushsa, @BotFather'da `/token` bilan yangisini oling va 2–3-qadamni takrorlang.
+**1-qadam. Bot oching.** [@BotFather](https://t.me/BotFather) ga `/newbot` yozing. U botning nomini va `bot` bilan tugaydigan manzilini so'raydi, oxirida token beradi ([Telegram hujjati](https://core.telegram.org/bots/features)).
 
-Telegram ma'lumoti 24 soat amal qiladi (`TELEGRAM_INIT_MAX_AGE_MINUTES`); ilova uzoq ochiq qolsa, uni yopib qayta ochish kifoya.
+**2-qadam. Menyu tugmasini ulang.** @BotFather'ga `/setmenubutton` yozing yoki `/mybots` → panel boti → **Bot Settings** → **Menu Button** ni bosing. Ikki narsa kerak bo'ladi ([Telegram hujjati](https://core.telegram.org/bots/webapps#launching-mini-apps-from-the-menu-button)):
+
+- havola: `https://panel.sizning-domen.uz`
+- tugmadagi yozuv, masalan `Panel`
+
+**3-qadam. Tokenni panelga yozing.** `.env` da `TELEGRAM_BOT_TOKEN=` qatorining davomiga, bo'sh joysiz. Saqlash — `Ctrl+O` va Enter, chiqish — `Ctrl+X`.
+
+```sh
+cd /root/tta-tizim
+nano .env
+docker compose up -d
+```
+
+**4-qadam. Odamlarni ulang.** Har kimning Telegram ID raqami kerak. Uni panelning o'zi aytadi:
+
+1. Odam botni ochib, menyu tugmasini bosadi. Panel «Telegram hisobingiz ulanmagan» deydi va raqamini ko'rsatadi. U «Nusxalash» ni bosib, raqamni sizga yuboradi.
+2. Siz panelni brauzerda ochasiz: Sozlamalar → Foydalanuvchilar → o'sha odam → **Telegram ID raqami**. Raqamni qo'yib, saqlaysiz.
+3. U «Qayta tekshirish» ni bosadi va panelga kiradi.
+
+O'zingizni ham shunday ulang.
+
+**5-qadam. Tekshiring.** Panelni yopib, menyu tugmasini yana bosing: u hech narsa so'ramay ochilishi kerak.
+
+### Panel ochilmasa
+
+| Ekrandagi yozuv | Sababi va yechimi |
+|---|---|
+| Telegram hisobingiz ulanmagan | 4-qadam qilinmagan. Bloklangan hisobga ham shu yozuv chiqadi |
+| Telegram orqali kirish yoqilmagan | `.env` da token yo'q yoki undan keyin `docker compose up -d` bajarilmagan |
+| Telegram orqali kirish noto'g'ri sozlangan | Token boshqa botniki yoki eskisi. Menyu tugmasi qaysi botda bo'lsa, o'shaning tokeni kerak |
+| Telegram kim ekaningizni aytmadi | Panel pastdagi klaviatura tugmasidan ochilgan. Menyu tugmasidan oching |
+| Panel uzoq vaqt ochiq turdi | Telegram ma'lumoti 24 soat amal qiladi (`TELEGRAM_INIT_MAX_AGE_MINUTES`). Panelni yopib, qayta oching |
+
+Har birida «Login va parol bilan kirish» tugmasi ham bor.
+
+### Bilib qo'ying
+
+- **Har kim faqat o'z panelini ko'radi.** Bitta telefonda ikkita Telegram hisobi bo'lsa ham, biri kirgan panel ikkinchisiga ochilmaydi.
+- **«Chiqish»** panelni shu oynada yopadi. Uni Telegram'da qaytadan ochsangiz, o'zi yana kiradi.
+- **Telefon yo'qolsa:** Sozlamalar → Foydalanuvchilar → odam → Telegram ID raqamini o'chiring va yangi parol bering. Yangi parol hisobning hamma ochiq oynalarini shu zahoti chiqaradi.
+- **Token begona qo'lga tushsa:** @BotFather'da `/token` bilan yangisini oling va 3-qadamni takrorlang.
+- **Hisobot fayllari.** Telegram «yuklab olinsinmi?» deb o'zi so'raydi va o'zi yuklab oladi. Buning uchun panel unga 5 daqiqalik havola beradi. Havola faylni parolsiz ochadi va Telegram uni avval [o'z serverida tekshiradi](https://core.telegram.org/api/web-events). Ism va telefonlar bor faylni bu yo'l bilan bergingiz kelmasa, uni brauzerdan yuklab oling. 2024-yil noyabridan eski ilova havolani telefon brauzerida ochadi.
+- **Alohida bot ochgingiz kelmasa,** bitta botga menyu tugmasidan tashqari `https://t.me/BOT/NOM` ko'rinishidagi havola bilan ochiladigan ilova ham qo'shsa bo'ladi: @BotFather'da `/newapp` `[TEKSHIRILSIN]`. Unda `.env` ga o'sha botning tokeni yoziladi.
+
+Telegram hujjatlari 2026-12-22 da tekshirilgan.
 
 ## 8. Boshqa serverga ko'chirish
 

@@ -5,9 +5,17 @@ import { onSessionChange, setAccessToken } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { type Auth, AuthContext, type AuthState } from "@/hooks/useAuth";
 import { watchPreference, writePreference } from "@/lib/storage";
+import { sessionSource, setSessionSource } from "@/lib/telegram";
+import { isInTelegram } from "@/lib/telegram-bridge";
 
-/** Written when somebody signs out: the tabs of a browser share the session, so all of them have to end it. */
+/** Written when somebody signs out: all windows with this cookie share the session, so each of them has to end it. */
 const SIGN_OUT_KEY = "tta-signed-out";
+
+/** Telegram opened the panel, but not for this user. A server that is out of reach is another matter: that may pass. */
+const stopsAtGate = (error: unknown): error is ApiError =>
+  sessionSource() !== "cookie" &&
+  error instanceof ApiError &&
+  (error.code.startsWith("telegram_") || (error.status >= 400 && error.status < 500));
 
 /** Knows who is signed in. Everything about tokens stays in src/api/client.ts. */
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -31,22 +39,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const left = useCallback(() => {
     setAccessToken(null);
+    setSessionSource("none");
     queryClient.clear();
     owner.current = null;
-    setState({ status: "signed-out", reason: "left" });
+    setState(
+      isInTelegram
+        ? { status: "at-telegram-gate", error: new ApiError(0, "telegram_left") }
+        : { status: "signed-out", reason: "left" },
+    );
   }, [queryClient]);
 
   const restore = useCallback(() => {
     authApi.restoreSession().then(
       (user) => (user ? renewed(user) : setState({ status: "signed-out", reason: "no-session" })),
-      (error: unknown) => setState({ status: "unreachable", error }),
+      (error: unknown) =>
+        setState(stopsAtGate(error) ? { status: "at-telegram-gate", error } : { status: "unreachable", error }),
     );
   }, [renewed]);
 
   useEffect(() => {
-    onSessionChange((user) => (user ? renewed(user) : setState({ status: "signed-out", reason: "expired" })));
+    onSessionChange((session) => {
+      if (!(session instanceof ApiError)) renewed(session);
+      else if (stopsAtGate(session)) setState({ status: "at-telegram-gate", error: session });
+      else setState({ status: "signed-out", reason: "expired" });
+    });
     restore();
-    return watchPreference(SIGN_OUT_KEY, left);
+    return watchPreference(SIGN_OUT_KEY, () => {
+      if (sessionSource() === "cookie") left();
+    });
   }, [restore, renewed, left]);
 
   const signIn = useCallback(
@@ -61,17 +81,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    const isShared = sessionSource() === "cookie";
     try {
       await authApi.signOut();
     } catch (error) {
       // The session had already ended: that is what the user wanted.
       if (!(error instanceof ApiError && error.status === 401)) throw error;
     }
-    writePreference(SIGN_OUT_KEY, String(Date.now()));
+    if (isShared) writePreference(SIGN_OUT_KEY, String(Date.now()));
     left();
   }, [left]);
 
   const retry = useCallback(() => {
+    if (sessionSource() === "none") setSessionSource("telegram");
     setState({ status: "checking" });
     restore();
   }, [restore]);

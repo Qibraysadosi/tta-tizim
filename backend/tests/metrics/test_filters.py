@@ -66,13 +66,17 @@ def test_longest_period_is_accepted() -> None:
 @pytest.mark.parametrize(
     ("first", "last", "previous"),
     [
-        ("2026-12-22", "2026-12-22", ("2026-12-21", "2026-12-21")),
         ("2026-12-14", "2026-12-20", ("2026-12-07", "2026-12-13")),
+        # Less than a week: the same days of the week before.
+        ("2026-12-22", "2026-12-22", ("2026-12-15", "2026-12-15")),
+        ("2026-12-21", "2026-12-22", ("2026-12-14", "2026-12-15")),
+        ("2026-12-14", "2026-12-19", ("2026-12-07", "2026-12-12")),
+        ("2026-12-14", "2026-12-21", ("2026-12-06", "2026-12-13")),  # eight days
         # December has 31 days: the period before it has 31 days as well, it is not "November".
         ("2026-12-01", "2026-12-31", ("2026-10-31", "2026-11-30")),
     ],
 )
-def test_previous_period_has_equal_length(first: str, last: str, previous: tuple[str, str]) -> None:
+def test_period_to_compare_with(first: str, last: str, previous: tuple[str, str]) -> None:
     filters = Filters(date.fromisoformat(first), date.fromisoformat(last), course_ids=(3,), operator_ids=(5,))
     before = filters.previous()
     assert (before.first.isoformat(), before.last.isoformat()) == previous

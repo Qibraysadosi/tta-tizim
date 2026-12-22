@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { telegramPalette } from "@/lib/telegram-theme";
 import css from "./tokens.css?raw";
 
 type Theme = Readonly<Record<string, string>>;
@@ -99,39 +100,53 @@ describe.each(Object.entries(themes))("%s theme", (_, theme) => {
   });
 });
 
-/** The standard themes of Telegram: background, text, button. */
-const TELEGRAM: Record<string, [string, string, string]> = {
-  "iPhone, day": ["#ffffff", "#000000", "#007aff"],
-  "Android, day": ["#ffffff", "#222222", "#50a8eb"],
-  "computer, day": ["#ffffff", "#000000", "#40a7e3"],
-  "iPhone, night": ["#2c2c2e", "#ffffff", "#3e88f7"],
-  "Android, night": ["#1d2733", "#ffffff", "#50a8eb"],
-  "computer, night": ["#17212b", "#f5f5f5", "#5288c1"],
+/** Themes as Telegram sends them; what is left out here it may leave out, too. */
+const DAY = { bg_color: "#ffffff", secondary_bg_color: "#efeff4", section_bg_color: "#ffffff", text_color: "#000000", button_color: "#007aff" };
+const NIGHT = { bg_color: "#000000", secondary_bg_color: "#1c1c1d", section_bg_color: "#2c2c2e", text_color: "#ffffff", button_color: "#3e88f7" };
+const TELEGRAM: Record<string, Record<string, string>> = {
+  "iPhone, day": DAY,
+  "iPhone, night": NIGHT,
+  "iPhone, tinted": { bg_color: "#18222d", section_bg_color: "#21303f", text_color: "#ffffff", button_color: "#2ea6ff" },
+  "Android, day": { bg_color: "#ffffff", secondary_bg_color: "#f0f0f0", text_color: "#222222", button_color: "#50a8eb" },
+  "Android, night": { bg_color: "#1d2733", secondary_bg_color: "#151e27", text_color: "#ffffff", button_color: "#50a8eb" },
+  "computer, day": { bg_color: "#ffffff", secondary_bg_color: "#f1f1f1", text_color: "#000000", button_color: "#40a7e3" },
+  "computer, night": { bg_color: "#17212b", secondary_bg_color: "#232e3c", text_color: "#f5f5f5", button_color: "#5288c1" },
+  "yellow buttons": { ...DAY, button_color: "#ffd54a" },
+  "white buttons": { ...DAY, button_color: "#ffffff" },
+  "black buttons at night": { ...NIGHT, button_color: "#000000" },
+  sepia: { bg_color: "#f4ecd8", secondary_bg_color: "#e9dfc4", section_bg_color: "#fbf5e6", text_color: "#8a6d4b", button_color: "#a0692a" },
+  "neither day nor night": { bg_color: "#3f6d8e", secondary_bg_color: "#6f8fa6", section_bg_color: "#4a7ca0", text_color: "#c3d5e0", button_color: "#9ad0ff" },
+  "white sections at night": { ...NIGHT, section_bg_color: "#ffffff" },
+  "one colour for everything": { bg_color: "#808080", text_color: "#808080", button_color: "#808080" },
 };
 
-/** Works out `var(--a, b)` and `color-mix(in srgb, a 64%, b)`. */
-function resolve(value: string, theme: Theme): string {
-  const variable = /^var\(--([\w-]+)(?:, (.+))?\)$/.exec(value);
-  if (variable) return resolve(theme[variable[1] ?? ""] ?? variable[2] ?? "", theme);
-  const mix = /^color-mix\(in srgb, (.+) (\d+)%, (.+)\)$/.exec(value);
-  if (!mix) return { white: "#ffffff", black: "#000000" }[value] ?? value;
-  const share = Number(mix[2]) / 100;
-  const [first, second] = [mix[1], mix[3]].map((part = "") => channels(resolve(part, theme)));
-  const mixed = first?.map((channel, index) => Math.round(channel * share + (second?.[index] ?? 0) * (1 - share)));
-  return `#${mixed?.map((channel) => channel.toString(16).padStart(2, "0")).join("") ?? ""}`;
+function insideTelegram(theme: Record<string, string>): Theme {
+  const palette = telegramPalette(theme);
+  if (!palette) throw new Error("Telegram's theme is not used");
+  const tokens = Object.entries(palette.tokens).map(([name, colour]) => [name.slice(2), colour]);
+  return { ...themes[palette.scheme], ...(Object.fromEntries(tokens) as Theme) };
 }
 
-test.each(Object.entries(TELEGRAM))("inside Telegram (%s) text and marks stay visible", (name, [bg, text, button]) => {
-  const isNight = name.endsWith("night");
-  const written: Theme = {
-    ...(isNight ? dark : light),
-    ...readBlock(":root[data-telegram]"),
-    ...(isNight ? readBlock(':root[data-telegram][data-theme="dark"]') : {}),
-    "tg-theme-bg-color": bg,
-    "tg-theme-text-color": text,
-    "tg-theme-button-color": button,
-  };
-  const theme = Object.fromEntries(Object.entries(written).map(([key, value]) => [key, resolve(value, written)]));
+test.each(Object.entries(TELEGRAM))("inside Telegram (%s) text and marks stay visible", (_, given) => {
+  const theme = insideTelegram(given);
   expect(tooPale(theme, TEXT_PAIRS, 4.5)).toEqual([]);
   expect(tooPale(theme, MARK_PAIRS, 3)).toEqual([]);
+});
+
+test("nobody can choose a Telegram theme that makes the panel hard to read", () => {
+  let seed = 20_261_222;
+  const colour = () => {
+    seed = (seed * 48_271) % 2_147_483_647; // the same colours in every run
+    return `#${(seed % 0x1000000).toString(16).padStart(6, "0")}`;
+  };
+  for (let count = 0; count < 2_000; count += 1) {
+    const given = { bg_color: colour(), secondary_bg_color: colour(), section_bg_color: colour(), text_color: colour(), button_color: colour() };
+    const theme = insideTelegram(given);
+    expect([...tooPale(theme, TEXT_PAIRS, 4.5), ...tooPale(theme, MARK_PAIRS, 3)], JSON.stringify(given)).toEqual([]);
+  }
+});
+
+test("a theme that is readable as it is keeps its colours", () => {
+  expect(insideTelegram(DAY)).toMatchObject({ ground: "#efeff4", sheet: "#ffffff", ink: "#000000", accent: "#004ea3" });
+  expect(insideTelegram(NIGHT)).toMatchObject({ ground: "#1c1c1d", sheet: "#2c2c2e", ink: "#ffffff", accent: "#9fc4fb" });
 });

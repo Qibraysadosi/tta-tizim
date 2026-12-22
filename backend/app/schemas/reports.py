@@ -58,6 +58,13 @@ ReportIn = Annotated[
 ]
 
 
+class ReportLink(BaseModel):
+    """A way to a document that needs no sign-in, for a few minutes."""
+
+    path: str = Field(description="Address of the file on this server, with the signature in it")
+    expires_in: int = Field(description="Seconds until the link stops working")
+
+
 class ReportAuthor(Result):
     id: int
     full_name: str

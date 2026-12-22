@@ -1,3 +1,4 @@
+import { sessionSource, setSessionSource } from "@/lib/telegram";
 import { api, renewSession, setAccessToken } from "./client";
 import { ApiError } from "./errors";
 
@@ -33,20 +34,19 @@ export interface Session {
 export async function signIn(login: string, password: string): Promise<User> {
   const session = await api.post<Session>("/api/auth/login", { login, password });
   setAccessToken(session.access_token);
+  setSessionSource("cookie");
   return session.user;
 }
 
 /**
- * How a session starts when the panel is opened: with the refresh cookie of this browser, or not at all (null).
- *
- * Telegram Mini App sign-in belongs here (TZ 4.16): when `launchParams` of src/lib/telegram.ts carry
- * `tgWebAppData`, exchange it at POST /api/auth/telegram first and fall back to the cookie.
+ * How a session starts when the panel is opened: with the refresh cookie of this browser, or not at all (null). Inside
+ * Telegram with the data of the launch (TZ 4.16); why that did not work is an ApiError for <TelegramGate>.
  */
 export async function restoreSession(): Promise<User | null> {
   try {
     return (await renewSession()).user;
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return null;
+    if (sessionSource() === "cookie" && error instanceof ApiError && error.status === 401) return null;
     throw error;
   }
 }

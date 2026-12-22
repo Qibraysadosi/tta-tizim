@@ -24,9 +24,9 @@ from app.services.importers import service
 from app.services.users import create_user
 
 ACCOUNTS = {
-    Role.ADMIN: "Namuna Administrator",
-    Role.RAHBAR: "Namuna Rahbar",
-    Role.OPERATOR: "Namuna Operator",
+    Role.ADMIN: "Demo administrator",
+    Role.RAHBAR: "Demo rahbar",
+    Role.OPERATOR: "Demo operator",
 }
 
 

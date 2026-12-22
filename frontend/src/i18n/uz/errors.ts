@@ -84,7 +84,14 @@ export const errors = {
   "error.last_admin": "Panelda kamida bitta faol administrator qolishi kerak.",
   "error.body_too_large": "Yuborilgan ma'lumot juda katta: ko'pi bilan {max_kb} KB. Ro'yxatni qisqartiring.",
   "error.busy": "Panel hozir boshqa ishni bajaryapti. Birozdan keyin qayta urinib ko'ring.",
-  "error.telegram_not_configured": "Telegram orqali kirish sozlanmagan. Login va parol bilan kiring.",
-  "error.telegram_not_linked": "Telegram hisobingiz panelga ulanmagan. Administratorga shu ID ni bering: {telegram_id}.",
+  "error.telegram_not_configured": "Telegram orqali kirishni administrator yoqadi. Hozircha login va parol bilan kiring.",
+  "error.telegram_not_linked":
+    "Telegram ID raqamingizni administratorga yuboring. U hisobingizni ulagach, «Qayta tekshirish» ni bosing.",
+  "error.telegram_data_invalid":
+    "Panelga boshqa botning tokeni yozilgan bo'lishi mumkin. Administratorga ayting, hozircha login va parol bilan kiring.",
+  "error.telegram_data_expired": "Xavfsizlik uchun panelni yopib, qaytadan oching.",
+  "error.telegram_data_missing": "Panelni yoping va botning menyu tugmasi orqali qaytadan oching.",
+  "error.telegram_left": "Panelni keyingi safar ochsangiz, u Telegram orqali yana o'zi kiradi.",
+  "error.link_expired": "Havolaning muddati tugagan. Faylni paneldan qaytadan yuklab oling.",
   "error.server_error": "Serverda xatolik yuz berdi. Birozdan keyin qayta urinib ko'ring.",
 } as const;

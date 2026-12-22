@@ -85,6 +85,28 @@ def test_token_expires(monkeypatch: pytest.MonkeyPatch, age: int, valid: bool) -
     assert (read_token(create_token(TokenKind.ACCESS, 7, 0), TokenKind.ACCESS) is not None) is valid
 
 
+def test_an_expired_token_still_tells_whose_it_was(monkeypatch: pytest.MonkeyPatch) -> None:
+    issued = datetime.now(UTC) - timedelta(days=2)
+    with monkeypatch.context() as patch:
+        patch.setattr(security, "utc_now", lambda: issued)
+        old = create_token(TokenKind.ACCESS, 7, 3)
+    assert read_token(old, TokenKind.ACCESS) is None
+    assert read_token(old, TokenKind.ACCESS, even_expired=True) == TokenClaims(user_id=7, version=3)
+    assert read_token(old, TokenKind.REFRESH, even_expired=True) is None
+    monkeypatch.setattr(security, "_secret", lambda: SECRET)
+    assert read_token(old, TokenKind.ACCESS, even_expired=True) is None
+
+
+def test_link_to_a_report(monkeypatch: pytest.MonkeyPatch) -> None:
+    link = create_token(TokenKind.REPORT_LINK, 7, 3, report_id=12)
+    claims = jwt.decode(link, options={"verify_signature": False})
+    assert (claims["type"], claims["report"], claims["exp"] - claims["iat"]) == ("report_link", 12, 5 * 60)
+    assert read_token(link, TokenKind.REPORT_LINK) == TokenClaims(user_id=7, version=3, report_id=12)
+    for session in (TokenKind.ACCESS, TokenKind.REFRESH):
+        assert read_token(link, session) is None
+        assert read_token(create_token(session, 7, 3), TokenKind.REPORT_LINK) is None
+
+
 @pytest.mark.parametrize("token", ["", "x", "a.b.c", "ö.ü.ä", "\x00", "." * 5000])
 def test_garbage_is_not_a_token(token: str) -> None:
     assert read_token(token, TokenKind.ACCESS) is None

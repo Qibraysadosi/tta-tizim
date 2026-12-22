@@ -11,8 +11,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import CurrentUser, Db, require
+from app.api.errors import ApiError
 from app.api.filters import report_filters
 from app.core.permissions import Permission
+from app.core.security import TELEGRAM_WEB, TokenKind, create_token, read_token, token_lifetime
 from app.models import ReportFile
 from app.models.enums import ReportKind
 from app.schemas.common import Page, PageQuery, RowId
@@ -21,13 +23,16 @@ from app.schemas.reports import (
     MatchingReportIn,
     PeriodReportIn,
     ReportIn,
+    ReportLink,
     ReportOut,
     TabelReportIn,
 )
 from app.services.exports import documents, storage
+from app.services.users import user_from_token
 
 # A document covers the whole centre, so the permission to export alone is not enough.
-Exporter = Annotated[CurrentUser, Depends(require(Permission.EXPORT, Permission.ALL_VIEW))]
+_exporter = require(Permission.EXPORT, Permission.ALL_VIEW)
+Exporter = Annotated[CurrentUser, Depends(_exporter)]
 Admin = Annotated[CurrentUser, Depends(require(Permission.SETTINGS_MANAGE))]
 
 MEDIA_TYPES = {
@@ -93,9 +98,48 @@ def list_reports(
 
 @router.get("/{report_id}/file", response_class=FileResponse, summary="Download a document")
 def download_report(report_id: RowId, request: Request, db: Db, user: Exporter) -> FileResponse:
+    response = _open(db, report_id, user, request)
+    db.commit()
+    return response
+
+
+@router.post("/{report_id}/link", summary="A link to a document that needs no sign-in, for a few minutes")
+def create_link(report_id: RowId, request: Request, db: Db, user: Exporter) -> ReportLink:
+    """For the Mini App: Telegram does not save files that a page hands over, it only downloads from an
+    address. The app does that by itself and knows nothing of the session, hence the signature.
+    """
+    _open(db, report_id, user, request)  # refuses like a download; it is not one yet, so nothing is recorded
+    token = create_token(TokenKind.REPORT_LINK, user.row.id, user.row.token_version, report_id=report_id)
+    return ReportLink(
+        path=request.app.url_path_for("download_by_link", token=token),
+        expires_in=int(token_lifetime(TokenKind.REPORT_LINK).total_seconds()),
+    )
+
+
+@router.get("/link/{token}", response_class=FileResponse, summary="Download a document by such a link")
+@router.head("/link/{token}", include_in_schema=False)
+def download_by_link(token: str, request: Request, db: Db) -> FileResponse:
+    """The signature stands for the user who asked for the link, with the rights of that user as they are now.
+
+    The link works until it expires, not just once: a program may ask for the size first (HEAD), and for the
+    rest of the file after a break. Every download is recorded.
+    """
+    claims = read_token(token, TokenKind.REPORT_LINK)
+    owner = user_from_token(db, token, TokenKind.REPORT_LINK)
+    if claims is None or claims.report_id is None or owner is None:
+        raise ApiError(410, "link_expired")
+    response = _open(db, claims.report_id, _exporter(CurrentUser(owner)), request)
+    if request.method != "HEAD":
+        db.commit()
+    # Telegram Web fetches the file with a script of its own page.
+    response.headers["Access-Control-Allow-Origin"] = TELEGRAM_WEB
+    return response
+
+
+def _open(db: Session, report_id: int, user: CurrentUser, request: Request) -> FileResponse:
+    """The file as an answer. Its line in the trail is only kept when the caller commits."""
     full_phones = user.can(Permission.PHONES_VIEW)
     row, path = storage.open_file(db, report_id, full_phones=full_phones, user=user.row, request=request)
-    db.commit()
     extension = row.file_name[row.file_name.rfind(".") :]
     headers = {"Content-Disposition": _attachment(row.file_name)}
     return FileResponse(path, media_type=MEDIA_TYPES[extension], headers=headers)

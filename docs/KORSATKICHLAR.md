@@ -53,6 +53,8 @@ Ma'lumot fayl bilan keladi, shuning uchun «hozir» o'rniga bazadagi eng so'nggi
 
 Oldingi davr — xuddi shuncha kun, bevosita oldin turgani. 14–20-dekabr (7 kun) uchun bu 7–13-dekabr; 1–31-dekabr (31 kun) uchun esa 31-oktabr – 30-noyabr.
 
+Davr bir haftadan qisqa bo'lsa, bir hafta oldingi xuddi shu hafta kunlari olinadi: 21–22-dekabr (dushanba, seshanba) uchun 14–15-dekabr. Aks holda ish kunlari dam olish kunlari bilan solishtirilib qolardi. Ikkita joy bundan mustasno, chunki ularda shunday so'ralgan: bosh sahifadagi «Bugungi lidlar» va kunlik PDF kechagi kun bilan solishtiradi.
+
 ```text
 o'zgarish = (hozirgi − oldingi) ÷ oldingi
 ```

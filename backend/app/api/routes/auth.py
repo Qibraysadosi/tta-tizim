@@ -52,9 +52,9 @@ def login_with_telegram(body: TelegramLogin, request: Request, db: Db) -> Sessio
     """Automatic sign-in inside the Telegram Mini App.
 
     No refresh cookie: Telegram Web shows the panel in a frame, where browsers drop it. The Mini App signs
-    in again with the same `initData` instead.
+    in again with the same `initData` instead, and sends its expired access token along.
     """
-    user = users.sign_in_with_telegram(db, body.init_data, request)
+    user = users.sign_in_with_telegram(db, body.init_data, request, previous_token=_bearer_token(request))
     db.commit()
     return _session(user)
 
@@ -72,9 +72,12 @@ def refresh(response: Response, db: Db, token: RefreshToken = None) -> SessionOu
 def logout(request: Request, response: Response, db: Db, token: RefreshToken = None) -> None:
     """Forget this browser. Works without a valid session too: leaving must never fail.
 
-    Only the cookie goes. A copy of it somewhere else keeps working, see `/logout-everywhere`.
+    Only the cookie goes. A copy of it somewhere else keeps working, see `/logout-everywhere`. The Mini App
+    has none: there the access token says who is leaving.
     """
-    user = users.user_from_token(db, token, TokenKind.REFRESH)
+    user = users.user_from_token(db, _bearer_token(request), TokenKind.ACCESS) or users.user_from_token(
+        db, token, TokenKind.REFRESH
+    )
     if user:
         audit.record(db, "logout", user=user, request=request)
         db.commit()
@@ -106,6 +109,12 @@ def change_password(
 @router.get("/me")
 def me(current: SignedIn) -> SessionUser:
     return _describe(current.row)
+
+
+def _bearer_token(request: Request) -> str | None:
+    """The access token of a caller who may also come without one."""
+    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+    return token if scheme == "Bearer" else None
 
 
 def _open_session(response: Response, user: User) -> SessionOut:

@@ -36,7 +36,7 @@ const neverAnswers: Handler = (_, __, { signal }) =>
     signal?.addEventListener("abort", stop);
   });
 
-const onSession = vi.fn<(user: User | null) => void>();
+const onSession = vi.fn<(session: User | ApiError) => void>();
 
 beforeEach(() => {
   calls.length = 0;
@@ -144,7 +144,7 @@ describe("expired token", () => {
   test("ends the session when the server refuses to renew it", async () => {
     serve(() => refusal(401, "not_authenticated"));
     await expect(api.get("/api/meta")).rejects.toEqual(new ApiError(401, "session_expired"));
-    expect(onSession).toHaveBeenCalledExactlyOnceWith(null);
+    expect(onSession).toHaveBeenCalledExactlyOnceWith(new ApiError(401, "not_authenticated"));
   });
 
   test("keeps the session when renewing fails for want of a connection", async () => {
@@ -160,7 +160,7 @@ describe("expired token", () => {
     serve((path) => (path === "/api/auth/refresh" ? session("new") : refusal(401, "not_authenticated")));
     await expect(api.get("/api/meta")).rejects.toEqual(new ApiError(401, "not_authenticated"));
     expect(calls).toHaveLength(3);
-    expect(onSession).not.toHaveBeenCalledWith(null);
+    expect(onSession).toHaveBeenCalledExactlyOnceWith(user);
   });
 });
 

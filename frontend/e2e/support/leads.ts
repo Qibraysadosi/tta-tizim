@@ -49,7 +49,8 @@ export const cutTables = (page: Page) =>
 /** On the narrowest phone nothing sticks out sideways, and everything to tap is large enough for a thumb. */
 export async function expectFitsNarrowPhone(page: Page): Promise<void> {
   await page.setViewportSize({ width: 360, height: 640 });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  // Charts take the new width a moment later than everything else
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   const small = await page.evaluate(() =>
     [...document.querySelectorAll("main a, main button, main select, main input:not([type=radio], [type=checkbox])")]
       .map((element) => ({ text: element.textContent || element.ariaLabel, box: element.getBoundingClientRect() }))

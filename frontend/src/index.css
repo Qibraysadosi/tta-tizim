@@ -15,8 +15,15 @@
 :root {
   --topbar-height: 3.25rem;
   --bottomnav-height: 3.625rem;
-  --safe-top: max(env(safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px));
-  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px));
+  /* Inside Telegram (src/lib/telegram-app.ts) its own bars follow after those of the phone */
+  --safe-top: max(
+    env(safe-area-inset-top, 0px),
+    var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)
+  );
+  --safe-bottom: max(
+    env(safe-area-inset-bottom, 0px),
+    var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px)
+  );
 }
 
 @layer base {
@@ -32,6 +39,16 @@
     /* Figures line up in every list, tile and table */
     font-variant-numeric: tabular-nums;
     overflow-wrap: break-word;
+  }
+
+  /* The keyboard has made the page of a Mini App shorter (src/lib/telegram-app.ts) and lies over the bar of the phone */
+  :root[data-keyboard] {
+    --safe-bottom: 0px;
+  }
+
+  /* The menu would lie on the keys, just over the field that is being filled in */
+  :root[data-keyboard] nav.fixed {
+    display: none;
   }
 
   /* A modal dialog is open: the page behind it must not scroll */

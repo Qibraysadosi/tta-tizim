@@ -49,7 +49,7 @@ from app.services.metrics.leads import LeadCounts, Neglected, data_as_of, lead_c
 from app.services.metrics.quality import data_quality
 
 SERIES_DAYS = 30
-DAY, WEEK = timedelta(days=1), timedelta(days=7)
+DAY = timedelta(days=1)
 MAX_DEFECT_SHARE = 0.05  # when more cards than this were not understood, somebody should have a look
 FAILED_IMPORT_AGE = timedelta(days=7)  # an older failure is no news any more
 
@@ -92,7 +92,7 @@ def build_overview(db: Session, filters: Filters, settings: AppSettings, *, sees
                 _leads(count_leads(db, _days(filters, today - DAY, today - DAY))),
             ),
             week_keladi=_count_tile(
-                _keladi(count_leads(db, week)), _keladi(count_leads(db, _week_before(week)))
+                _keladi(count_leads(db, week)), _keladi(count_leads(db, week.shifted(-7)))
             ),
             leads=LeadsTile(
                 **dict(_count_tile(_leads(counts), _leads(counts_before))),
@@ -132,11 +132,6 @@ def build_overview(db: Session, filters: Filters, settings: AppSettings, *, sees
 
 def _days(filters: Filters, first: date, last: date) -> Filters:
     return replace(filters, first=first, last=last)
-
-
-def _week_before(week: Filters) -> Filters:
-    """The same days of the week before."""
-    return _days(week, week.first - WEEK, week.last - WEEK)
 
 
 # ------------------------------------------------------------------------------------------------------ tiles
@@ -214,7 +209,7 @@ def _work(
             handled(total(_days(filters, today, today))),
             handled(total(_days(filters, today - DAY, today - DAY))),
         ),
-        week_keladi=_count_tile(keladi(total(week)), keladi(total(_week_before(week)))),
+        week_keladi=_count_tile(keladi(total(week)), keladi(total(week.shifted(-7)))),
         handled=_count_tile(handled(period), handled(total(filters.previous()))),
         period=Work.model_validate(period) if period else None,
         series=[WorkDay.model_validate(day) for day in operators.operator_days(db, month, settings)],

@@ -45,7 +45,8 @@ const tooSmall = (page: Page, where: string) =>
       [...document.querySelectorAll(selector)]
         .flatMap((area) => [...area.querySelectorAll("a, button, label:has(input)")])
         .map((element) => ({ text: element.textContent || element.ariaLabel, box: element.getBoundingClientRect() }))
-        .filter(({ box }) => box.width > 0 && (box.height < 44 || box.width < 44))
+        // While a sheet opens, Chrome measures 43.99997 for 44
+        .filter(({ box }) => box.width > 0 && Math.min(box.height, box.width) < 43.99)
         .map(({ text, box }) => `${text ?? ""} ${Math.round(box.width)}x${Math.round(box.height)}`),
     where,
   );

@@ -100,12 +100,12 @@ def test_security_headers_are_everywhere(site: TestClient, path: str) -> None:
     policy = dict(part.split(" ", 1) for part in headers["content-security-policy"].split("; "))
     assert policy == {
         "default-src": "'self'",
-        "script-src": "'self' https://telegram.org",
+        "script-src": "'self'",
         "img-src": "'self' data:",
         "object-src": "'none'",
         "base-uri": "'self'",
         "form-action": "'self'",
-        "frame-ancestors": "'self' https://web.telegram.org https://*.telegram.org",
+        "frame-ancestors": "'self' https://web.telegram.org",
     }
     assert "x-frame-options" not in headers  # it would keep Telegram from showing the Mini App
 

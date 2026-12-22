@@ -42,6 +42,7 @@ test-postgres: ## Run backend tests on PostgreSQL (set TEST_POSTGRES_URL)
 
 e2e: ## Browser tests (Playwright) against a demo database
 	$(NPM) run e2e
+	$(NPM) run e2e:telegram
 
 lint: ## Static checks: ruff, mypy, ESLint, TypeScript
 	cd backend && $(BIN)/ruff check . ../sintetik && $(BIN)/ruff format --check . ../sintetik && $(BIN)/mypy

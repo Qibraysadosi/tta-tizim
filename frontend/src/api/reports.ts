@@ -2,6 +2,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { t } from "@/i18n";
 import type { FilterField, Filters } from "@/lib/filters";
+import { isRecentApp } from "@/lib/telegram";
+import { isInTelegram, postEvent } from "@/lib/telegram-bridge";
 import { showToast } from "@/lib/toast";
 import { api, downloadFile } from "./client";
 import { errorText } from "./errors";
@@ -43,8 +45,21 @@ export function useReports(page: number, pageSize: number) {
   return useApiQuery<ReportPage>(`${REPORTS}?page=${page}&page_size=${pageSize}`);
 }
 
-const download = ({ id, file_name }: Pick<Report, "id" | "file_name">) =>
-  downloadFile(`${REPORTS}/${id}/file`, file_name);
+type Download = Pick<Report, "id" | "file_name">;
+
+const download = (report: Download) =>
+  isInTelegram ? offerInTelegram(report) : downloadFile(`${REPORTS}/${report.id}/file`, report.file_name);
+
+/**
+ * Apps of Telegram do not save a file that a page has made itself, and its frame in Telegram Web may not either. They
+ * download from an address, after a question of their own. An older app opens that address in the browser of the phone.
+ */
+async function offerInTelegram({ id, file_name }: Download): Promise<void> {
+  const { path } = await api.post<Schema<"ReportLink">>(`${REPORTS}/${id}/link`);
+  const url = new URL(path, window.location.origin).href;
+  if (isRecentApp) postEvent("web_app_request_file_download", { url, file_name });
+  else postEvent("web_app_open_link", { url });
+}
 
 const tellError = (error: unknown) => showToast(errorText(error), "error");
 
@@ -73,7 +88,8 @@ export function useCreateReport() {
       const report = await api.post<Report>(REPORTS, order);
       try {
         await download(report);
-        showToast(t("reports.saved", { name: report.file_name }));
+        // Nobody tells whether Telegram has saved it, and an older app forgets about it when the document took long to make.
+        showToast(t(isInTelegram ? "telegram.file_ready" : "reports.saved", { name: report.file_name }));
       } catch {
         showToast(t("reports.not_downloaded"), "error");
       }

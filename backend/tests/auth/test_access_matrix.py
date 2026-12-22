@@ -60,8 +60,10 @@ EXPECTED: dict[tuple[str, str], set[Role] | Literal["public"]] = {
     ("GET", "/api/quality"): MANAGERS,
     ("GET", "/api/reports"): MANAGERS,
     ("POST", "/api/reports"): MANAGERS,
+    ("GET", "/api/reports/link/{token}"): "public",  # by the signature in the address
     ("DELETE", "/api/reports/{report_id}"): ADMIN,
     ("GET", "/api/reports/{report_id}/file"): MANAGERS,
+    ("POST", "/api/reports/{report_id}/link"): MANAGERS,
     ("GET", "/api/settings"): ADMIN,
     ("GET", "/api/settings/courses"): ADMIN,
     ("POST", "/api/settings/courses"): ADMIN,

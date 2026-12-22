@@ -208,7 +208,7 @@ def load_daily_summary(db: Session, day: date, settings: AppSettings) -> DailySu
         heading=Heading.load(db, filters),
         neglect_hours=settings.leads.neglect_hours,
         today=PeriodNumbers.load(db, filters, settings),
-        yesterday=PeriodNumbers.load(db, filters.previous(), settings),
+        yesterday=PeriodNumbers.load(db, filters.shifted(-1), settings),
         month_neglected=neglected.count if neglected else None,
         month_coverage=voucher_coverage(db, month),
         exam=exam_lists(db, settings, recent_only=True),

@@ -43,6 +43,22 @@ export const common = {
   "auth.question_4": "Qaysi o'quvchi imtihonga qo'yilmay qolishi mumkin?",
   "auth.question_5": "Reklamadan kelgan bitta odam qanchaga tushdi?",
 
+  // Inside Telegram, when it does not let the user in by itself. The last part of a title is a code of `errors.ts`
+  "telegram.title.telegram_not_linked": "Telegram hisobingiz ulanmagan",
+  "telegram.title.telegram_not_configured": "Telegram orqali kirish yoqilmagan",
+  "telegram.title.telegram_data_invalid": "Telegram orqali kirish noto'g'ri sozlangan",
+  "telegram.title.telegram_data_expired": "Panel uzoq vaqt ochiq turdi",
+  "telegram.title.telegram_data_missing": "Telegram kim ekaningizni aytmadi",
+  "telegram.title.telegram_left": "Paneldan chiqdingiz",
+  "telegram.title.other": "Telegram orqali kirib bo'lmadi",
+  "telegram.id": "Telegram ID raqamingiz",
+  "telegram.copy": "Nusxalash",
+  "telegram.check_again": "Qayta tekshirish",
+  "telegram.sign_in": "Telegram orqali kirish",
+  "telegram.close": "Panelni yopish",
+  "telegram.with_password": "Login va parol bilan kirish",
+  "telegram.file_ready": "Fayl tayyor: {name}. Keyinroq uni «Hisobotlar» sahifasidan olsangiz ham bo'ladi.",
+
   // Profile
   "profile.open": "Profil: {name}",
   "profile.title": "Profil",

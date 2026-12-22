@@ -134,44 +134,6 @@
 }
 
 /*
- * Inside Telegram (src/lib/telegram.ts sets `data-telegram`) the neutral surfaces, text and action colour follow
- * the user's Telegram theme. Secondary text and rules are mixed from Telegram's own text and background, because
- * its "hint" colour is often too pale to read. Status and series colours stay ours: they carry meaning.
+ * Inside Telegram src/lib/telegram-theme.ts makes the neutral surfaces, the text and the action colour from the user's
+ * Telegram theme and puts them on <html>, where they win over the values above. Status and series colours stay.
  */
-@supports (color: color-mix(in srgb, red, blue)) {
-  :root[data-telegram] {
-    --tg-sheet: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color));
-    --tg-ink: var(--tg-theme-text-color);
-
-    --ground: var(--tg-theme-secondary-bg-color, var(--tg-theme-bg-color));
-    --sheet: var(--tg-sheet);
-    --raised: var(--tg-sheet);
-    --sunken: color-mix(in srgb, var(--tg-ink) 4%, var(--tg-sheet));
-    --tabs: color-mix(in srgb, var(--tg-ink) 6%, var(--ground));
-
-    --rule: color-mix(in srgb, var(--tg-ink) 14%, var(--tg-sheet));
-    --rule-strong: color-mix(in srgb, var(--tg-ink) 55%, var(--tg-sheet));
-
-    --ink: var(--tg-ink);
-    --ink-2: color-mix(in srgb, var(--tg-ink) 78%, var(--tg-sheet));
-    --ink-3: color-mix(in srgb, var(--tg-ink) 66%, var(--tg-sheet));
-
-    --holatsiz: var(--rule-strong);
-    --holatsiz-text: var(--ink-2);
-    --holatsiz-soft: color-mix(in srgb, var(--tg-ink) 9%, var(--tg-sheet));
-
-    /* Telegram's button colour is darkened so that white labels on it, and its own text on chips, reach 4.5:1 */
-    --accent: color-mix(in srgb, var(--tg-theme-button-color) 64%, black);
-    --accent-strong: color-mix(in srgb, var(--tg-theme-button-color) 50%, black);
-    --accent-soft: color-mix(in srgb, var(--tg-theme-button-color) 16%, var(--tg-sheet));
-    --on-accent: var(--tg-theme-button-text-color, white);
-  }
-
-  /* On a dark theme the action colour is also used for text, so it is lightened and carries dark labels */
-  :root[data-telegram][data-theme="dark"] {
-    --accent: color-mix(in srgb, var(--tg-theme-button-color) 50%, white);
-    --accent-strong: color-mix(in srgb, var(--tg-theme-button-color) 34%, white);
-    --accent-soft: color-mix(in srgb, var(--tg-theme-button-color) 26%, var(--tg-sheet));
-    --on-accent: #10181d;
-  }
-}

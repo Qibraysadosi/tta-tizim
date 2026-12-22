@@ -38,7 +38,6 @@ export const imports = {
   "import.guide.how": "Qanday olinadi",
   "import.guide.columns": "Faylda nimalar bo'ladi",
   "import.guide.note": "Yodda tuting",
-  "import.guide.sample": "Namuna",
   "import.guide.telegram.title": "Lidlar: Telegram eksporti",
   "import.guide.telegram.1": "Kompyuterdagi Telegram Desktop'da lidlar kanalini oching. Telefondagi ilovada bunday imkoniyat yo'q.",
   "import.guide.telegram.2": "O'ng yuqoridagi ⋮ belgisini bosib, «Export chat history» ni tanlang.",
@@ -199,8 +198,6 @@ export const imports = {
   "import.done.rows": "{count} ta qator o'qildi",
   "import.done.messages": "{count} ta xabar o'qildi",
   "import.facts": "Batafsil",
-  "import.file_facts": "{kind}, {size}",
-  "import.uploaded_by": "{moment}, {name}",
 
   // Facts of the result. Keys are those of `summary` in the API (docs/IMPORT.md, docs/IMPORT-TELEGRAM.md)
   "import.fact.sheets": "O'qilgan varaqlar: {names}.",
@@ -304,7 +301,6 @@ export const imports = {
   "import.row.currency_invalid": "Valyuta ustunida tushunarsiz yozuv",
   "import.row.number_invalid": "Sonni o'qib bo'lmadi, o'rni bo'sh qoldi",
   "import.row.other": "Boshqa muammo ({code})",
-  "import.row.on_day": "{day} kuni",
 
   // Which date or which number could not be read, when a row has several
   "import.row_field.added_on": "qo'shilgan sana",

@@ -20,6 +20,12 @@ from app.core.config import get_settings
 
 ALGORITHM = "HS256"
 REQUIRED_CLAIMS = ["sub", "type", "ver", "iat", "exp"]
+# Telegram asks "download this file?" first. Time to read and answer that, and little more: a link needs no
+# sign-in, so whoever gets hold of it has the file.
+REPORT_LINK_LIFETIME = timedelta(minutes=5)
+
+# The only other site that shows the panel (in a frame) and fetches its files: Telegram's client for browsers.
+TELEGRAM_WEB = "https://web.telegram.org"
 
 _hasher = PasswordHasher()  # Argon2id with the library's defaults (RFC 9106, 64 MiB)
 
@@ -27,6 +33,7 @@ _hasher = PasswordHasher()  # Argon2id with the library's defaults (RFC 9106, 64
 class TokenKind(StrEnum):
     ACCESS = "access"
     REFRESH = "refresh"
+    REPORT_LINK = "report_link"  # opens one document without a session, see api/routes/reports.py
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +42,7 @@ class TokenClaims:
 
     user_id: int
     version: int
+    report_id: int | None = None  # only in a REPORT_LINK
 
 
 def hash_password(password: str) -> str:
@@ -62,12 +70,15 @@ def _stand_in_hash() -> str:
 
 def token_lifetime(kind: TokenKind) -> timedelta:
     settings = get_settings()
-    if kind is TokenKind.ACCESS:
-        return timedelta(minutes=settings.access_token_minutes)
-    return timedelta(days=settings.refresh_token_days)
+    match kind:
+        case TokenKind.ACCESS:
+            return timedelta(minutes=settings.access_token_minutes)
+        case TokenKind.REFRESH:
+            return timedelta(days=settings.refresh_token_days)
+    return REPORT_LINK_LIFETIME
 
 
-def create_token(kind: TokenKind, user_id: int, version: int) -> str:
+def create_token(kind: TokenKind, user_id: int, version: int, *, report_id: int | None = None) -> str:
     now = utc_now()
     claims = {
         "sub": str(user_id),
@@ -76,18 +87,28 @@ def create_token(kind: TokenKind, user_id: int, version: int) -> str:
         "iat": now,
         "exp": now + token_lifetime(kind),
     }
+    if report_id is not None:
+        claims["report"] = report_id
     return jwt.encode(claims, _secret(), algorithm=ALGORITHM)
 
 
-def read_token(token: str, kind: TokenKind) -> TokenClaims | None:
-    """Claims of a genuine, unexpired token of this kind; None for anything else."""
+def read_token(token: str, kind: TokenKind, *, even_expired: bool = False) -> TokenClaims | None:
+    """Claims of a genuine, unexpired token of this kind; None for anything else.
+
+    With `even_expired` a token only tells what its holder had before. It must not open anything.
+    """
     try:
-        claims = jwt.decode(token, _secret(), algorithms=[ALGORITHM], options={"require": REQUIRED_CLAIMS})
+        claims = jwt.decode(
+            token,
+            _secret(),
+            algorithms=[ALGORITHM],
+            options={"require": REQUIRED_CLAIMS, "verify_exp": not even_expired},
+        )
     except jwt.InvalidTokenError:
         return None
     if claims["type"] != kind:
         return None
-    return TokenClaims(user_id=int(claims["sub"]), version=claims["ver"])
+    return TokenClaims(user_id=int(claims["sub"]), version=claims["ver"], report_id=claims.get("report"))
 
 
 def keyed_digest(text: str) -> str:

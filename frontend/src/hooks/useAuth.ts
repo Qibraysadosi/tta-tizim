@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext } from "react";
 import type { Permission, User } from "@/api/auth";
+import type { ApiError } from "@/api/errors";
 
 export type AuthState =
   /** The panel has just been opened and asks the server who we are. */
@@ -7,13 +8,15 @@ export type AuthState =
   /** The server did not answer, so it is not known whether there is a session. */
   | { status: "unreachable"; error: unknown }
   | { status: "signed-out"; reason: "no-session" | "expired" | "left" }
+  /** Telegram has opened the panel, but nobody is signed in: <TelegramGate> explains why and offers a way in. */
+  | { status: "at-telegram-gate"; error: ApiError }
   | { status: "signed-in"; user: User };
 
 export interface Auth {
   state: AuthState;
   signIn: (login: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
-  /** Asks the server again after "unreachable". */
+  /** Asks the server again after "unreachable", or for the user of Telegram. */
   retry: () => void;
 }
 

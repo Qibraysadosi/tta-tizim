@@ -79,11 +79,17 @@ def verify_credentials(db: Session, login: str, password: str, request: Request)
     return None
 
 
-def sign_in_with_telegram(db: Session, init_data: str, request: Request) -> User:
+def sign_in_with_telegram(
+    db: Session, init_data: str, request: Request, *, previous_token: str | None = None
+) -> User:
     """The account linked to the Telegram user who opened the Mini App.
 
     Forged data counts as a failed sign-in of this address. A genuine but unknown Telegram user learns his own
     id: the administrator needs it to link the account.
+
+    An open Mini App comes back with the same data whenever its access token (`previous_token`) has expired.
+    That is no new sign-in, just as a renewal by cookie is none: the trail would fill up with one line for
+    every half hour. Whoever has the data without the token does leave a line.
     """
     settings = get_settings()
     # Empty is as good as absent: anybody can compute a signature made with an empty key.
@@ -106,10 +112,12 @@ def sign_in_with_telegram(db: Session, init_data: str, request: Request) -> User
     user = db.scalar(select(User).where(User.telegram_id == telegram_id, User.is_active))
     if user is None:
         raise ApiError(403, "telegram_not_linked", telegram_id=telegram_id)
-    user.last_login_at = utc_now()
-    audit.record(
-        db, audit.LOGIN, user=user, request=request, object_type="login", object_id=digest, via="telegram"
-    )
+    previous = read_token(previous_token, TokenKind.ACCESS, even_expired=True) if previous_token else None
+    if previous is None or (previous.user_id, previous.version) != (user.id, user.token_version):
+        user.last_login_at = utc_now()
+        audit.record(
+            db, audit.LOGIN, user=user, request=request, object_type="login", object_id=digest, via="telegram"
+        )
     return user
 
 

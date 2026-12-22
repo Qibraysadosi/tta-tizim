@@ -339,8 +339,8 @@ def test_filter_that_nobody_fits(db: Session, world: World) -> None:
 
 def test_adverts_of_the_whole_period(db: Session, world: World) -> None:
     """The days behind the costs are only named when they are not the days of the report."""
-    summary = rows(weekly(db, Filters(WEEK.first, date(2026, 12, 10)))["Xulosa"])
-    assert ("Bitta lid narxi", 3.6, "—", "—") in summary  # no adverts from the 3rd to the 6th
+    summary = rows(weekly(db, Filters(date(2026, 12, 8), date(2026, 12, 10)))["Xulosa"])
+    assert ("Bitta lid narxi", 4, 3, "—") in summary  # 8 $ and two leads; 6 $ and two from the 1st to the 3rd
     assert ("Reklama",) in summary
     assert not any("reklama hisobi" in str(row[0]).lower() for row in summary)
 
@@ -355,8 +355,8 @@ def test_adverts_are_compared_like_on_their_page(db: Session, world: World) -> N
     assert not any("reklama hisobi" in str(row[0]).lower() for row in summary)
     assert ("Bitta vaucher narxi", 5, 10, "—") in summary
     one_day = rows(weekly(db, Filters(date(2026, 12, 8), date(2026, 12, 8)))["Xulosa"])
-    assert ("Sarf", 5, 10, "—") in one_day
-    assert about("Bitta lid narxi", 5, 10 / 3, "—") in one_day
+    assert ("Sarf", 5, 6, "—") in one_day
+    assert ("Bitta lid narxi", 5, 6, "—") in one_day
 
 
 def test_columns_are_wide_enough_for_the_amounts(db: Session, world: World) -> None:

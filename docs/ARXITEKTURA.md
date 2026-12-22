@@ -95,7 +95,8 @@ Kirish — `Filters` (davr, kurs, tuman, manba, operator), chiqish — aniq turl
 ## 6. Kirish va ruxsatlar
 
 - Brauzer: login va parol → qisqa muddatli access token (xotirada) + `HttpOnly` cookie'dagi refresh token.
-- Telegram Mini App: `initData` imzosi tekshiriladi, foydalanuvchi `telegram_id` bo'yicha topiladi.
+- Telegram Mini App: `initData` imzosi tekshiriladi, foydalanuvchi `telegram_id` bo'yicha topiladi. Interfeys Telegram'ning tayyor skriptini yuklamaydi: kerakli bir necha xabarni o'zi yuboradi (`frontend/src/lib/telegram-bridge.ts`), ranglarni `telegram-theme.ts` moslaydi.
+- Hisobot fayli Telegram ichida 5 daqiqalik imzolangan havola bilan yuklanadi (`TokenKind.REPORT_LINK`): u yerda brauzerdagi kabi yuklab olib bo'lmaydi.
 - Kirish API si: alohida tokenlar (`api_tokens`), bazada faqat xeshi turadi.
 - Rollar: `admin`, `rahbar`, `operator` — jadval TZ 4.11-bandda, kodda `core/permissions.py`.
 
@@ -170,4 +171,5 @@ Ichki sahifada `<Page backTo="/lidlar">`: «Orqaga» foydalanuvchi kelgan joyga,
 | `npm test` | funksiyalar va komponentlar. `renderApp(<X />, { at, role, data })` — router, foydalanuvchi va tayyor API javoblari bilan; `showWideLayout()` — kompyuter ko'rinishi |
 | `npm run e2e:shell` | kirish, menyu, filtrlar, mavzu, sessiya — soxta API bilan, Chrome'da |
 | `npm run e2e` | sahifalar haqiqiy server va sintetik ma'lumot bilan ([e2e/README.md](../frontend/e2e/README.md)) |
+| `npm run e2e:telegram` | Mini App: kirish, fayllar, «orqaga», mavzu; Telegram o'rnida soxta dastur |
 | `npm run lint`, `npm run typecheck` | kod uslubi va turlar |

@@ -1,11 +1,11 @@
 # HOLAT — TTA nazorat paneli
-Yangilandi: 2026-12-22 12:45 (Toshkent) · Ishchi: asosiy (parallel: soatlik-0401, soatlik-1105)
+Yangilandi: 2026-12-22 15:25 (Toshkent) · **ISH TO'XTATILGAN: egasi to'xtatishni so'radi.** «Davom et» deganidan keyin shu joydan davom etiladi. Soatlik vazifa pauzada.
 
 ## Bir qarashda
 - Bajarildi: 4 / 23 band (17%) — yozilgan, mustaqil ko'rikdan o'tgan va topilmalari tuzatilgan
-- Yana 14 band yozilib, `main` ga qo'yilgan, mustaqil ko'rikda yoki ko'rik navbatida
-- Qolgani: import va sozlamalar sahifalari (yakunlanmoqda), Telegram ichida ochilish (yozilyapti), tezlik o'lchovi, xavfsizlik ko'rigi, foydalanuvchi qo'llanmasi
-- Hozir: importlar, API, eksportlar va sahifalar 2–7 mustaqil ko'rikda
+- Yana 16 band yozilib, `main` ga qo'yilgan; mustaqil ko'rigi hali tugamagan
+- Qolgani 3 band: tezlik (boshlangan), xavfsizlik ko'rigi, foydalanuvchi qo'llanmasi
+- To'xtagan joyi: importlar, API va sahifalarning mustaqil ko'riklari yarim yo'lda qoldi — yordamchi ishchilarning haftalik limiti tugadi, u 29-dekabr soat 01:00 da yangilanadi
 
 ## Ko'rishga tayyor
 - [Bosh sahifa](docs/skrinshotlar/02-bosh-sahifa-telefon.png), [lid kartochkasi](docs/skrinshotlar/03-lidlar-kartochka-telefon.png), [voronka](docs/skrinshotlar/05-voronka-telefon.png), [vaucher solishtirish](docs/skrinshotlar/06-vaucher-telefon.png), [reklama](docs/skrinshotlar/09-reklama-telefon.png) — telefondagi ko'rinishi, sintetik ma'lumot bilan (sahifalar hali mustaqil ko'rikda)
@@ -20,6 +20,8 @@ Yangilandi: 2026-12-22 12:45 (Toshkent) · Ishchi: asosiy (parallel: soatlik-040
 5. Tayyor hisobot fayllari qancha saqlansin (12-savol). Tavsiya: 90 kun.
 
 ## Muammolar
+- **Import sekin.** 200 000 lidli sinov bazasida 50 000 qatorli jadval 96 soniya, vaucher ro'yxati 465 soniya yuklandi (kompyuter shu payt boshqa ishlar bilan ham band edi). Talab — 60 soniya. Hali tuzatilmagan.
+- GitHub'dagi sahifa testlari oxirgi tekshirilgan ishga tushishda (`5639327`) yiqilgan. Topilgan sabablari tuzatildi (eng muhimi: turi aniqlanmagan fayl yuklansa, bosh sahifa ochilmay qolardi), lekin tuzatishdan keyingi natija hali ko'rilmagan.
 - Parallel ishchi sinov paytida xato qildi: buyruqdagi `*` belgisi sabab 4 ta so'rov begona saytga (`sync.sh`) ketib qolgan. Ichida faqat o'ylab topilgan ma'lumot bor edi (sinov logini, soxta jadval). Keyingi sinovlar faqat shu kompyuterning o'ziga cheklandi. Batafsil — [JURNAL.md](JURNAL.md).
 
 ## Bosqichlar
@@ -28,5 +30,5 @@ Yangilandi: 2026-12-22 12:45 (Toshkent) · Ishchi: asosiy (parallel: soatlik-040
 | Asos (P00–P04) | 5 | 3 | 2 |
 | Importlar (P05–P09) | 5 | 0 | 5 |
 | Mantiq (P10–P12) | 3 | 0 | 3 |
-| Interfeys (P13–P16) | 4 | 1 | 2 |
-| Yakun (P17–P22) | 6 | 0 | 2 |
+| Interfeys (P13–P16) | 4 | 1 | 3 |
+| Yakun (P17–P22) | 6 | 0 | 3 |

@@ -19,6 +19,7 @@ from app import __version__
 from app.api import create_api_router
 from app.api.errors import ApiError, handle_api_error, handle_large_body, handle_validation_error
 from app.core.config import get_settings
+from app.core.security import TELEGRAM_WEB
 from app.db.session import get_sessionmaker
 from app.services.importers import service as import_jobs
 
@@ -30,16 +31,17 @@ DOCS_PATH = "/api/docs"
 # more says so in its decorator, or a group of them on its router: `max_body_size=2 * MB`.
 MAX_BODY_SIZE = 64 * 1024
 
-# Only our own files, plus the script that every Telegram Mini App has to load. Telegram's web clients
-# show Mini Apps in a frame, all other sites are not allowed to.
+# Only our own files. The Mini App talks to Telegram with a few lines of its own (frontend/src/lib/
+# telegram-bridge.ts), so not even Telegram's script runs beside names and phone numbers. Telegram Web shows
+# Mini Apps in a frame, all other sites are not allowed to.
 CONTENT_POLICY = {
     "default-src": "'self'",
-    "script-src": "'self' https://telegram.org",
+    "script-src": "'self'",
     "img-src": "'self' data:",
     "object-src": "'none'",
     "base-uri": "'self'",
     "form-action": "'self'",
-    "frame-ancestors": "'self' https://web.telegram.org https://*.telegram.org",
+    "frame-ancestors": f"'self' {TELEGRAM_WEB}",
 }
 # Swagger UI comes from a CDN and is started by an inline script.
 DOCS_POLICY = CONTENT_POLICY | {

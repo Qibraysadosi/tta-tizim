@@ -1,6 +1,7 @@
 /** Page «Sozlamalar» and its sub-pages against the real backend. Every test puts back what it has changed. */
 import type { Page } from "@playwright/test";
 import { type DemoApi, expect, isPhone, signIn, test } from "../support/demo";
+import { saveScreenshot } from "../support/screenshot";
 
 const seed = `${Date.now() % 1_000_000}`;
 
@@ -52,7 +53,10 @@ test("the list leads to every page, and counts what waits to be assigned", async
   for (const name of names) {
     await main.getByRole("link", { name: new RegExp(`^${name}`) }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-    await expect(main.locator("form, ul, table").first()).toBeVisible();
+    // Its content has come, whether the list is empty (no token yet) or not: no skeleton and no error.
+    await expect(main.locator("section").first()).toBeVisible();
+    await expect(main.getByText("Yuklanmoqda")).toHaveCount(0);
+    await expect(main.getByRole("alert")).toHaveCount(0);
     await page.goBack();
     await expect(page.getByRole("heading", { level: 1, name: "Sozlamalar" })).toBeVisible();
   }
@@ -249,6 +253,23 @@ test("a new account gets a password that is shown once and works", async ({ page
   await expect(page.getByText(`Foydalanuvchi qo'shdi: sinov.${seed}, rahbar`)).toBeVisible();
 });
 
+test("signing out everywhere closes the panel on the other device, too", async ({ page, browser, baseURL }) => {
+  await signIn(page, "admin");
+  const second = await browser.newContext({ baseURL });
+  const other = await second.newPage();
+  await signIn(other, "admin");
+  await other.goto("/sozlamalar");
+  await expect(other.getByRole("heading", { level: 1, name: "Sozlamalar" })).toBeVisible();
+
+  await page.goto("/sozlamalar/foydalanuvchilar");
+  await page.getByRole("button", { name: "Hammasidan chiqish" }).click();
+  for (const screen of [page, other]) {
+    if (screen === other) await other.reload();
+    await expect(screen.getByRole("button", { name: "Kirish" })).toBeVisible({ timeout: 20_000 });
+  }
+  await second.close();
+});
+
 test("a token for a bot is shown once, opens the ingest API and is dead as soon as it is stopped", async ({ page }) => {
   const api = await signIn(page, "admin");
   await page.goto("/sozlamalar/tokenlar");
@@ -290,4 +311,36 @@ test("nobody but an administrator gets in", async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Bu sahifaga ruxsat yo'q" })).toBeVisible();
   }
+});
+
+test.describe("pictures", () => {
+  test.skip(!process.env.E2E_SHOTS, "docs/skrinshotlar is only written on request: E2E_SHOTS=1");
+
+  // No picture of a new password or token, not even of its first characters: the repository may be public.
+  const PICTURES = [
+    ["12-sozlamalar", "/sozlamalar", /^\d+ ta$/],
+    ["12-sozlamalar-tanilmaganlar", "/sozlamalar/tanilmaganlar", /marta uchragan/],
+    ["12-sozlamalar-kurs", "/sozlamalar/kurslar?id=2", "Kurs ochiq"],
+    ["12-sozlamalar-reaksiyalar", "/sozlamalar/reaksiyalar", "Yangi belgi"],
+    ["12-sozlamalar-solishtirish", "/sozlamalar/solishtirish", "3. Shu kursda shu ismli odam"],
+    ["12-sozlamalar-ish-vaqti", "/sozlamalar/ish-vaqti", "Qarovsiz lid"],
+    ["12-sozlamalar-foydalanuvchilar", "/sozlamalar/foydalanuvchilar", "Demo rahbar"],
+    ["12-sozlamalar-token", "/sozlamalar/tokenlar?id=new", "Nima yubora oladi"],
+  ] as const;
+
+  test("12 sozlamalar", async ({ page }) => {
+    await signIn(page, "admin");
+    for (const [name, path, text] of PICTURES) {
+      await page.goto(path);
+      await expect(page.getByText(text).first()).toBeAttached();
+      // A window that was opened by its address shows the ring of the keyboard on its first button.
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await saveScreenshot(page, name);
+    }
+    if (!isPhone()) return;
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/sozlamalar");
+    await expect(page.getByText(/^\d+ ta$/)).toBeVisible();
+    await saveScreenshot(page, "12-sozlamalar-qorongi");
+  });
 });

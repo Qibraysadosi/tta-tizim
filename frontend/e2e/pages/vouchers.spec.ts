@@ -141,8 +141,9 @@ test("the rows of the sheet have their own numbers and only the filter that work
 
 test("somebody is found by a part of the name or by the last digits of the phone", async ({ page }) => {
   const api = await signIn(page, "rahbar");
-  const { items } = await api.get<MatchPage>("/api/matching?subject=sheet&result=found&page_size=1");
-  const [row] = items;
+  const { items } = await api.get<MatchPage>("/api/matching?subject=sheet&result=found&page_size=50");
+  // Some numbers of the sheet are incomplete on purpose
+  const row = items.find(({ full_name, phones }) => full_name && /^\+998\d{9}$/.test(phones[0] ?? ""));
   if (!row?.full_name || !row.phones[0]) throw new Error("the demo sheet has no found person");
   await page.goto("/vaucher?subject=sheet");
   const search = page.getByRole("searchbox", { name: "Ism yoki telefon" });

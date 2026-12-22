@@ -49,14 +49,14 @@ function Meanings({ form }: { form: SectionForm }) {
           </p>
         )}
         {entries.length === 0 && <p className="mb-3 text-ink-2">{t("settings.reactions.none")}</p>}
-        <ul className="divide-y divide-rule">
+        <ul className="space-y-2.5 lg:max-w-xl">
           {entries.map(([emoji, status]) => (
-            <li key={emoji} className="flex items-center gap-3 py-2">
+            <li key={emoji} className="flex items-center gap-2.5">
               <span className="w-10 text-center text-[1.75rem] leading-none" aria-hidden="true">
                 {emoji}
               </span>
               <Select
-                plain
+                hideLabel
                 label={t("settings.reactions.meaning", { emoji })}
                 className="min-w-0 flex-1"
                 value={status}
@@ -101,7 +101,7 @@ function NewReaction({ known, onAdd }: NewReactionProps) {
     }
   };
   return (
-    <div className="mt-3 grid grid-cols-[5.5rem_1fr] items-start gap-2.5 border-t border-rule pt-4 lg:max-w-xl lg:grid-cols-[6rem_1fr_auto]">
+    <div className="mt-5 grid grid-cols-[5.5rem_1fr] items-start gap-2.5 border-t border-rule pt-4 lg:max-w-xl lg:grid-cols-[6rem_1fr_auto]">
       <TextField
         label={t("settings.reactions.new")}
         value={emoji}

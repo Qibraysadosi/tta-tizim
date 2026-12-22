@@ -4,6 +4,7 @@ import { FullScreen } from "@/components/layout/FullScreen";
 import { Splash } from "@/components/layout/Splash";
 import { ErrorState } from "@/components/ui/states";
 import { useAuth } from "@/hooks/useAuth";
+import { TelegramGate } from "./TelegramGate";
 
 /** What sign-in needs to know: where to return and why the user has to sign in. */
 export interface SignInState {
@@ -27,6 +28,8 @@ export function RequireAuth() {
       );
     case "checking":
       return <Splash />;
+    case "at-telegram-gate":
+      return <TelegramGate error={state.error} onRetry={retry} />;
     case "signed-out": {
       const next: SignInState =
         state.reason === "left" ? {} : { from: pathname + search, isExpired: state.reason === "expired" };

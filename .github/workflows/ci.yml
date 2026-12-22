@@ -95,6 +95,7 @@ jobs:
           npm --prefix frontend run api-types
           git diff --exit-code frontend/src/api/schema.d.ts
       - run: npm --prefix frontend run e2e
+      - run: npm --prefix frontend run e2e:telegram
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

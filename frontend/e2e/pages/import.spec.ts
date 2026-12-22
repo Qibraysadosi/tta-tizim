@@ -1,6 +1,7 @@
 /** Page «Import» against the real backend: files built here, with invented people and phones that do not exist. */
 import type { Page } from "@playwright/test";
 import { expect, isPhone, signIn, test } from "../support/demo";
+import { saveScreenshot } from "../support/screenshot";
 
 interface Batch {
   id: number;
@@ -23,7 +24,7 @@ const person = (number: number) => {
   const serial = seed + number * 7;
   return {
     name: `${pick(LAST, serial)} ${pick(FIRST, Math.floor(serial / 8))} ${pick(FATHER, Math.floor(serial / 64))} qizi`,
-    phone: `+998 00 ${String(100 + (serial % 900))} ${String(10 + (Math.floor(serial / 900) % 90))} ${String(10 + number)}`,
+    phone: `+998 00 ${100 + (serial % 900)} ${10 + (Math.floor(serial / 900) % 90)} ${10 + (number % 90)}`,
     number: `T-${seed}-${number}`,
   };
 };
@@ -290,4 +291,54 @@ test("is closed to everybody but administrators", async ({ page }) => {
   await signIn(page, "rahbar");
   await page.goto("/import");
   await expect(page.getByRole("heading", { name: "Bu sahifaga ruxsat yo'q" })).toBeVisible();
+});
+
+test.describe("pictures", () => {
+  test.skip(!process.env.E2E_SHOTS, "docs/skrinshotlar is only written on request: E2E_SHOTS=1");
+
+  test("11 import", async ({ page }) => {
+    test.slow();
+    await signIn(page, "admin");
+    const [first, last] = [
+      ["Dilnoza", "Nodira", "Malika", "Umida", "Zilola", "Sevara", "Gulnora", "Nargiza"],
+      ["Karimova", "Yusupova", "Rahimova", "Tosheva", "Saidova", "Qodirova", "Ergasheva"],
+    ];
+    const people = Array.from({ length: 40 }, (_, index) => {
+      const { phone } = person(index);
+      return [`${pick(last, index)} ${pick(first, index)}`, phone, index === 9 ? "Astronavtika" : pick(["Massaj", "SMM", "Vizaj"], index)];
+    });
+    // The wizard opens for columns that it has not seen: the two projects share a database, but not the last column.
+    const note = isPhone() ? "Vaucher izohi" : "Izoh";
+    const list = (name: string, rows: string[][]) =>
+      file(name, `F.I.Sh.,Telefon raqami,Tanlagan kursi,${note}\n${rows.map((row) => `${row.join(",")},`).join("\n")}\n`);
+    const withMistakes = people.map((row, index) => (index === 4 || index === 5 ? ["", "", "SMM"] : index === 12 ? [row[0] ?? "", "12345", "Massaj"] : row));
+
+    await page.goto("/import");
+    await choose(page, list("kursga-yozilganlar-dekabr.csv", withMistakes));
+    await expect(page.getByRole("heading", { name: "Qaysi ustun nima?" })).toBeVisible(DONE);
+    await saveScreenshot(page, "11-import-ustunlar");
+    await page.getByRole("button", { name: "Keyingisi" }).click();
+    await page.getByLabel("Ha, to'liq ro'yxat").check();
+    await page.getByRole("button", { name: "Importni boshlash" }).click();
+    await expect(page.getByRole("heading", { name: "«Kursga yozilganlar» yangilandi" })).toBeVisible(DONE);
+    await saveScreenshot(page, "11-import-natija");
+
+    await page.goto("/import");
+    await choose(page, list("kursga-yozilganlar-bir-qismi.csv", people.slice(0, 3)));
+    await expect(page.getByRole("heading", { name: "Bu to'liq ro'yxatmi?" })).toBeVisible(DONE);
+    await saveScreenshot(page, "11-import-savol");
+    await page.goto("/import");
+    await expect(page.getByRole("link", { name: /Davom etish/ }).first()).toBeVisible();
+    await expect(page.getByText("har 7 kunda yangilang").first()).toBeVisible();
+    await saveScreenshot(page, "11-import");
+
+    if (isPhone()) {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await saveScreenshot(page, "11-import-qorongi");
+    }
+    // Nothing waits any more when the other project takes its pictures.
+    await page.getByRole("link", { name: /kursga-yozilganlar-bir-qismi\.csv.*Davom etish/s }).click();
+    await page.getByRole("button", { name: "Importni boshlash" }).click();
+    await expect(page.getByRole("heading", { name: "Yangi narsa topilmadi" })).toBeVisible(DONE);
+  });
 });

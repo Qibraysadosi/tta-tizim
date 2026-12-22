@@ -2,13 +2,16 @@
  * The only module that talks to the server.
  *
  * The access token lives in memory: a script injected into the page cannot find it in storage, and closing the
- * tab forgets it. A new one is obtained with the HttpOnly refresh cookie. When a call answers 401 the token is
- * renewed once and the call is repeated, so pages never deal with expired sessions.
+ * tab forgets it. A new one is obtained with the HttpOnly refresh cookie, or inside Telegram with the data it has
+ * opened the panel with. When a call answers 401 the token is renewed once and the call is repeated, so pages never
+ * deal with expired sessions.
  */
+import { initData, sessionSource } from "@/lib/telegram";
 import type { Session, User } from "./auth";
 import { ApiError, parseError } from "./errors";
 
 const REFRESH_PATH = "/api/auth/refresh";
+const TELEGRAM_PATH = "/api/auth/telegram";
 const LOGIN_PATH = "/api/auth/login";
 
 /**
@@ -20,21 +23,21 @@ const TIME_LIMIT = { quick: 30_000, write: 120_000, file: 300_000 };
 
 let accessToken: string | null = null;
 let renewal: Promise<Session> | null = null;
-let sessionHandler: (user: User | null) => void = () => undefined;
+let sessionHandler: SessionHandler = () => undefined;
 
 export function setAccessToken(token: string | null): void {
   accessToken = token;
 }
 
-/**
- * Registers who is told about the session: the handler gets the user after every renewal (the role may have been
- * changed meanwhile) and null when the session is over.
- */
-export function onSessionChange(handler: (user: User | null) => void): void {
+/** Gets the user after every renewal (the role may have been changed meanwhile), and the refusal that ends a session. */
+type SessionHandler = (session: User | ApiError) => void;
+
+/** Registers who is told about the session. */
+export function onSessionChange(handler: SessionHandler): void {
   sessionHandler = handler;
 }
 
-/** Exchanges the refresh cookie for a new access token. Calls made at the same time share one request. */
+/** Fetches a new access token. Calls made at the same time share one request. */
 export function renewSession(): Promise<Session> {
   renewal ??= requestRenewal().finally(() => {
     renewal = null;
@@ -43,12 +46,30 @@ export function renewSession(): Promise<Session> {
 }
 
 async function requestRenewal(): Promise<Session> {
-  const answer = await exchange(REFRESH_PATH, { method: "POST", timeLimit: TIME_LIMIT.quick });
+  const answer = await (sessionSource() === "cookie" ? exchangeCookie() : signInWithTelegram());
   if (!isSuccess(answer.status)) throw parseError(answer.status, await answer.body.text());
   const session = JSON.parse(await answer.body.text()) as Session;
   accessToken = session.access_token;
   sessionHandler(session.user);
   return session;
+}
+
+/** The browser sends the cookie by itself. */
+const exchangeCookie = () => exchange(REFRESH_PATH, { method: "POST", timeLimit: TIME_LIMIT.quick });
+
+/**
+ * The Mini App has no cookie, the frame of Telegram Web would drop it. It signs in again with the same data as before; the
+ * expired token tells the server that this is still the same session.
+ */
+function signInWithTelegram(): Promise<Answer> {
+  if (sessionSource() === "none") throw new ApiError(0, "telegram_left");
+  if (!initData) throw new ApiError(0, "telegram_data_missing");
+  return exchange(TELEGRAM_PATH, {
+    method: "POST",
+    timeLimit: TIME_LIMIT.quick,
+    body: JSON.stringify({ init_data: initData }),
+    headers: { "Content-Type": "application/json", ...authorization(accessToken) },
+  });
 }
 
 interface Answer {
@@ -90,6 +111,10 @@ async function exchange(path: string, { signal, timeLimit, ...init }: Call): Pro
   }
 }
 
+/** There will be no session, however often one asks: the cookie has expired, the Telegram account is not linked … */
+const isRefusal = (error: unknown): error is ApiError =>
+  error instanceof ApiError && (error.status === 401 || error.code.startsWith("telegram_"));
+
 /** Runs `attempt` with the current token; on 401 renews the token and runs it once more. */
 async function withSession<Reply extends { status: number }>(
   path: string,
@@ -104,9 +129,9 @@ async function withSession<Reply extends { status: number }>(
       await renewSession();
     } catch (error) {
       // Only a refusal ends the session. A lost connection does not: the user stays signed in and can retry.
-      if (error instanceof ApiError && error.status === 401) {
+      if (isRefusal(error)) {
         accessToken = null;
-        sessionHandler(null);
+        sessionHandler(error);
         throw new ApiError(401, "session_expired");
       }
       throw error;

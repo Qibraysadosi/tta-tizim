@@ -35,6 +35,7 @@ import { t } from "@/i18n";
 import { formatDateTime, formatDuration, formatMoney, formatPhone, moneyParts } from "@/lib/format";
 import { LEAD_STATUSES, STATUS_MARK } from "@/lib/statuses";
 import { showToast } from "@/lib/toast";
+import { FormSamples } from "./FormSamples";
 import { ListSamples } from "./ListSamples";
 import { ReportSamples } from "./ReportSamples";
 import { type SampleLead, sampleCounts, sampleLeads, sampleMeta, samplePoints, sampleUser } from "./sample-data";
@@ -65,6 +66,7 @@ export default function GalleryPage() {
           <ListSamples />
           <ReportSamples />
           <Controls />
+          <FormSamples />
           <States />
           <Colours />
           <Type />

@@ -28,3 +28,10 @@ Har bir sikl uchun 2–5 qator: vaqt (UTC), ishchi, nima qilindi. Yangi yozuv pa
 - Push qilindi: P07, P08 (fayl to'liq ro'yxatga o'xshamasa, savol beradi), P12 (14 ta o'qish yo'li, sozlamalar, lug'atlar, qayta hisoblash), P16 (Excel, PDF, Word tabel), P14 va P15 (sahifalar testlari va skrinshotlari bilan), demo server.
 - Ko'riklar: P04 (4 asosiy topilma) va P13 (7 asosiy topilma) — hammasi tuzatildi, hujumlar qayta sinaldi.
 - `soatlik-1105` bilan ikki marta yozilgan joylar birlashtirildi (demo buyrug'i, xato matnlari).
+
+## 2026-12-22 07:30–10:25 UTC · asosiy
+- Push qilindi: 200 000 lidda sahifalar tezligi (indekslar, soddalashgan so'rovlar), P16 ko'rigining 5 ta asosiy topilmasi, P18 (Mini App interfeysi), P15 import va sozlamalar sahifalarining to'liq varianti, bir haftadan qisqa davrni solishtirish qoidasi (QARORLAR 57), CI ga sahifa testlari.
+- Toza nusxada: backend 3643 test o'tdi, 16 tasi o'tkazib yuborildi; frontend 579 test o'tdi, yig'ma tayyor. Brauzer testlari shu nusxada qayta ishga tushirilmadi.
+- O'lchov: 50 000 qatorli jadval importi 96 s, vaucher ro'yxati 465 s (band kompyuterda) — talab 60 s, tuzatish kerak.
+- P07/P08, P12, P14, P15 ko'riklari va P16 ning mayda tuzatishlari haftalik limit tugagani uchun yarim yo'lda to'xtadi (limit 29-dekabr 01:00 Toshkent vaqtida yangilanadi).
+- **Egasi 15:21 da hammasini to'xtatishni so'radi.** Soatlik vazifa pauzaga qo'yildi, ijara bo'shatildi. Ish egasi «davom et» deganda davom etadi.

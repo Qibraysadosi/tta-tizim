@@ -16,7 +16,7 @@ from app.models.enums import Role
 from app.services.telegram_auth import InitDataError, sign, telegram_user_id
 from app.services.users import MINI_APP
 from tests.auth.conftest import AddUser, Clock, Trail
-from tests.auth.helpers import error_of, sign_in
+from tests.auth.helpers import bearer, error_of, sign_in
 
 BOT_TOKEN = "1000000001:synthetic-token-for-tests-only"
 TELEGRAM_ID = 7_000_000_123_456  # wider than 32 bits on purpose
@@ -64,6 +64,54 @@ def test_linked_user_gets_a_session_without_a_cookie(
     headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
     assert client.get("/api/auth/me", headers=headers).json()["login"] == "malika"
     assert [(line.user_id, line.detail) for line in trail("login")] == [(user.id, {"via": "telegram"})]
+
+
+def test_an_open_mini_app_leaves_one_line_however_long_it_stays_open(
+    client: TestClient, add_user: AddUser, trail: Trail, bot: Clock
+) -> None:
+    """Its access token expires every half hour, and it signs in again with the same data."""
+    user = add_user(Role.RAHBAR, telegram_id=TELEGRAM_ID)
+    data = init_data()
+    token = _sign_in(client, data).json()["access_token"]
+    for _ in range(3):
+        bot.advance(minutes=31)
+        answer = _sign_in(client, data, {"Authorization": f"Bearer {token}"})
+        token = answer.json()["access_token"]
+    assert [line.user_id for line in trail()] == [user.id]
+    assert user.last_login_at == NOW
+
+    # The data alone may have been copied, and somebody else's token proves nothing.
+    stranger = add_user(login="bekzod")
+    for headers in (None, bearer(stranger), {"Authorization": token}, {"Authorization": "Bearer x"}):
+        assert _sign_in(client, data, headers).status_code == 200
+    assert [line.action for line in trail()] == ["login"] * 5
+
+
+def test_signing_out_everywhere_shows_who_comes_back(
+    client: TestClient, add_user: AddUser, trail: Trail, bot: Clock
+) -> None:
+    add_user(telegram_id=TELEGRAM_ID)
+    data = init_data()
+    headers = {"Authorization": f"Bearer {_sign_in(client, data).json()['access_token']}"}
+    assert client.post("/api/auth/logout-everywhere", headers=headers).status_code == 204
+    assert client.get("/api/auth/me", headers=headers).status_code == 401
+    assert _sign_in(client, data, headers).status_code == 200
+    assert [line.action for line in trail()] == ["login", "logout_everywhere", "login"]
+
+
+def test_signing_out_of_the_mini_app_is_recorded(
+    client: TestClient, add_user: AddUser, trail: Trail, bot: Clock
+) -> None:
+    """There is no cookie to tell who leaves. One that is there belongs to somebody else at this phone."""
+    user, other = add_user(telegram_id=TELEGRAM_ID), add_user(login="bekzod")
+    headers = {"Authorization": f"Bearer {_sign_in(client, init_data()).json()['access_token']}"}
+    assert client.post("/api/auth/logout", headers=headers).status_code == 204
+    assert [line.user_id for line in trail("logout")] == [user.id]
+
+    sign_in(client, other.login)
+    client.post("/api/auth/logout", headers=headers)
+    assert [line.user_id for line in trail("logout")] == [user.id, user.id]
+    assert client.cookies == {}
 
 
 def test_unknown_telegram_user_learns_the_id_to_be_linked(client: TestClient, bot: Clock) -> None:

@@ -52,7 +52,7 @@ export interface paths {
          * @description Automatic sign-in inside the Telegram Mini App.
          *
          *     No refresh cookie: Telegram Web shows the panel in a frame, where browsers drop it. The Mini App signs
-         *     in again with the same `initData` instead.
+         *     in again with the same `initData` instead, and sends its expired access token along.
          */
         post: operations["login_with_telegram_api_auth_telegram_post"];
         delete?: never;
@@ -94,7 +94,8 @@ export interface paths {
          * Logout
          * @description Forget this browser. Works without a valid session too: leaving must never fail.
          *
-         *     Only the cookie goes. A copy of it somewhere else keeps working, see `/logout-everywhere`.
+         *     Only the cookie goes. A copy of it somewhere else keeps working, see `/logout-everywhere`. The Mini App
+         *     has none: there the access token says who is leaving.
          */
         post: operations["logout_api_auth_logout_post"];
         delete?: never;
@@ -607,6 +608,50 @@ export interface paths {
         };
         /** Download a document */
         get: operations["download_report_api_reports__report_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{report_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A link to a document that needs no sign-in, for a few minutes
+         * @description For the Mini App: Telegram does not save files that a page hands over, it only downloads from an
+         *     address. The app does that by itself and knows nothing of the session, hence the signature.
+         */
+        post: operations["create_link_api_reports__report_id__link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/link/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download a document by such a link
+         * @description The signature stands for the user who asked for the link, with the rights of that user as they are now.
+         *
+         *     The link works until it expires, not just once: a program may ask for the size first (HEAD), and for the
+         *     rest of the file after a break. Every download is recorded.
+         */
+        get: operations["download_by_link_api_reports_link__token__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3423,6 +3468,22 @@ export interface components {
          */
         ReportKind: "daily_pdf" | "weekly_xlsx" | "monthly_xlsx" | "matching_xlsx" | "tabel_docx";
         /**
+         * ReportLink
+         * @description A way to a document that needs no sign-in, for a few minutes.
+         */
+        ReportLink: {
+            /**
+             * Path
+             * @description Address of the file on this server, with the signature in it
+             */
+            path: string;
+            /**
+             * Expires In
+             * @description Seconds until the link stops working
+             */
+            expires_in: number;
+        };
+        /**
          * ReportOut
          * @description One line of the report history.
          */
@@ -5106,6 +5167,66 @@ export interface operations {
             header?: never;
             path: {
                 report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_link_api_reports__report_id__link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_by_link_api_reports_link__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
             };
             cookie?: never;
         };

@@ -120,6 +120,8 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
   /** Without a frame and a visible label: for a side choice inside a card, such as sorting. */
   plain?: boolean;
+  /** Only read out: what stands beside the list, such as an emoji, already shows what the choice is about. */
+  hideLabel?: boolean;
   options: readonly SelectOption[];
   error?: string | null;
   hint?: ReactNode;
@@ -128,7 +130,8 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 const PLAIN_SELECT = "h-11 rounded-control bg-transparent text-small font-medium text-ink-2";
 
 /** Native list: phones open their own large picker for it. For several choices see components/filters. */
-export function Select({ label, plain = false, options, error, hint, className, ...rest }: SelectProps) {
+export function Select(props: SelectProps) {
+  const { label, plain = false, hideLabel = plain, options, error, hint, className, ...rest } = props;
   const id = useId();
   const list = (
     <div className={cx("relative", plain && "inline-block")}>
@@ -153,7 +156,7 @@ export function Select({ label, plain = false, options, error, hint, className, 
       />
     </div>
   );
-  if (plain) {
+  if (hideLabel) {
     return (
       <div className={className}>
         <label htmlFor={id} className="sr-only">
