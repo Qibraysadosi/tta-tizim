@@ -1,0 +1,1804 @@
+{
+ "name": "TA lidlar (sintetik)",
+ "type": "private_channel",
+ "id": 1000000001,
+ "messages": [
+  {
+   "id": 1,
+   "type": "service",
+   "date": "2026-09-22T05:41:56",
+   "date_unixtime": "1790037716",
+   "actor": "TA lidlar (sintetik)",
+   "actor_id": "channel1000000001",
+   "action": "create_channel",
+   "title": "TA lidlar (sintetik)",
+   "text": "",
+   "text_entities": []
+  },
+  {
+   "id": 103,
+   "type": "message",
+   "date": "2026-10-22T05:41:56",
+   "date_unixtime": "1792629716",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Charos\nTelefon raqami: 998 00 8146498\nYoshi: 30\ntumani: Qibray\nkurs: Массаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Charos\nTelefon raqami: 998 00 8146498\nYoshi: 30\ntumani: Qibray\nkurs: Массаж"
+    }
+   ]
+  },
+  {
+   "id": 105,
+   "type": "message",
+   "date": "2026-10-22T17:29:51",
+   "date_unixtime": "1792672191",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Joniyeva Umida\n📞 00-202-70-04\n📚 montaj\n📍 Зангиата, 18 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Joniyeva Umida\n📞 00-202-70-04\n📚 montaj\n📍 Зангиата, 18 yosh"
+    }
+   ]
+  },
+  {
+   "id": 107,
+   "type": "message",
+   "date": "2026-10-23T17:32:26",
+   "date_unixtime": "1792758746",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Madina Karimova\nTelefon raqami: 001232006, 005821993\nYoshi: 16\ntumani: olmaliq sh\nkurs: Бухгалтерия",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Madina Karimova\nTelefon raqami: 001232006, 005821993\nYoshi: 16\ntumani: olmaliq sh\nkurs: Бухгалтерия"
+    }
+   ]
+  },
+  {
+   "id": 109,
+   "type": "message",
+   "date": "2026-10-24T21:41:12",
+   "date_unixtime": "1792860072",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Lola Nazarova\nTelefon raqami: 00.231.05.87, +998 00 312 06 49\nYoshi: 15\ntumani: Sergeli\nkurs: Buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Lola Nazarova\nTelefon raqami: 00.231.05.87, +998 00 312 06 49\nYoshi: 15\ntumani: Sergeli\nkurs: Buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 110,
+   "type": "message",
+   "date": "2026-10-25T19:01:22",
+   "date_unixtime": "1792936882",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Qodirov Davron\nTelefon raqami: +998 (00) 470-55-43\nYoshi: 23\ntumani: Chilonzor tumani\nkurs: Vizaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Qodirov Davron\nTelefon raqami: +998 (00) 470-55-43\nYoshi: 23\ntumani: Chilonzor tumani\nkurs: Vizaj"
+    }
+   ]
+  },
+  {
+   "id": 111,
+   "type": "message",
+   "date": "2026-10-26T14:00:03",
+   "date_unixtime": "1793005203",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Po'latova Ziyoda\nTelefon raqami: 998005284394\nYoshi: 26\ntumani: uchtepa tumani\nkurs: makiyaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Po'latova Ziyoda\nTelefon raqami: 998005284394\nYoshi: 26\ntumani: uchtepa tumani\nkurs: makiyaj"
+    }
+   ]
+  },
+  {
+   "id": 112,
+   "type": "message",
+   "date": "2026-10-27T23:10:39",
+   "date_unixtime": "1793124639",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: xolmatova saodat rustam qizi\nYoshi: 35\nRaqami: 00.048.30.86\nTuman: Сергели\nTanlagan kursi: Mobilografiya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: xolmatova saodat rustam qizi\nYoshi: 35\nRaqami: 00.048.30.86\nTuman: Сергели\nTanlagan kursi: Mobilografiya"
+    }
+   ]
+  },
+  {
+   "id": 115,
+   "type": "message",
+   "date": "2026-10-28T20:21:40",
+   "date_unixtime": "1793200900",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Robiya Karimova\n📞 00 789 44 36\n📚 pazanda\n📍 Yakkasaroy, 35 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Robiya Karimova\n📞 00 789 44 36\n📚 pazanda\n📍 Yakkasaroy, 35 yosh"
+    }
+   ]
+  },
+  {
+   "id": 116,
+   "type": "message",
+   "date": "2026-10-29T09:47:06",
+   "date_unixtime": "1793249226",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Shavkat\nTelefon raqami: 00 659 80 76\nYoshi: 39\ntumani: Учтепа\nkurs: Buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Shavkat\nTelefon raqami: 00 659 80 76\nYoshi: 39\ntumani: Учтепа\nkurs: Buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 119,
+   "type": "message",
+   "date": "2026-10-29T13:46:16",
+   "date_unixtime": "1793263576",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Kamola\n📞 00 047 67 76\n📚 Vizaj\n📍 olmazor t, 26 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Kamola\n📞 00 047 67 76\n📚 Vizaj\n📍 olmazor t, 26 yosh"
+    }
+   ]
+  },
+  {
+   "id": 122,
+   "type": "message",
+   "date": "2026-10-30T13:52:29",
+   "date_unixtime": "1793350349",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: Joniyeva Umida Laziz qizi\nYoshi: 18\nRaqami: +998 (00) 202-70-04\nTuman: zangiota tumani\nTanlagan kursi: СММ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Joniyeva Umida Laziz qizi\nYoshi: 18\nRaqami: +998 (00) 202-70-04\nTuman: zangiota tumani\nTanlagan kursi: СММ"
+    }
+   ]
+  },
+  {
+   "id": 125,
+   "type": "message",
+   "date": "2026-10-31T15:36:42",
+   "date_unixtime": "1793443002",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Zokirov Nodir\nTelefon raqami: +998 (00) 442-28-58, 998004499261\nYoshi: 31\ntumani: Шайхантахур\nkurs: Компьютер",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Zokirov Nodir\nTelefon raqami: +998 (00) 442-28-58, 998004499261\nYoshi: 31\ntumani: Шайхантахур\nkurs: Компьютер"
+    }
+   ]
+  },
+  {
+   "id": 127,
+   "type": "message",
+   "date": "2026-11-01T17:16:08",
+   "date_unixtime": "1793535368",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Маматов Азизбек\nTelefon raqami: 00 568 32 23, 998 00 3688825\nYoshi: 52\ntumani: Учтепа\nkurs: Повар, makiyaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Маматов Азизбек\nTelefon raqami: 00 568 32 23, 998 00 3688825\nYoshi: 52\ntumani: Учтепа\nkurs: Повар, makiyaj"
+    }
+   ]
+  },
+  {
+   "id": 128,
+   "type": "message",
+   "date": "2026-11-02T11:26:02",
+   "date_unixtime": "1793600762",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Sabina Azimova\nTelefon raqami: 00 572 54 94\nYoshi: 24\ntumani: mirabad\nkurs: Компьютер",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Sabina Azimova\nTelefon raqami: 00 572 54 94\nYoshi: 24\ntumani: mirabad\nkurs: Компьютер"
+    }
+   ]
+  },
+  {
+   "id": 130,
+   "type": "message",
+   "date": "2026-11-03T18:54:32",
+   "date_unixtime": "1793714072",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Пўлатова Азиза\nTelefon raqami: +998 00 885 82 51\nYoshi: 38\ntumani: Сергели\nkurs: vizajist, Mobilografiya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Пўлатова Азиза\nTelefon raqami: +998 00 885 82 51\nYoshi: 38\ntumani: Сергели\nkurs: vizajist, Mobilografiya"
+    }
+   ]
+  },
+  {
+   "id": 131,
+   "type": "message",
+   "date": "2026-11-03T23:38:20",
+   "date_unixtime": "1793731100",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Mamatova Nozima Sardor qizi\nTelefon raqami: 00-470-37-80\nYoshi: 34\ntumani: yunusabad\nkurs: Компьютер",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Mamatova Nozima Sardor qizi\nTelefon raqami: 00-470-37-80\nYoshi: 34\ntumani: yunusabad\nkurs: Компьютер"
+    }
+   ]
+  },
+  {
+   "id": 133,
+   "type": "message",
+   "date": "2026-11-04T19:52:16",
+   "date_unixtime": "1793803936",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Normatova Shahnoza Shoxrux qizi\nTelefon raqami: +998 (00) 726-67-49, 00 286 33 52\nYoshi: 26\ntumani: yunusobod t\nkurs: Бухгалтерия",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Normatova Shahnoza Shoxrux qizi\nTelefon raqami: +998 (00) 726-67-49, 00 286 33 52\nYoshi: 26\ntumani: yunusobod t\nkurs: Бухгалтерия"
+    }
+   ]
+  },
+  {
+   "id": 136,
+   "type": "message",
+   "date": "2026-11-05T10:27:01",
+   "date_unixtime": "1793856421",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: Каримова Сабина\nYoshi: 34\nRaqami: +998 (00) 772-09-43\nTuman: Mirzo Ulug'bek\nTanlagan kursi: Визаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Каримова Сабина\nYoshi: 34\nRaqami: +998 (00) 772-09-43\nTuman: Mirzo Ulug'bek\nTanlagan kursi: Визаж"
+    }
+   ]
+  },
+  {
+   "id": 139,
+   "type": "message",
+   "date": "2026-11-05T17:09:41",
+   "date_unixtime": "1793880581",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Asadbek\nTelefon raqami: 998 00 8030089\nYoshi: 20\ntumani: Samarqand\nkurs: massaj kursi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Asadbek\nTelefon raqami: 998 00 8030089\nYoshi: 20\ntumani: Samarqand\nkurs: massaj kursi"
+    }
+   ]
+  },
+  {
+   "id": 141,
+   "type": "message",
+   "date": "2026-11-06T10:07:37",
+   "date_unixtime": "1793941657",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Azimova Lola\nTelefon raqami: +998 (00) 057-11-27\nYoshi: 30\ntumani: Bo'stonliq\nkurs: SMM",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Azimova Lola\nTelefon raqami: +998 (00) 057-11-27\nYoshi: 30\ntumani: Bo'stonliq\nkurs: SMM"
+    }
+   ]
+  },
+  {
+   "id": 142,
+   "type": "message",
+   "date": "2026-11-06T11:11:28",
+   "date_unixtime": "1793945488",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 пўлатов даврон\n📞 00 922 24 27\n📚 elektrik\n📍 Sergeli, 21 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 пўлатов даврон\n📞 00 922 24 27\n📚 elektrik\n📍 Sergeli, 21 yosh"
+    }
+   ]
+  },
+  {
+   "id": 143,
+   "type": "message",
+   "date": "2026-11-07T14:05:15",
+   "date_unixtime": "1794042315",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Ziyodullayeva Munisa\nTelefon raqami: 998 00 2878513\nYoshi: 19\ntumani: chilonzor t\nkurs: ingliz tili",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ziyodullayeva Munisa\nTelefon raqami: 998 00 2878513\nYoshi: 19\ntumani: chilonzor t\nkurs: ingliz tili"
+    }
+   ]
+  },
+  {
+   "id": 144,
+   "type": "message",
+   "date": "2026-11-07T16:14:34",
+   "date_unixtime": "1794050074",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: тўхтаев лутфулла шавкат ўғли\nTelefon raqami: 009503159, 998 00 8912910\nYoshi: 25\ntumani: yashnabod\nkurs: oshpaz",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: тўхтаев лутфулла шавкат ўғли\nTelefon raqami: 009503159, 998 00 8912910\nYoshi: 25\ntumani: yashnabod\nkurs: oshpaz"
+    }
+   ]
+  },
+  {
+   "id": 146,
+   "type": "message",
+   "date": "2026-11-08T07:24:17",
+   "date_unixtime": "1794104657",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: Gavhar\nYoshi: 35\nRaqami: 00.170.55.84\nTuman: bektemir\nTanlagan kursi: smm kursi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Gavhar\nYoshi: 35\nRaqami: 00.170.55.84\nTuman: bektemir\nTanlagan kursi: smm kursi"
+    }
+   ]
+  },
+  {
+   "id": 148,
+   "type": "message",
+   "date": "2026-11-08T14:28:46",
+   "date_unixtime": "1794130126",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: Ibragimova Laylo Hasan qizi\nYoshi: 30\nRaqami: 998 00 8336529\nTuman: Uchtepa\nTanlagan kursi: СММ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Ibragimova Laylo Hasan qizi\nYoshi: 30\nRaqami: 998 00 8336529\nTuman: Uchtepa\nTanlagan kursi: СММ"
+    }
+   ]
+  },
+  {
+   "id": 149,
+   "type": "message",
+   "date": "2026-11-08T21:28:51",
+   "date_unixtime": "1794155331",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Rustamov Bekzod Botir o'g'li\nTelefon raqami: 998 00 3961518\nYoshi: 20\ntumani: nurafshon sh\nkurs: Бухгалтерия, Kompyuter savodxonligi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Rustamov Bekzod Botir o'g'li\nTelefon raqami: 998 00 3961518\nYoshi: 20\ntumani: nurafshon sh\nkurs: Бухгалтерия, Kompyuter savodxonligi"
+    }
+   ]
+  },
+  {
+   "id": 150,
+   "type": "message",
+   "date": "2026-11-09T09:22:15",
+   "date_unixtime": "1794198135",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Sanjar, 00.219.68.27, Qibray, Buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Sanjar, 00.219.68.27, Qibray, Buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 151,
+   "type": "message",
+   "date": "2026-11-09T15:38:11",
+   "date_unixtime": "1794220691",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Ойдин\nTelefon raqami: 998 00 3798871\nYoshi: 29\ntumani: Учтепа\nkurs: Визаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ойдин\nTelefon raqami: 998 00 3798871\nYoshi: 29\ntumani: Учтепа\nkurs: Визаж"
+    }
+   ]
+  },
+  {
+   "id": 153,
+   "type": "message",
+   "date": "2026-11-09T21:35:55",
+   "date_unixtime": "1794242155",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Jo'rayeva Dildora Bobur qizi\n📞 +998 (00) 566-45-82\n📚 Массаж\n📍 yangi hayot, 19 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Jo'rayeva Dildora Bobur qizi\n📞 +998 (00) 566-45-82\n📚 Массаж\n📍 yangi hayot, 19 yosh"
+    }
+   ]
+  },
+  {
+   "id": 154,
+   "type": "message",
+   "date": "2026-11-10T02:45:18",
+   "date_unixtime": "1794260718",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Ўғилой\nTelefon raqami: 00.003.74.29\nYoshi: 35\ntumani: Yashnobod\nkurs: bichish tikish",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ўғилой\nTelefon raqami: 00.003.74.29\nYoshi: 35\ntumani: Yashnobod\nkurs: bichish tikish"
+    }
+   ]
+  },
+  {
+   "id": 155,
+   "type": "message",
+   "date": "2026-11-10T14:02:38",
+   "date_unixtime": "1794301358",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Feruza Ochilova\n📞 006663849\n📚 1C buxgalteriya\n📍 Yashnobod, 31 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Feruza Ochilova\n📞 006663849\n📚 1C buxgalteriya\n📍 Yashnobod, 31 yosh"
+    }
+   ]
+  },
+  {
+   "id": 156,
+   "type": "message",
+   "date": "2026-11-10T16:34:50",
+   "date_unixtime": "1794310490",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Lola\nTelefon raqami: 998 00 0571127\nYoshi: 30\ntumani: bostonliq\nkurs: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Lola\nTelefon raqami: 998 00 0571127\nYoshi: 30\ntumani: bostonliq\nkurs: komp savodxonlik"
+    }
+   ]
+  },
+  {
+   "id": 157,
+   "type": "message",
+   "date": "2026-11-11T20:51:34",
+   "date_unixtime": "1794412294",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 nodir\n📞 +998 00 057 09 79\n📚 Mobilografiya\n📍 chinoz t, 34 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 nodir\n📞 +998 00 057 09 79\n📚 Mobilografiya\n📍 chinoz t, 34 yosh"
+    }
+   ]
+  },
+  {
+   "id": 159,
+   "type": "message",
+   "date": "2026-11-12T10:40:53",
+   "date_unixtime": "1794462053",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Mushtariy\nTelefon raqami: +998 (00) 906-99-62\nYoshi: 37\ntumani: yunusobod t\nkurs: Видеомонтаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Mushtariy\nTelefon raqami: +998 (00) 906-99-62\nYoshi: 37\ntumani: yunusobod t\nkurs: Видеомонтаж"
+    }
+   ]
+  },
+  {
+   "id": 161,
+   "type": "message",
+   "date": "2026-11-13T18:25:07",
+   "date_unixtime": "1794576307",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "🆕 YANGI ARIZA\nIsmi: Saodat\nYoshi: 15\nRaqami: +998 00 466 84 84\nTuman: mirzo ulugbek\nTanlagan kursi: Бухгалтерия",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Saodat\nYoshi: 15\nRaqami: +998 00 466 84 84\nTuman: mirzo ulugbek\nTanlagan kursi: Бухгалтерия"
+    }
+   ]
+  },
+  {
+   "id": 163,
+   "type": "message",
+   "date": "2026-11-13T19:41:55",
+   "date_unixtime": "1794580915",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Yo'ldosheva Munisa\nTelefon raqami: +998 (00) 782-67-32\nYoshi: 32\ntumani: Яшнобод\nkurs: elektrik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Yo'ldosheva Munisa\nTelefon raqami: +998 (00) 782-67-32\nYoshi: 32\ntumani: Яшнобод\nkurs: elektrik"
+    }
+   ]
+  },
+  {
+   "id": 166,
+   "type": "message",
+   "date": "2026-11-14T20:58:20",
+   "date_unixtime": "1794671900",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "🆕 YANGI ARIZA\nIsmi: ражабов нодир\nYoshi: 15\nRaqami: 998 00 4671478\nTuman: Yangihayot\nTanlagan kursi: Массаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: ражабов нодир\nYoshi: 15\nRaqami: 998 00 4671478\nTuman: Yangihayot\nTanlagan kursi: Массаж"
+    }
+   ]
+  },
+  {
+   "id": 168,
+   "type": "message",
+   "date": "2026-11-14T22:16:39",
+   "date_unixtime": "1794676599",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: xoliqov islom ilxom o'g'li\nTelefon raqami: 00.367.17.48, 998007599694\ntumani: Yashnobod\nkurs: 1C buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: xoliqov islom ilxom o'g'li\nTelefon raqami: 00.367.17.48, 998007599694\ntumani: Yashnobod\nkurs: 1C buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 171,
+   "type": "message",
+   "date": "2026-11-15T12:22:11",
+   "date_unixtime": "1794727331",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Shavkat Yo'ldoshev\nTelefon raqami: 00-659-80-76\nYoshi: 39\ntumani: uchtepa tumani\nkurs: Massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Shavkat Yo'ldoshev\nTelefon raqami: 00-659-80-76\nYoshi: 39\ntumani: uchtepa tumani\nkurs: Massaj"
+    }
+   ]
+  },
+  {
+   "id": 172,
+   "type": "message",
+   "date": "2026-11-15T21:31:06",
+   "date_unixtime": "1794760266",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Xoliqov Sherzod Ulmas o'g'li\n📞 007781893\n📚 tikuvchi\n📍 Мирзо Улугбек, 28 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Xoliqov Sherzod Ulmas o'g'li\n📞 007781893\n📚 tikuvchi\n📍 Мирзо Улугбек, 28 yosh"
+    }
+   ]
+  },
+  {
+   "id": 175,
+   "type": "message",
+   "date": "2026-11-16T09:14:29",
+   "date_unixtime": "1794802469",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Lola Nazarova\n📞 00 231 05 87\n📚 makiyaj, kompyuter\n📍 Сергели, 15 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Lola Nazarova\n📞 00 231 05 87\n📚 makiyaj, kompyuter\n📍 Сергели, 15 yosh"
+    }
+   ]
+  },
+  {
+   "id": 176,
+   "type": "message",
+   "date": "2026-11-16T19:01:50",
+   "date_unixtime": "1794837710",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "🆕 YANGI ARIZA\nIsmi: Aliyeva Malika\nYoshi: 24\nRaqami: +998 (00) 214-93-19\nTuman: Qibray t\nTanlagan kursi: Визаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Aliyeva Malika\nYoshi: 24\nRaqami: +998 (00) 214-93-19\nTuman: Qibray t\nTanlagan kursi: Визаж"
+    }
+   ]
+  },
+  {
+   "id": 178,
+   "type": "message",
+   "date": "2026-11-16T21:51:38",
+   "date_unixtime": "1794847898",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: ЮЛДУЗ\nYoshi: 20\nRaqami: 000593130\nTuman: Olmazor\nTanlagan kursi: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: ЮЛДУЗ\nYoshi: 20\nRaqami: 000593130\nTuman: Olmazor\nTanlagan kursi: komp savodxonlik"
+    }
+   ]
+  },
+  {
+   "id": 179,
+   "type": "message",
+   "date": "2026-11-17T12:36:01",
+   "date_unixtime": "1794900961",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: barno normatova\nTelefon raqami: 998 00 2215921\nYoshi: 25\ntumani: buka tumani\nkurs: massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: barno normatova\nTelefon raqami: 998 00 2215921\nYoshi: 25\ntumani: buka tumani\nkurs: massaj"
+    }
+   ]
+  },
+  {
+   "id": 182,
+   "type": "message",
+   "date": "2026-11-17T21:08:51",
+   "date_unixtime": "1794931731",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: zarina do'stova\nTelefon raqami: 006065175\nYoshi: 27\ntumani: Olmaliq\nkurs: Бухгалтерия",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: zarina do'stova\nTelefon raqami: 006065175\nYoshi: 27\ntumani: Olmaliq\nkurs: Бухгалтерия"
+    }
+   ]
+  },
+  {
+   "id": 183,
+   "type": "message",
+   "date": "2026-11-18T14:15:52",
+   "date_unixtime": "1794993352",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Sabina Karimova\nTelefon raqami: 00 652 12 70\nYoshi: 37\ntumani: Olmaliq\nkurs: Бухгалтерия",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Sabina Karimova\nTelefon raqami: 00 652 12 70\nYoshi: 37\ntumani: Olmaliq\nkurs: Бухгалтерия"
+    }
+   ]
+  },
+  {
+   "id": 185,
+   "type": "message",
+   "date": "2026-11-18T15:01:20",
+   "date_unixtime": "1794996080",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: Saodat\nYoshi: 15\nRaqami: 998 00 4668484\nTuman: Мирзо Улугбек\nTanlagan kursi: ingliz tili",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Saodat\nYoshi: 15\nRaqami: 998 00 4668484\nTuman: Мирзо Улугбек\nTanlagan kursi: ingliz tili"
+    }
+   ]
+  },
+  {
+   "id": 188,
+   "type": "message",
+   "date": "2026-11-19T13:13:10",
+   "date_unixtime": "1795075990",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Паризода Ибрагимова, 002655569, yunusobod t, elektrik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Паризода Ибрагимова, 002655569, yunusobod t, elektrik"
+    }
+   ]
+  },
+  {
+   "id": 190,
+   "type": "message",
+   "date": "2026-11-20T09:56:36",
+   "date_unixtime": "1795150596",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Nozima Rahimova\nTelefon raqami: 00 627 49 65, +998 00 303 71 55\nYoshi: 15\ntumani: Yashnobod tumani\nkurs: kompyuter",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Nozima Rahimova\nTelefon raqami: 00 627 49 65, +998 00 303 71 55\nYoshi: 15\ntumani: Yashnobod tumani\nkurs: kompyuter"
+    }
+   ]
+  },
+  {
+   "id": 191,
+   "type": "message",
+   "date": "2026-11-20T10:12:49",
+   "date_unixtime": "1795151569",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: xudoyberdiyev zafar sardor o'g'li\nYoshi: 20\nRaqami: 998009608423\nTuman: Чиланзар\nTanlagan kursi: Pazandachilik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: xudoyberdiyev zafar sardor o'g'li\nYoshi: 20\nRaqami: 998009608423\nTuman: Чиланзар\nTanlagan kursi: Pazandachilik"
+    }
+   ]
+  },
+  {
+   "id": 193,
+   "type": "message",
+   "date": "2026-11-21T21:18:16",
+   "date_unixtime": "1795277896",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: Islom Nurmatov\nYoshi: 38\nRaqami: 998004149554\nTuman: Farg'ona viloyati\nTanlagan kursi: massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Islom Nurmatov\nYoshi: 38\nRaqami: 998004149554\nTuman: Farg'ona viloyati\nTanlagan kursi: massaj"
+    }
+   ]
+  },
+  {
+   "id": 196,
+   "type": "message",
+   "date": "2026-11-21T21:21:45",
+   "date_unixtime": "1795278105",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "🆕 YANGI ARIZA\nIsmi: Mirzayev Sardor\nYoshi: 20\nRaqami: 00.635.05.74\nTuman: Qibray t\nTanlagan kursi: Массаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Mirzayev Sardor\nYoshi: 20\nRaqami: 00.635.05.74\nTuman: Qibray t\nTanlagan kursi: Массаж"
+    }
+   ]
+  },
+  {
+   "id": 198,
+   "type": "message",
+   "date": "2026-11-22T08:17:14",
+   "date_unixtime": "1795317434",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Joniyeva Yulduz Oybek qizi\nTelefon raqami: +998006780953\nYoshi: 27\ntumani: yashnabod\nkurs: montaj, Pazandachilik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Joniyeva Yulduz Oybek qizi\nTelefon raqami: +998006780953\nYoshi: 27\ntumani: yashnabod\nkurs: montaj, Pazandachilik"
+    }
+   ]
+  },
+  {
+   "id": 201,
+   "type": "message",
+   "date": "2026-11-22T19:31:17",
+   "date_unixtime": "1795357877",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Mushtariy Ergasheva\nTelefon raqami: 00-781-57-82\nYoshi: 32\nkurs: 1C buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Mushtariy Ergasheva\nTelefon raqami: 00-781-57-82\nYoshi: 32\nkurs: 1C buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 203,
+   "type": "message",
+   "date": "2026-11-23T14:11:16",
+   "date_unixtime": "1795425076",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Umida Nurmatova\nTelefon raqami: +998004671671, +998 (00) 335-29-01\nYoshi: 19\ntumani: mirzo ulugbek\nkurs: massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Umida Nurmatova\nTelefon raqami: +998004671671, +998 (00) 335-29-01\nYoshi: 19\ntumani: mirzo ulugbek\nkurs: massaj"
+    }
+   ]
+  },
+  {
+   "id": 206,
+   "type": "message",
+   "date": "2026-11-23T16:12:04",
+   "date_unixtime": "1795432324",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Sabina Baxtiyorova\nTelefon raqami: +998 00 527 39 05\nYoshi: 36\ntumani: chilonzor t\nkurs: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Sabina Baxtiyorova\nTelefon raqami: +998 00 527 39 05\nYoshi: 36\ntumani: chilonzor t\nkurs: komp savodxonlik"
+    }
+   ]
+  },
+  {
+   "id": 208,
+   "type": "message",
+   "date": "2026-11-23T20:56:33",
+   "date_unixtime": "1795449393",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Sobirova Nodira Shavkat qizi\nTelefon raqami: 998 00 6976671\nYoshi: 28\ntumani: Olmazor\nkurs: oshpaz",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Sobirova Nodira Shavkat qizi\nTelefon raqami: 998 00 6976671\nYoshi: 28\ntumani: Olmazor\nkurs: oshpaz"
+    }
+   ]
+  },
+  {
+   "id": 209,
+   "type": "message",
+   "date": "2026-11-24T09:23:56",
+   "date_unixtime": "1795494236",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: BERDIYEV XURSHID\nTelefon raqami: 998 00 6603143\nYoshi: 15\ntumani: Olmazor\nkurs: Pazandachilik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: BERDIYEV XURSHID\nTelefon raqami: 998 00 6603143\nYoshi: 15\ntumani: Olmazor\nkurs: Pazandachilik"
+    }
+   ]
+  },
+  {
+   "id": 210,
+   "type": "message",
+   "date": "2026-11-24T19:19:40",
+   "date_unixtime": "1795529980",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Sobirova Zarina\nTelefon raqami: +998 (00) 250-34-64\nYoshi: 15\ntumani: Чиланзар\nkurs: MASSAJ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Sobirova Zarina\nTelefon raqami: +998 (00) 250-34-64\nYoshi: 15\ntumani: Чиланзар\nkurs: MASSAJ"
+    }
+   ]
+  },
+  {
+   "id": 213,
+   "type": "message",
+   "date": "2026-11-25T11:17:19",
+   "date_unixtime": "1795587439",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Бобоев Диёр\nTelefon raqami: +998003191375\nYoshi: 36\ntumani: Olmaliq\nkurs: buxgalter",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Бобоев Диёр\nTelefon raqami: +998003191375\nYoshi: 36\ntumani: Olmaliq\nkurs: buxgalter"
+    }
+   ]
+  },
+  {
+   "id": 216,
+   "type": "message",
+   "date": "2026-11-25T18:05:38",
+   "date_unixtime": "1795611938",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Ra'no\nTelefon raqami: 007897884, 00-840-05-92\nYoshi: 19\ntumani: Yashnobod tumani\nkurs: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ra'no\nTelefon raqami: 007897884, 00-840-05-92\nYoshi: 19\ntumani: Yashnobod tumani\nkurs: komp savodxonlik"
+    }
+   ]
+  },
+  {
+   "id": 218,
+   "type": "message",
+   "date": "2026-11-26T07:41:21",
+   "date_unixtime": "1795660881",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "🆕 YANGI ARIZA\nIsmi: Rahimov Vali Sanjar o'g'li\nYoshi: 20\nRaqami: 00 147 33 67\nTuman: zangiota tumani\nTanlagan kursi: buxgalter",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Rahimov Vali Sanjar o'g'li\nYoshi: 20\nRaqami: 00 147 33 67\nTuman: zangiota tumani\nTanlagan kursi: buxgalter"
+    }
+   ]
+  },
+  {
+   "id": 219,
+   "type": "message",
+   "date": "2026-11-26T15:28:47",
+   "date_unixtime": "1795688927",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Tursunova Umida Odil qizi\nTelefon raqami: 998002103439, +998 (00) 526-68-00\nYoshi: 28\ntumani: yangiyul shahar\nkurs: pazanda, tikuvchi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Tursunova Umida Odil qizi\nTelefon raqami: 998002103439, +998 (00) 526-68-00\nYoshi: 28\ntumani: yangiyul shahar\nkurs: pazanda, tikuvchi"
+    }
+   ]
+  },
+  {
+   "id": 220,
+   "type": "message",
+   "date": "2026-11-26T22:09:57",
+   "date_unixtime": "1795712997",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: dilnoza yo'ldosheva\nTelefon raqami: 998005199055\nYoshi: 25\ntumani: qibray tumani\nkurs: MASSAJ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: dilnoza yo'ldosheva\nTelefon raqami: 998005199055\nYoshi: 25\ntumani: qibray tumani\nkurs: MASSAJ"
+    }
+   ]
+  },
+  {
+   "id": 221,
+   "type": "message",
+   "date": "2026-11-27T14:48:31",
+   "date_unixtime": "1795772911",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Nilufar Abdullayeva\nTelefon raqami: 00.294.71.64\nYoshi: 33\ntumani: olmaliq sh\nkurs: 1C buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Nilufar Abdullayeva\nTelefon raqami: 00.294.71.64\nYoshi: 33\ntumani: olmaliq sh\nkurs: 1C buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 222,
+   "type": "message",
+   "date": "2026-11-28T13:41:39",
+   "date_unixtime": "1795855299",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Пўлатов Рустам Жамшид ўғли\n📞 +998 00 919 85 15\n📚 elektrik\n📍 shayhontohur, 37 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Пўлатов Рустам Жамшид ўғли\n📞 +998 00 919 85 15\n📚 elektrik\n📍 shayhontohur, 37 yosh"
+    }
+   ]
+  },
+  {
+   "id": 224,
+   "type": "message",
+   "date": "2026-11-29T06:50:57",
+   "date_unixtime": "1795917057",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: TEMUR\nTelefon raqami: 004239895\nYoshi: 42\ntumani: Шайхантахур\nkurs: mobilograf",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: TEMUR\nTelefon raqami: 004239895\nYoshi: 42\ntumani: Шайхантахур\nkurs: mobilograf"
+    }
+   ]
+  },
+  {
+   "id": 226,
+   "type": "message",
+   "date": "2026-11-30T14:34:12",
+   "date_unixtime": "1796031252",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Hamidov Husan\nTelefon raqami: 00-026-68-73\nYoshi: 34\ntumani: Чиланзар\nkurs: 1C buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Hamidov Husan\nTelefon raqami: 00-026-68-73\nYoshi: 34\ntumani: Чиланзар\nkurs: 1C buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 228,
+   "type": "message",
+   "date": "2026-11-30T17:50:21",
+   "date_unixtime": "1796043021",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Feruza\nTelefon raqami: 998008204581\nYoshi: 33\ntumani: Chirchiq\nkurs: montaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Feruza\nTelefon raqami: 998008204581\nYoshi: 33\ntumani: Chirchiq\nkurs: montaj"
+    }
+   ]
+  },
+  {
+   "id": 230,
+   "type": "message",
+   "date": "2026-12-01T08:10:05",
+   "date_unixtime": "1796094605",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Ziyoda Shodiyeva\nTelefon raqami: 00.392.69.49\nYoshi: 21\ntumani: yuqori chirchiq\nkurs: videomontaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ziyoda Shodiyeva\nTelefon raqami: 00.392.69.49\nYoshi: 21\ntumani: yuqori chirchiq\nkurs: videomontaj"
+    }
+   ]
+  },
+  {
+   "id": 231,
+   "type": "message",
+   "date": "2026-12-01T10:40:03",
+   "date_unixtime": "1796103603",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Usmonova Aziza Odil qizi\nTelefon raqami: 998 00 5052856, 00 205 33 19\nYoshi: 26\ntumani: Parkent\nkurs: СММ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Usmonova Aziza Odil qizi\nTelefon raqami: 998 00 5052856, 00 205 33 19\nYoshi: 26\ntumani: Parkent\nkurs: СММ"
+    }
+   ]
+  },
+  {
+   "id": 232,
+   "type": "message",
+   "date": "2026-12-01T19:24:57",
+   "date_unixtime": "1796135097",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "🆕 YANGI ARIZA\nIsmi: Mo'minova Nargiza Murod qizi\nYoshi: 21\nRaqami: 998008159456\nTuman: Yashnobod\nTanlagan kursi: bichish tikish",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Mo'minova Nargiza Murod qizi\nYoshi: 21\nRaqami: 998008159456\nTuman: Yashnobod\nTanlagan kursi: bichish tikish"
+    }
+   ]
+  },
+  {
+   "id": 235,
+   "type": "message",
+   "date": "2026-12-02T11:01:39",
+   "date_unixtime": "1796191299",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Zuhra\nTelefon raqami: 001076652\nYoshi: 26\ntumani: buka tumani\nkurs: Buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Zuhra\nTelefon raqami: 001076652\nYoshi: 26\ntumani: buka tumani\nkurs: Buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 238,
+   "type": "message",
+   "date": "2026-12-02T16:47:58",
+   "date_unixtime": "1796212078",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "🆕 YANGI ARIZA\nIsmi: Saodat Toshmatova\nYoshi: 40\nRaqami: 0067065\nTuman: Chilonzor tumani\nTanlagan kursi: Kompyuter savodxonligi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Saodat Toshmatova\nYoshi: 40\nRaqami: 0067065\nTuman: Chilonzor tumani\nTanlagan kursi: Kompyuter savodxonligi"
+    }
+   ]
+  },
+  {
+   "id": 239,
+   "type": "message",
+   "date": "2026-12-03T08:44:13",
+   "date_unixtime": "1796269453",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Асадбек\nTelefon raqami: 998002207748\nYoshi: 45\ntumani: chilonzor t\nkurs: Vizaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Асадбек\nTelefon raqami: 998002207748\nYoshi: 45\ntumani: chilonzor t\nkurs: Vizaj"
+    }
+   ]
+  },
+  {
+   "id": 241,
+   "type": "message",
+   "date": "2026-12-03T16:55:56",
+   "date_unixtime": "1796298956",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: Dildora\nYoshi: 41\nRaqami: 006369569\nTuman: yakkasaroy t\nTanlagan kursi: Визаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Dildora\nYoshi: 41\nRaqami: 006369569\nTuman: yakkasaroy t\nTanlagan kursi: Визаж"
+    }
+   ]
+  },
+  {
+   "id": 242,
+   "type": "message",
+   "date": "2026-12-03T20:45:41",
+   "date_unixtime": "1796312741",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Rajabova Barno, 0025315, angren shahri, massaj kursi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Rajabova Barno, 0025315, angren shahri, massaj kursi"
+    }
+   ]
+  },
+  {
+   "id": 244,
+   "type": "message",
+   "date": "2026-12-04T14:47:39",
+   "date_unixtime": "1796377659",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Hamidava Kamola\nTelefon raqami: 00.691.26.43\nYoshi: 43\ntumani: Яккасарай\nkurs: Massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Hamidava Kamola\nTelefon raqami: 00.691.26.43\nYoshi: 43\ntumani: Яккасарай\nkurs: Massaj"
+    }
+   ]
+  },
+  {
+   "id": 245,
+   "type": "message",
+   "date": "2026-12-04T16:21:55",
+   "date_unixtime": "1796383315",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Normatova Xurshida Sirojiddin qizi\nTelefon raqami: 00.360.91.15\nYoshi: 26\ntumani: mirzo ulugbek\nkurs: СММ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Normatova Xurshida Sirojiddin qizi\nTelefon raqami: 00.360.91.15\nYoshi: 26\ntumani: mirzo ulugbek\nkurs: СММ"
+    }
+   ]
+  },
+  {
+   "id": 248,
+   "type": "message",
+   "date": "2026-12-04T21:15:55",
+   "date_unixtime": "1796400955",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Nurmatova Umida\nTelefon raqami: +998005582189\nYoshi: 16\ntumani: Chirchiq\nkurs: tikuvchi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Nurmatova Umida\nTelefon raqami: +998005582189\nYoshi: 16\ntumani: Chirchiq\nkurs: tikuvchi"
+    }
+   ]
+  },
+  {
+   "id": 250,
+   "type": "message",
+   "date": "2026-12-05T10:46:35",
+   "date_unixtime": "1796449595",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: Ziyoda Nazarova\nYoshi: 27\nRaqami: +998 00 640 13 65\nTuman: Yangihayot\nTanlagan kursi: smm kursi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Ziyoda Nazarova\nYoshi: 27\nRaqami: +998 00 640 13 65\nTuman: Yangihayot\nTanlagan kursi: smm kursi"
+    }
+   ]
+  },
+  {
+   "id": 253,
+   "type": "message",
+   "date": "2026-12-05T11:09:08",
+   "date_unixtime": "1796450948",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: O'g'iloy Olimova\nTelefon raqami: +998 00 204 16 06\nYoshi: 25\ntumani: Farg'ona viloyati\nkurs: kampyuter savodxonligi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: O'g'iloy Olimova\nTelefon raqami: +998 00 204 16 06\nYoshi: 25\ntumani: Farg'ona viloyati\nkurs: kampyuter savodxonligi"
+    }
+   ]
+  },
+  {
+   "id": 255,
+   "type": "message",
+   "date": "2026-12-05T21:32:26",
+   "date_unixtime": "1796488346",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Бекзод\nTelefon raqami: 998001325676\nYoshi: 27\ntumani: sergeli tumani\nkurs: smm",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Бекзод\nTelefon raqami: 998001325676\nYoshi: 27\ntumani: sergeli tumani\nkurs: smm"
+    }
+   ]
+  },
+  {
+   "id": 256,
+   "type": "message",
+   "date": "2026-12-06T16:38:40",
+   "date_unixtime": "1796557120",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Зиёдуллаева Ҳилола Азизбек қизи\nTelefon raqami: 00.894.73.83\nYoshi: 17\ntumani: Yakkasaroy\nkurs: SMM",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Зиёдуллаева Ҳилола Азизбек қизи\nTelefon raqami: 00.894.73.83\nYoshi: 17\ntumani: Yakkasaroy\nkurs: SMM"
+    }
+   ]
+  },
+  {
+   "id": 258,
+   "type": "message",
+   "date": "2026-12-06T19:17:26",
+   "date_unixtime": "1796566646",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "🆕 YANGI ARIZA\nIsmi: Shodiyeva Xurshida Rustam qizi\nYoshi: 15\nRaqami: 006558244\nTuman: mirabad\nTanlagan kursi: buxgalter\nQo'shimcha aloqa: XURSHIDA | p:00.579.46.32",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Shodiyeva Xurshida Rustam qizi\nYoshi: 15\nRaqami: 006558244\nTuman: mirabad\nTanlagan kursi: buxgalter\nQo'shimcha aloqa: XURSHIDA | p:00.579.46.32"
+    }
+   ]
+  },
+  {
+   "id": 261,
+   "type": "message",
+   "date": "2026-12-06T20:18:10",
+   "date_unixtime": "1796570290",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Latipov Otabek Zafar o'g'li\n📞 008400945\n📚 Massaj\n📍 Юнусобод, 33 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Latipov Otabek Zafar o'g'li\n📞 008400945\n📚 Massaj\n📍 Юнусобод, 33 yosh"
+    }
+   ]
+  },
+  {
+   "id": 262,
+   "type": "message",
+   "date": "2026-12-07T00:14:39",
+   "date_unixtime": "1796584479",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "🆕 YANGI ARIZA\nIsmi: Tamara Yusupova\nYoshi: 17\nRaqami: +998 00 080 94 58\nTuman: Сергели\nTanlagan kursi: Компьютер",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Tamara Yusupova\nYoshi: 17\nRaqami: +998 00 080 94 58\nTuman: Сергели\nTanlagan kursi: Компьютер"
+    }
+   ]
+  },
+  {
+   "id": 265,
+   "type": "message",
+   "date": "2026-12-07T19:21:59",
+   "date_unixtime": "1796653319",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: камола жониева\nTelefon raqami: 008088208\nYoshi: 19\ntumani: Yashnobod\nkurs: montaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: камола жониева\nTelefon raqami: 008088208\nYoshi: 19\ntumani: Yashnobod\nkurs: montaj"
+    }
+   ]
+  },
+  {
+   "id": 268,
+   "type": "message",
+   "date": "2026-12-07T20:36:52",
+   "date_unixtime": "1796657812",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: ФАРРУХ ТЕМИРОВ\nTelefon raqami: +998 00 293 21 77\nYoshi: 33\ntumani: Yangihayot\nkurs: Массаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: ФАРРУХ ТЕМИРОВ\nTelefon raqami: +998 00 293 21 77\nYoshi: 33\ntumani: Yangihayot\nkurs: Массаж"
+    }
+   ]
+  },
+  {
+   "id": 269,
+   "type": "message",
+   "date": "2026-12-08T10:45:33",
+   "date_unixtime": "1796708733",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Barno\nTelefon raqami: +998007984649\nYoshi: 37\ntumani: Quyichirchiq\nkurs: buxgalter",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Barno\nTelefon raqami: +998007984649\nYoshi: 37\ntumani: Quyichirchiq\nkurs: buxgalter"
+    }
+   ]
+  },
+  {
+   "id": 271,
+   "type": "message",
+   "date": "2026-12-08T11:50:25",
+   "date_unixtime": "1796712625",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Dildora\n📞 00.045.90.50\n📚 hali bilmayman\n📍 Чиланзар, 27 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Dildora\n📞 00.045.90.50\n📚 hali bilmayman\n📍 Чиланзар, 27 yosh"
+    }
+   ]
+  },
+  {
+   "id": 272,
+   "type": "message",
+   "date": "2026-12-08T13:53:41",
+   "date_unixtime": "1796720021",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Mohira Choriyeva\nTelefon raqami: +998 00 643 95 00\nYoshi: 29\ntumani: Shayxontohur\nkurs: СММ, Pazandachilik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Mohira Choriyeva\nTelefon raqami: +998 00 643 95 00\nYoshi: 29\ntumani: Shayxontohur\nkurs: СММ, Pazandachilik"
+    }
+   ]
+  },
+  {
+   "id": 274,
+   "type": "message",
+   "date": "2026-12-09T17:32:18",
+   "date_unixtime": "1796819538",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Latipov Jasur\n📞 000181391\n📚 Elektromontyor\n📍 M.Ulug'bek, 15 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Latipov Jasur\n📞 000181391\n📚 Elektromontyor\n📍 M.Ulug'bek, 15 yosh"
+    }
+   ]
+  },
+  {
+   "id": 277,
+   "type": "message",
+   "date": "2026-12-09T21:13:10",
+   "date_unixtime": "1796832790",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Latipova Nilufar\nTelefon raqami: +998 (00) 584-01-78\nYoshi: 15\ntumani: shahar\nkurs: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Latipova Nilufar\nTelefon raqami: +998 (00) 584-01-78\nYoshi: 15\ntumani: shahar\nkurs: komp savodxonlik"
+    }
+   ]
+  },
+  {
+   "id": 278,
+   "type": "message",
+   "date": "2026-12-10T10:00:55",
+   "date_unixtime": "1796878855",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Gulnora Haydarova\nTelefon raqami: 008848791\nYoshi: 31\ntumani: Шайхантахур\nkurs: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Gulnora Haydarova\nTelefon raqami: 008848791\nYoshi: 31\ntumani: Шайхантахур\nkurs: komp savodxonlik"
+    }
+   ]
+  },
+  {
+   "id": 279,
+   "type": "message",
+   "date": "2026-12-10T23:24:58",
+   "date_unixtime": "1796927098",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: Sabina Karimova\nYoshi: 34\nRaqami: 007720943\nTuman: M.Ulug'bek\nTanlagan kursi: СММ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Sabina Karimova\nYoshi: 34\nRaqami: 007720943\nTuman: M.Ulug'bek\nTanlagan kursi: СММ"
+    }
+   ]
+  },
+  {
+   "id": 280,
+   "type": "message",
+   "date": "2026-12-11T10:16:49",
+   "date_unixtime": "1796966209",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: Xurshid\nYoshi: 28\nRaqami: 00.901.68.07\nTuman: Зангиата\nTanlagan kursi: Buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Xurshid\nYoshi: 28\nRaqami: 00.901.68.07\nTuman: Зангиата\nTanlagan kursi: Buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 281,
+   "type": "message",
+   "date": "2026-12-11T11:27:14",
+   "date_unixtime": "1796970434",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Munisa Zokirova, 007129139, Quyichirchiq, Визаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Munisa Zokirova, 007129139, Quyichirchiq, Визаж"
+    }
+   ]
+  },
+  {
+   "id": 284,
+   "type": "message",
+   "date": "2026-12-12T09:39:10",
+   "date_unixtime": "1797050350",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Gavhar\nTelefon raqami: 00-805-19-78\nYoshi: 36\ntumani: Yashnobod tumani\nkurs: smm kursi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Gavhar\nTelefon raqami: 00-805-19-78\nYoshi: 36\ntumani: Yashnobod tumani\nkurs: smm kursi"
+    }
+   ]
+  },
+  {
+   "id": 286,
+   "type": "message",
+   "date": "2026-12-12T23:02:02",
+   "date_unixtime": "1797098522",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: xurshida\nTelefon raqami: 00 397 56 32\nYoshi: 31\ntumani: Юнусобод\nkurs: Визаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: xurshida\nTelefon raqami: 00 397 56 32\nYoshi: 31\ntumani: Юнусобод\nkurs: Визаж"
+    }
+   ]
+  },
+  {
+   "id": 287,
+   "type": "message",
+   "date": "2026-12-13T17:46:47",
+   "date_unixtime": "1797166007",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Olimov Islom Ravshan o'g'li\nTelefon raqami: +998 00 970 21 26\nYoshi: 33\ntumani: Uchtepa\nkurs: massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Olimov Islom Ravshan o'g'li\nTelefon raqami: +998 00 970 21 26\nYoshi: 33\ntumani: Uchtepa\nkurs: massaj"
+    }
+   ]
+  },
+  {
+   "id": 288,
+   "type": "message",
+   "date": "2026-12-13T21:28:25",
+   "date_unixtime": "1797179305",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 CHAROS\n📞 998000056425\n📚 СММ\n📍 Бостанлык, 35 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 CHAROS\n📞 998000056425\n📚 СММ\n📍 Бостанлык, 35 yosh"
+    }
+   ]
+  },
+  {
+   "id": 290,
+   "type": "message",
+   "date": "2026-12-14T05:05:16",
+   "date_unixtime": "1797206716",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "🆕 YANGI ARIZA\nIsmi: Yaqubova Nozima\nYoshi: 43\nRaqami: 00-434-36-70\nTuman: yashnabod\nTanlagan kursi: Компьютер\nQo'shimcha aloqa: NOZIMA | p:009108653",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Yaqubova Nozima\nYoshi: 43\nRaqami: 00-434-36-70\nTuman: yashnabod\nTanlagan kursi: Компьютер\nQo'shimcha aloqa: NOZIMA | p:009108653"
+    }
+   ]
+  },
+  {
+   "id": 292,
+   "type": "message",
+   "date": "2026-12-14T19:50:46",
+   "date_unixtime": "1797259846",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Турғунова Дилдора\nTelefon raqami: 00-425-06-22\nYoshi: 27\ntumani: Mirzo Ulug'bek\nkurs: 1C buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Турғунова Дилдора\nTelefon raqami: 00-425-06-22\nYoshi: 27\ntumani: Mirzo Ulug'bek\nkurs: 1C buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 293,
+   "type": "message",
+   "date": "2026-12-15T13:33:19",
+   "date_unixtime": "1797323599",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Vali Qosimov\nTelefon raqami: 00-380-90-73\nYoshi: 39\ntumani: Сергели\nkurs: Vizaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Vali Qosimov\nTelefon raqami: 00-380-90-73\nYoshi: 39\ntumani: Сергели\nkurs: Vizaj"
+    }
+   ]
+  },
+  {
+   "id": 294,
+   "type": "message",
+   "date": "2026-12-15T15:51:10",
+   "date_unixtime": "1797331870",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Kamola\nTelefon raqami: +998009883457, +998003340423\nYoshi: 38\ntumani: nurafshon sh\nkurs: 1C buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Kamola\nTelefon raqami: +998009883457, +998003340423\nYoshi: 38\ntumani: nurafshon sh\nkurs: 1C buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 295,
+   "type": "message",
+   "date": "2026-12-15T22:32:29",
+   "date_unixtime": "1797355949",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Комилова Хуршида\nTelefon raqami: 00-616-10-12\nYoshi: 27\ntumani: Яшнобод\nkurs: massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Комилова Хуршида\nTelefon raqami: 00-616-10-12\nYoshi: 27\ntumani: Яшнобод\nkurs: massaj"
+    }
+   ]
+  },
+  {
+   "id": 296,
+   "type": "message",
+   "date": "2026-12-16T09:37:31",
+   "date_unixtime": "1797395851",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Malika Nurmatova\n📞 00.325.48.06\n📚 Бухгалтерия\n📍 Чиланзар, 24 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Malika Nurmatova\n📞 00.325.48.06\n📚 Бухгалтерия\n📍 Чиланзар, 24 yosh"
+    }
+   ]
+  },
+  {
+   "id": 298,
+   "type": "message",
+   "date": "2026-12-16T20:54:28",
+   "date_unixtime": "1797436468",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Камола Маматива\nTelefon raqami: 00-340-50-10\nYoshi: 37\ntumani: Jizzax viloyati\nkurs: MASSAJ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Камола Маматива\nTelefon raqami: 00-340-50-10\nYoshi: 37\ntumani: Jizzax viloyati\nkurs: MASSAJ"
+    }
+   ]
+  },
+  {
+   "id": 300,
+   "type": "message",
+   "date": "2026-12-17T11:10:30",
+   "date_unixtime": "1797487830",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Ziyodullayeva Hilola\nTelefon raqami: 998008311512\nYoshi: 25\ntumani: Chilonzor\nkurs: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ziyodullayeva Hilola\nTelefon raqami: 998008311512\nYoshi: 25\ntumani: Chilonzor\nkurs: komp savodxonlik"
+    }
+   ]
+  },
+  {
+   "id": 303,
+   "type": "message",
+   "date": "2026-12-17T15:02:37",
+   "date_unixtime": "1797501757",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Zarina\nTelefon raqami: 00.388.06.68\nYoshi: 34\ntumani: Qibray\nkurs: Mobilografiya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Zarina\nTelefon raqami: 00.388.06.68\nYoshi: 34\ntumani: Qibray\nkurs: Mobilografiya"
+    }
+   ]
+  },
+  {
+   "id": 306,
+   "type": "message",
+   "date": "2026-12-17T18:11:08",
+   "date_unixtime": "1797513068",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "📩 Instagram\n👤 Равшан Собиров\n📞 008182179\n📚 MASSAJ\n📍 angren shahri, 35 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Равшан Собиров\n📞 008182179\n📚 MASSAJ\n📍 angren shahri, 35 yosh"
+    }
+   ]
+  },
+  {
+   "id": 307,
+   "type": "message",
+   "date": "2026-12-18T11:24:00",
+   "date_unixtime": "1797575040",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "🆕 YANGI ARIZA\nIsmi: ZIYODA\nYoshi: 26\nRaqami: 00-528-43-94\nTuman: Uchtepa\nTanlagan kursi: vizajist",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: ZIYODA\nYoshi: 26\nRaqami: 00-528-43-94\nTuman: Uchtepa\nTanlagan kursi: vizajist"
+    }
+   ]
+  },
+  {
+   "id": 309,
+   "type": "message",
+   "date": "2026-12-18T15:12:53",
+   "date_unixtime": "1797588773",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: QOSIMOVA SHOIRA\nTelefon raqami: 00-380-12-25\nYoshi: 27\ntumani: metro oldi\nkurs: smm kursi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: QOSIMOVA SHOIRA\nTelefon raqami: 00-380-12-25\nYoshi: 27\ntumani: metro oldi\nkurs: smm kursi"
+    }
+   ]
+  },
+  {
+   "id": 312,
+   "type": "message",
+   "date": "2026-12-18T20:19:53",
+   "date_unixtime": "1797607193",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Sardor Hakimov\nTelefon raqami: 00.409.08.46\nYoshi: 16\ntumani: Юнусобод\nkurs: Buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Sardor Hakimov\nTelefon raqami: 00.409.08.46\nYoshi: 16\ntumani: Юнусобод\nkurs: Buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 314,
+   "type": "message",
+   "date": "2026-12-19T18:04:57",
+   "date_unixtime": "1797685497",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\nIsmi: Zokirova Vazira\nYoshi: 33\nRaqami: 00 423 07 34\nTuman: buka tumani\nTanlagan kursi: kompyuter",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Zokirova Vazira\nYoshi: 33\nRaqami: 00 423 07 34\nTuman: buka tumani\nTanlagan kursi: kompyuter"
+    }
+   ]
+  },
+  {
+   "id": 317,
+   "type": "message",
+   "date": "2026-12-19T18:14:08",
+   "date_unixtime": "1797686048",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Ulmas\nTelefon raqami: +998008501051\nYoshi: 24\ntumani: zangiota tumani\nkurs: 1C buxgalteriya, vizajist",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ulmas\nTelefon raqami: +998008501051\nYoshi: 24\ntumani: zangiota tumani\nkurs: 1C buxgalteriya, vizajist"
+    }
+   ]
+  },
+  {
+   "id": 320,
+   "type": "message",
+   "date": "2026-12-20T07:12:01",
+   "date_unixtime": "1797732721",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: G'ayrat\nTelefon raqami: 998003478168, 00-666-35-31\nYoshi: 26\ntumani: Sergeli\nkurs: makiyaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: G'ayrat\nTelefon raqami: 998003478168, 00-666-35-31\nYoshi: 26\ntumani: Sergeli\nkurs: makiyaj"
+    }
+   ]
+  },
+  {
+   "id": 323,
+   "type": "message",
+   "date": "2026-12-20T11:37:13",
+   "date_unixtime": "1797748633",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "Ism: Yulduz\nTelefon raqami: 998003610363\nYoshi: 19\ntumani: Samarqand\nkurs: massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Yulduz\nTelefon raqami: 998003610363\nYoshi: 19\ntumani: Samarqand\nkurs: massaj"
+    }
+   ]
+  }
+ ]
+}

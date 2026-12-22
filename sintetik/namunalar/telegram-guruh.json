@@ -1,0 +1,5328 @@
+{
+ "name": "TA lidlar muhokamasi (sintetik)",
+ "type": "private_supergroup",
+ "id": 1000000002,
+ "messages": [
+  {
+   "id": 5000,
+   "type": "message",
+   "date": "2026-10-22T05:41:57",
+   "date_unixtime": "1792629717",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Charos\nTelefon raqami: 998 00 8146498\nYoshi: 30\ntumani: Qibray\nkurs: Массаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Charos\nTelefon raqami: 998 00 8146498\nYoshi: 30\ntumani: Qibray\nkurs: Массаж"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Otabek",
+       "from_id": "user7000000010",
+       "date": "2026-10-22T09:31:11"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5001,
+   "type": "message",
+   "date": "2026-10-22T09:31:11",
+   "date_unixtime": "1792643471",
+   "reply_to_message_id": 5000,
+   "from": "Otabek",
+   "from_id": "user7000000010",
+   "text": "ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5002,
+   "type": "message",
+   "date": "2026-10-22T17:29:52",
+   "date_unixtime": "1792672192",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Joniyeva Umida\n📞 00-202-70-04\n📚 montaj\n📍 Зангиата, 18 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Joniyeva Umida\n📞 00-202-70-04\n📚 montaj\n📍 Зангиата, 18 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Kamola",
+       "from_id": "user7000000007",
+       "date": "2026-10-22T17:41:19"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5003,
+   "type": "message",
+   "date": "2026-10-23T17:32:27",
+   "date_unixtime": "1792758747",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Madina Karimova\nTelefon raqami: 001232006, 005821993\nYoshi: 16\ntumani: olmaliq sh\nkurs: Бухгалтерия",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Madina Karimova\nTelefon raqami: 001232006, 005821993\nYoshi: 16\ntumani: olmaliq sh\nkurs: Бухгалтерия"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-10-23T17:50:51"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5004,
+   "type": "message",
+   "date": "2026-10-24T21:41:13",
+   "date_unixtime": "1792860073",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Lola Nazarova\nTelefon raqami: 00.231.05.87, +998 00 312 06 49\nYoshi: 15\ntumani: Sergeli\nkurs: Buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Lola Nazarova\nTelefon raqami: 00.231.05.87, +998 00 312 06 49\nYoshi: 15\ntumani: Sergeli\nkurs: Buxgalteriya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Sevara",
+       "from_id": "user7000000009",
+       "date": "2026-10-26T11:25:46"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5005,
+   "type": "message",
+   "date": "2026-10-25T19:01:23",
+   "date_unixtime": "1792936883",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Qodirov Davron\nTelefon raqami: +998 (00) 470-55-43\nYoshi: 23\ntumani: Chilonzor tumani\nkurs: Vizaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Qodirov Davron\nTelefon raqami: +998 (00) 470-55-43\nYoshi: 23\ntumani: Chilonzor tumani\nkurs: Vizaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-10-26T09:16:51"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5006,
+   "type": "message",
+   "date": "2026-10-26T14:00:04",
+   "date_unixtime": "1793005204",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Po'latova Ziyoda\nTelefon raqami: 998005284394\nYoshi: 26\ntumani: uchtepa tumani\nkurs: makiyaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Po'latova Ziyoda\nTelefon raqami: 998005284394\nYoshi: 26\ntumani: uchtepa tumani\nkurs: makiyaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Kamola",
+       "from_id": "user7000000007",
+       "date": "2026-10-26T17:18:08"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5007,
+   "type": "message",
+   "date": "2026-10-26T14:18:08",
+   "date_unixtime": "1793006288",
+   "reply_to_message_id": 5006,
+   "from": "Kamola",
+   "from_id": "user7000000007",
+   "text": "ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5008,
+   "type": "message",
+   "date": "2026-10-26T17:18:08",
+   "date_unixtime": "1793017088",
+   "reply_to_message_id": 5006,
+   "from": "Kamola",
+   "from_id": "user7000000007",
+   "text": "javob bermadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "javob bermadi"
+    }
+   ]
+  },
+  {
+   "id": 5009,
+   "type": "message",
+   "date": "2026-10-27T23:10:40",
+   "date_unixtime": "1793124640",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: xolmatova saodat rustam qizi\nYoshi: 35\nRaqami: 00.048.30.86\nTuman: Сергели\nTanlagan kursi: Mobilografiya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: xolmatova saodat rustam qizi\nYoshi: 35\nRaqami: 00.048.30.86\nTuman: Сергели\nTanlagan kursi: Mobilografiya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Dildora",
+       "from_id": "user7000000011",
+       "date": "2026-10-28T09:12:20"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5010,
+   "type": "message",
+   "date": "2026-10-28T09:12:20",
+   "date_unixtime": "1793160740",
+   "reply_to_message_id": 5009,
+   "from": "Dildora",
+   "from_id": "user7000000011",
+   "text": "albatta kelaman dedi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "albatta kelaman dedi"
+    }
+   ]
+  },
+  {
+   "id": 5011,
+   "type": "message",
+   "date": "2026-10-28T20:21:41",
+   "date_unixtime": "1793200901",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Robiya Karimova\n📞 00 789 44 36\n📚 pazanda\n📍 Yakkasaroy, 35 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Robiya Karimova\n📞 00 789 44 36\n📚 pazanda\n📍 Yakkasaroy, 35 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-10-30T10:22:44"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5012,
+   "type": "message",
+   "date": "2026-10-29T09:47:07",
+   "date_unixtime": "1793249227",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Shavkat\nTelefon raqami: 00 659 80 76\nYoshi: 39\ntumani: Учтепа\nkurs: Buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Shavkat\nTelefon raqami: 00 659 80 76\nYoshi: 39\ntumani: Учтепа\nkurs: Buxgalteriya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-10-29T10:06:16"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5013,
+   "type": "message",
+   "date": "2026-10-29T13:46:17",
+   "date_unixtime": "1793263577",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Kamola\n📞 00 047 67 76\n📚 Vizaj\n📍 olmazor t, 26 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Kamola\n📞 00 047 67 76\n📚 Vizaj\n📍 olmazor t, 26 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-10-29T14:17:27"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5014,
+   "type": "message",
+   "date": "2026-10-29T14:17:27",
+   "date_unixtime": "1793265447",
+   "reply_to_message_id": 5013,
+   "from": "Feruza",
+   "from_id": "user7000000006",
+   "text": "javob bermadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "javob bermadi"
+    }
+   ]
+  },
+  {
+   "id": 5015,
+   "type": "message",
+   "date": "2026-10-30T13:52:30",
+   "date_unixtime": "1793350350",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: Joniyeva Umida Laziz qizi\nYoshi: 18\nRaqami: +998 (00) 202-70-04\nTuman: zangiota tumani\nTanlagan kursi: СММ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Joniyeva Umida Laziz qizi\nYoshi: 18\nRaqami: +998 (00) 202-70-04\nTuman: zangiota tumani\nTanlagan kursi: СММ"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Kamola",
+       "from_id": "user7000000007",
+       "date": "2026-10-30T13:59:08"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5016,
+   "type": "message",
+   "date": "2026-10-30T13:59:08",
+   "date_unixtime": "1793350748",
+   "reply_to_message_id": 5015,
+   "from": "Kamola",
+   "from_id": "user7000000007",
+   "text": "Telegram'dan yozaman dedi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Telegram'dan yozaman dedi"
+    }
+   ]
+  },
+  {
+   "id": 5017,
+   "type": "message",
+   "date": "2026-10-31T15:36:43",
+   "date_unixtime": "1793443003",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Zokirov Nodir\nTelefon raqami: +998 (00) 442-28-58, 998004499261\nYoshi: 31\ntumani: Шайхантахур\nkurs: Компьютер",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Zokirov Nodir\nTelefon raqami: +998 (00) 442-28-58, 998004499261\nYoshi: 31\ntumani: Шайхантахур\nkurs: Компьютер"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-10-31T15:49:30"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5018,
+   "type": "message",
+   "date": "2026-11-01T17:16:09",
+   "date_unixtime": "1793535369",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Маматов Азизбек\nTelefon raqami: 00 568 32 23, 998 00 3688825\nYoshi: 52\ntumani: Учтепа\nkurs: Повар, makiyaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Маматов Азизбек\nTelefon raqami: 00 568 32 23, 998 00 3688825\nYoshi: 52\ntumani: Учтепа\nkurs: Повар, makiyaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Kamola",
+       "from_id": "user7000000007",
+       "date": "2026-11-02T09:06:39"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5019,
+   "type": "message",
+   "date": "2026-11-02T09:06:39",
+   "date_unixtime": "1793592399",
+   "reply_to_message_id": 5018,
+   "from": "Kamola",
+   "from_id": "user7000000007",
+   "text": "uzoqlik qilarkan",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "uzoqlik qilarkan"
+    }
+   ]
+  },
+  {
+   "id": 5020,
+   "type": "message",
+   "date": "2026-11-02T11:26:03",
+   "date_unixtime": "1793600763",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Sabina Azimova\nTelefon raqami: 00 572 54 94\nYoshi: 24\ntumani: mirabad\nkurs: Компьютер",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Sabina Azimova\nTelefon raqami: 00 572 54 94\nYoshi: 24\ntumani: mirabad\nkurs: Компьютер"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Kamola",
+       "from_id": "user7000000007",
+       "date": "2026-11-02T11:57:37"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5021,
+   "type": "message",
+   "date": "2026-11-03T18:54:33",
+   "date_unixtime": "1793714073",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Пўлатова Азиза\nTelefon raqami: +998 00 885 82 51\nYoshi: 38\ntumani: Сергели\nkurs: vizajist, Mobilografiya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Пўлатова Азиза\nTelefon raqami: +998 00 885 82 51\nYoshi: 38\ntumani: Сергели\nkurs: vizajist, Mobilografiya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Jasur",
+       "from_id": "user7000000005",
+       "date": "2026-11-04T09:53:50"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5022,
+   "type": "message",
+   "date": "2026-11-03T23:38:21",
+   "date_unixtime": "1793731101",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Mamatova Nozima Sardor qizi\nTelefon raqami: 00-470-37-80\nYoshi: 34\ntumani: yunusabad\nkurs: Компьютер",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Mamatova Nozima Sardor qizi\nTelefon raqami: 00-470-37-80\nYoshi: 34\ntumani: yunusabad\nkurs: Компьютер"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Nodira",
+       "from_id": "user7000000004",
+       "date": "2026-11-04T09:12:17"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5023,
+   "type": "message",
+   "date": "2026-11-04T09:53:50",
+   "date_unixtime": "1793768030",
+   "reply_to_message_id": 5021,
+   "from": "Jasur",
+   "from_id": "user7000000005",
+   "text": "vaqti yo'q ekan",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "vaqti yo'q ekan"
+    }
+   ]
+  },
+  {
+   "id": 5024,
+   "type": "message",
+   "date": "2026-11-04T19:52:17",
+   "date_unixtime": "1793803937",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Normatova Shahnoza Shoxrux qizi\nTelefon raqami: +998 (00) 726-67-49, 00 286 33 52\nYoshi: 26\ntumani: yunusobod t\nkurs: Бухгалтерия",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Normatova Shahnoza Shoxrux qizi\nTelefon raqami: +998 (00) 726-67-49, 00 286 33 52\nYoshi: 26\ntumani: yunusobod t\nkurs: Бухгалтерия"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Kamola",
+       "from_id": "user7000000007",
+       "date": "2026-11-05T09:48:06"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5025,
+   "type": "message",
+   "date": "2026-11-05T10:27:02",
+   "date_unixtime": "1793856422",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: Каримова Сабина\nYoshi: 34\nRaqami: +998 (00) 772-09-43\nTuman: Mirzo Ulug'bek\nTanlagan kursi: Визаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Каримова Сабина\nYoshi: 34\nRaqami: +998 (00) 772-09-43\nTuman: Mirzo Ulug'bek\nTanlagan kursi: Визаж"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Dildora",
+       "from_id": "user7000000011",
+       "date": "2026-11-05T12:16:30"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5026,
+   "type": "message",
+   "date": "2026-11-05T12:16:30",
+   "date_unixtime": "1793862990",
+   "reply_to_message_id": 5025,
+   "from": "Dildora",
+   "from_id": "user7000000011",
+   "text": "bugun 15:00 da keladi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "bugun 15:00 da keladi"
+    }
+   ]
+  },
+  {
+   "id": 5027,
+   "type": "message",
+   "date": "2026-11-05T17:09:42",
+   "date_unixtime": "1793880582",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Asadbek\nTelefon raqami: 998 00 8030089\nYoshi: 20\ntumani: Samarqand\nkurs: massaj kursi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Asadbek\nTelefon raqami: 998 00 8030089\nYoshi: 20\ntumani: Samarqand\nkurs: massaj kursi"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Otabek",
+       "from_id": "user7000000010",
+       "date": "2026-11-06T09:14:59"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5028,
+   "type": "message",
+   "date": "2026-11-06T09:14:59",
+   "date_unixtime": "1793938499",
+   "reply_to_message_id": 5027,
+   "from": "Otabek",
+   "from_id": "user7000000010",
+   "text": "keyingi oy boshlamoqchi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "keyingi oy boshlamoqchi"
+    }
+   ]
+  },
+  {
+   "id": 5029,
+   "type": "message",
+   "date": "2026-11-06T10:07:38",
+   "date_unixtime": "1793941658",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Azimova Lola\nTelefon raqami: +998 (00) 057-11-27\nYoshi: 30\ntumani: Bo'stonliq\nkurs: SMM",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Azimova Lola\nTelefon raqami: +998 (00) 057-11-27\nYoshi: 30\ntumani: Bo'stonliq\nkurs: SMM"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Nodira",
+       "from_id": "user7000000004",
+       "date": "2026-11-06T10:13:35"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5030,
+   "type": "message",
+   "date": "2026-11-06T11:11:29",
+   "date_unixtime": "1793945489",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 пўлатов даврон\n📞 00 922 24 27\n📚 elektrik\n📍 Sergeli, 21 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 пўлатов даврон\n📞 00 922 24 27\n📚 elektrik\n📍 Sergeli, 21 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-11-06T11:40:46"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5031,
+   "type": "message",
+   "date": "2026-11-06T11:40:46",
+   "date_unixtime": "1793947246",
+   "reply_to_message_id": 5030,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "uzoqlik qilarkan",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "uzoqlik qilarkan"
+    }
+   ]
+  },
+  {
+   "id": 5032,
+   "type": "message",
+   "date": "2026-11-07T14:05:16",
+   "date_unixtime": "1794042316",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Ziyodullayeva Munisa\nTelefon raqami: 998 00 2878513\nYoshi: 19\ntumani: chilonzor t\nkurs: ingliz tili",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ziyodullayeva Munisa\nTelefon raqami: 998 00 2878513\nYoshi: 19\ntumani: chilonzor t\nkurs: ingliz tili"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-11-09T14:09:17"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5033,
+   "type": "message",
+   "date": "2026-11-07T14:09:17",
+   "date_unixtime": "1794042557",
+   "reply_to_message_id": 5032,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5034,
+   "type": "message",
+   "date": "2026-11-07T16:14:35",
+   "date_unixtime": "1794050075",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: тўхтаев лутфулла шавкат ўғли\nTelefon raqami: 009503159, 998 00 8912910\nYoshi: 25\ntumani: yashnabod\nkurs: oshpaz",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: тўхтаев лутфулла шавкат ўғли\nTelefon raqami: 009503159, 998 00 8912910\nYoshi: 25\ntumani: yashnabod\nkurs: oshpaz"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Dildora",
+       "from_id": "user7000000011",
+       "date": "2026-11-09T10:02:54"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5035,
+   "type": "message",
+   "date": "2026-11-08T07:24:18",
+   "date_unixtime": "1794104658",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: Gavhar\nYoshi: 35\nRaqami: 00.170.55.84\nTuman: bektemir\nTanlagan kursi: smm kursi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Gavhar\nYoshi: 35\nRaqami: 00.170.55.84\nTuman: bektemir\nTanlagan kursi: smm kursi"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-11-09T09:22:51"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5036,
+   "type": "message",
+   "date": "2026-11-08T14:28:47",
+   "date_unixtime": "1794130127",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: Ibragimova Laylo Hasan qizi\nYoshi: 30\nRaqami: 998 00 8336529\nTuman: Uchtepa\nTanlagan kursi: СММ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Ibragimova Laylo Hasan qizi\nYoshi: 30\nRaqami: 998 00 8336529\nTuman: Uchtepa\nTanlagan kursi: СММ"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Zarina",
+       "from_id": "user7000000012",
+       "date": "2026-11-09T11:38:36"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5037,
+   "type": "message",
+   "date": "2026-11-08T21:28:52",
+   "date_unixtime": "1794155332",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Rustamov Bekzod Botir o'g'li\nTelefon raqami: 998 00 3961518\nYoshi: 20\ntumani: nurafshon sh\nkurs: Бухгалтерия, Kompyuter savodxonligi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Rustamov Bekzod Botir o'g'li\nTelefon raqami: 998 00 3961518\nYoshi: 20\ntumani: nurafshon sh\nkurs: Бухгалтерия, Kompyuter savodxonligi"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-11-09T09:05:52"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5038,
+   "type": "message",
+   "date": "2026-11-09T09:22:16",
+   "date_unixtime": "1794198136",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Sanjar, 00.219.68.27, Qibray, Buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Sanjar, 00.219.68.27, Qibray, Buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 5039,
+   "type": "message",
+   "date": "2026-11-09T10:02:54",
+   "date_unixtime": "1794200574",
+   "reply_to_message_id": 5034,
+   "from": "Dildora",
+   "from_id": "user7000000011",
+   "text": "ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5040,
+   "type": "message",
+   "date": "2026-11-09T11:38:36",
+   "date_unixtime": "1794206316",
+   "reply_to_message_id": 5036,
+   "from": "Zarina",
+   "from_id": "user7000000012",
+   "text": "ishga kirib ketibdi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ishga kirib ketibdi"
+    }
+   ]
+  },
+  {
+   "id": 5041,
+   "type": "message",
+   "date": "2026-11-09T14:09:17",
+   "date_unixtime": "1794215357",
+   "reply_to_message_id": 5032,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "ishga kirib ketibdi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ishga kirib ketibdi"
+    }
+   ]
+  },
+  {
+   "id": 5042,
+   "type": "message",
+   "date": "2026-11-09T15:38:12",
+   "date_unixtime": "1794220692",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Ойдин\nTelefon raqami: 998 00 3798871\nYoshi: 29\ntumani: Учтепа\nkurs: Визаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ойдин\nTelefon raqami: 998 00 3798871\nYoshi: 29\ntumani: Учтепа\nkurs: Визаж"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Sevara",
+       "from_id": "user7000000009",
+       "date": "2026-11-09T16:30:45"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5043,
+   "type": "message",
+   "date": "2026-11-09T21:35:56",
+   "date_unixtime": "1794242156",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Jo'rayeva Dildora Bobur qizi\n📞 +998 (00) 566-45-82\n📚 Массаж\n📍 yangi hayot, 19 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Jo'rayeva Dildora Bobur qizi\n📞 +998 (00) 566-45-82\n📚 Массаж\n📍 yangi hayot, 19 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-11-10T09:06:02"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5044,
+   "type": "message",
+   "date": "2026-11-10T02:45:19",
+   "date_unixtime": "1794260719",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Ўғилой\nTelefon raqami: 00.003.74.29\nYoshi: 35\ntumani: Yashnobod\nkurs: bichish tikish",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ўғилой\nTelefon raqami: 00.003.74.29\nYoshi: 35\ntumani: Yashnobod\nkurs: bichish tikish"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Kamola",
+       "from_id": "user7000000007",
+       "date": "2026-11-11T10:05:33"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5045,
+   "type": "message",
+   "date": "2026-11-10T14:02:39",
+   "date_unixtime": "1794301359",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Feruza Ochilova\n📞 006663849\n📚 1C buxgalteriya\n📍 Yashnobod, 31 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Feruza Ochilova\n📞 006663849\n📚 1C buxgalteriya\n📍 Yashnobod, 31 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Bekzod",
+       "from_id": "user7000000008",
+       "date": "2026-11-10T15:07:34"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5046,
+   "type": "message",
+   "date": "2026-11-10T15:07:34",
+   "date_unixtime": "1794305254",
+   "reply_to_message_id": 5045,
+   "from": "Bekzod",
+   "from_id": "user7000000008",
+   "text": "pullik deb o'ylagan, kerak emas dedi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "pullik deb o'ylagan, kerak emas dedi"
+    }
+   ]
+  },
+  {
+   "id": 5047,
+   "type": "message",
+   "date": "2026-11-10T16:34:51",
+   "date_unixtime": "1794310491",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Lola\nTelefon raqami: 998 00 0571127\nYoshi: 30\ntumani: bostonliq\nkurs: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Lola\nTelefon raqami: 998 00 0571127\nYoshi: 30\ntumani: bostonliq\nkurs: komp savodxonlik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-11-11T17:43:02"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5048,
+   "type": "message",
+   "date": "2026-11-10T16:43:02",
+   "date_unixtime": "1794310982",
+   "reply_to_message_id": 5047,
+   "from": "Malika Call",
+   "from_id": "user7000000002",
+   "text": "2 marta qildim, ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "2 marta qildim, ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5049,
+   "type": "message",
+   "date": "2026-11-11T10:05:33",
+   "date_unixtime": "1794373533",
+   "reply_to_message_id": 5044,
+   "from": "Kamola",
+   "from_id": "user7000000007",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5050,
+   "type": "message",
+   "date": "2026-11-11T17:43:02",
+   "date_unixtime": "1794400982",
+   "reply_to_message_id": 5047,
+   "from": "Malika Call",
+   "from_id": "user7000000002",
+   "text": "ishga kirib ketibdi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ishga kirib ketibdi"
+    }
+   ]
+  },
+  {
+   "id": 5051,
+   "type": "message",
+   "date": "2026-11-11T20:51:35",
+   "date_unixtime": "1794412295",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 nodir\n📞 +998 00 057 09 79\n📚 Mobilografiya\n📍 chinoz t, 34 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 nodir\n📞 +998 00 057 09 79\n📚 Mobilografiya\n📍 chinoz t, 34 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Bekzod",
+       "from_id": "user7000000008",
+       "date": "2026-11-12T09:21:43"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5052,
+   "type": "message",
+   "date": "2026-11-12T09:21:43",
+   "date_unixtime": "1794457303",
+   "reply_to_message_id": 5051,
+   "from": "Bekzod",
+   "from_id": "user7000000008",
+   "text": "ishga kirib ketibdi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ishga kirib ketibdi"
+    }
+   ]
+  },
+  {
+   "id": 5053,
+   "type": "message",
+   "date": "2026-11-12T10:40:54",
+   "date_unixtime": "1794462054",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Mushtariy\nTelefon raqami: +998 (00) 906-99-62\nYoshi: 37\ntumani: yunusobod t\nkurs: Видеомонтаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Mushtariy\nTelefon raqami: +998 (00) 906-99-62\nYoshi: 37\ntumani: yunusobod t\nkurs: Видеомонтаж"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-11-12T10:45:35"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5054,
+   "type": "message",
+   "date": "2026-11-12T10:45:35",
+   "date_unixtime": "1794462335",
+   "reply_to_message_id": 5053,
+   "from": "Feruza",
+   "from_id": "user7000000006",
+   "text": "eri ruxsat bermabdi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "eri ruxsat bermabdi"
+    }
+   ]
+  },
+  {
+   "id": 5055,
+   "type": "message",
+   "date": "2026-11-13T18:25:08",
+   "date_unixtime": "1794576308",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "🆕 YANGI ARIZA\nIsmi: Saodat\nYoshi: 15\nRaqami: +998 00 466 84 84\nTuman: mirzo ulugbek\nTanlagan kursi: Бухгалтерия",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Saodat\nYoshi: 15\nRaqami: +998 00 466 84 84\nTuman: mirzo ulugbek\nTanlagan kursi: Бухгалтерия"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Sevara",
+       "from_id": "user7000000009",
+       "date": "2026-11-16T09:02:11"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5056,
+   "type": "message",
+   "date": "2026-11-13T19:41:56",
+   "date_unixtime": "1794580916",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Yo'ldosheva Munisa\nTelefon raqami: +998 (00) 782-67-32\nYoshi: 32\ntumani: Яшнобод\nkurs: elektrik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Yo'ldosheva Munisa\nTelefon raqami: +998 (00) 782-67-32\nYoshi: 32\ntumani: Яшнобод\nkurs: elektrik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Kamola",
+       "from_id": "user7000000007",
+       "date": "2026-11-14T09:06:18"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5057,
+   "type": "message",
+   "date": "2026-11-14T11:02:11",
+   "date_unixtime": "1794636131",
+   "reply_to_message_id": 5055,
+   "from": "Sevara",
+   "from_id": "user7000000009",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5058,
+   "type": "message",
+   "date": "2026-11-14T20:58:21",
+   "date_unixtime": "1794671901",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "🆕 YANGI ARIZA\nIsmi: ражабов нодир\nYoshi: 15\nRaqami: 998 00 4671478\nTuman: Yangihayot\nTanlagan kursi: Массаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: ражабов нодир\nYoshi: 15\nRaqami: 998 00 4671478\nTuman: Yangihayot\nTanlagan kursi: Массаж"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-11-16T09:27:11"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5059,
+   "type": "message",
+   "date": "2026-11-14T22:16:40",
+   "date_unixtime": "1794676600",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: xoliqov islom ilxom o'g'li\nTelefon raqami: 00.367.17.48, 998007599694\ntumani: Yashnobod\nkurs: 1C buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: xoliqov islom ilxom o'g'li\nTelefon raqami: 00.367.17.48, 998007599694\ntumani: Yashnobod\nkurs: 1C buxgalteriya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-11-16T09:49:11"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5060,
+   "type": "message",
+   "date": "2026-11-15T12:22:12",
+   "date_unixtime": "1794727332",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Shavkat Yo'ldoshev\nTelefon raqami: 00-659-80-76\nYoshi: 39\ntumani: uchtepa tumani\nkurs: Massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Shavkat Yo'ldoshev\nTelefon raqami: 00-659-80-76\nYoshi: 39\ntumani: uchtepa tumani\nkurs: Massaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 2,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-11-18T14:13:06"
+      },
+      {
+       "from": "Otabek",
+       "from_id": "user7000000010",
+       "date": "2026-11-16T13:13:06"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5061,
+   "type": "message",
+   "date": "2026-11-15T21:31:07",
+   "date_unixtime": "1794760267",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Xoliqov Sherzod Ulmas o'g'li\n📞 007781893\n📚 tikuvchi\n📍 Мирзо Улугбек, 28 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Xoliqov Sherzod Ulmas o'g'li\n📞 007781893\n📚 tikuvchi\n📍 Мирзо Улугбек, 28 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Dildora",
+       "from_id": "user7000000011",
+       "date": "2026-11-16T10:26:51"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5062,
+   "type": "message",
+   "date": "2026-11-16T09:13:06",
+   "date_unixtime": "1794802386",
+   "reply_to_message_id": 5060,
+   "from": "Otabek",
+   "from_id": "user7000000010",
+   "text": "ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5063,
+   "type": "message",
+   "date": "2026-11-16T09:14:30",
+   "date_unixtime": "1794802470",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Lola Nazarova\n📞 00 231 05 87\n📚 makiyaj, kompyuter\n📍 Сергели, 15 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Lola Nazarova\n📞 00 231 05 87\n📚 makiyaj, kompyuter\n📍 Сергели, 15 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 2,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Jasur",
+       "from_id": "user7000000005",
+       "date": "2026-11-16T12:46:55"
+      },
+      {
+       "from": "Zarina",
+       "from_id": "user7000000012",
+       "date": "2026-11-16T09:46:55"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5064,
+   "type": "message",
+   "date": "2026-11-16T09:27:11",
+   "date_unixtime": "1794803231",
+   "reply_to_message_id": 5058,
+   "from": "Feruza",
+   "from_id": "user7000000006",
+   "text": "o'ylab ko'radi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "o'ylab ko'radi"
+    }
+   ]
+  },
+  {
+   "id": 5065,
+   "type": "message",
+   "date": "2026-11-16T10:26:51",
+   "date_unixtime": "1794806811",
+   "reply_to_message_id": 5061,
+   "from": "Dildora",
+   "from_id": "user7000000011",
+   "text": "telefon o'chiq",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "telefon o'chiq"
+    }
+   ]
+  },
+  {
+   "id": 5066,
+   "type": "message",
+   "date": "2026-11-16T12:46:55",
+   "date_unixtime": "1794815215",
+   "reply_to_message_id": 5063,
+   "from": "Jasur",
+   "from_id": "user7000000005",
+   "text": "ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5067,
+   "type": "message",
+   "date": "2026-11-16T19:01:51",
+   "date_unixtime": "1794837711",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "🆕 YANGI ARIZA\nIsmi: Aliyeva Malika\nYoshi: 24\nRaqami: +998 (00) 214-93-19\nTuman: Qibray t\nTanlagan kursi: Визаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Aliyeva Malika\nYoshi: 24\nRaqami: +998 (00) 214-93-19\nTuman: Qibray t\nTanlagan kursi: Визаж"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Bekzod",
+       "from_id": "user7000000008",
+       "date": "2026-11-18T10:21:21"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5068,
+   "type": "message",
+   "date": "2026-11-16T21:51:39",
+   "date_unixtime": "1794847899",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: ЮЛДУЗ\nYoshi: 20\nRaqami: 000593130\nTuman: Olmazor\nTanlagan kursi: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: ЮЛДУЗ\nYoshi: 20\nRaqami: 000593130\nTuman: Olmazor\nTanlagan kursi: komp savodxonlik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-11-17T10:56:08"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5069,
+   "type": "message",
+   "date": "2026-11-17T10:56:08",
+   "date_unixtime": "1794894968",
+   "reply_to_message_id": 5068,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "dushanba kuni keladi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "dushanba kuni keladi"
+    }
+   ]
+  },
+  {
+   "id": 5070,
+   "type": "message",
+   "date": "2026-11-17T12:36:02",
+   "date_unixtime": "1794900962",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: barno normatova\nTelefon raqami: 998 00 2215921\nYoshi: 25\ntumani: buka tumani\nkurs: massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: barno normatova\nTelefon raqami: 998 00 2215921\nYoshi: 25\ntumani: buka tumani\nkurs: massaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Sevara",
+       "from_id": "user7000000009",
+       "date": "2026-11-18T17:05:18"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5071,
+   "type": "message",
+   "date": "2026-11-17T13:05:18",
+   "date_unixtime": "1794902718",
+   "reply_to_message_id": 5070,
+   "from": "Sevara",
+   "from_id": "user7000000009",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5072,
+   "type": "message",
+   "date": "2026-11-17T16:05:18",
+   "date_unixtime": "1794913518",
+   "reply_to_message_id": 5070,
+   "from": "Sevara",
+   "from_id": "user7000000009",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5073,
+   "type": "message",
+   "date": "2026-11-17T21:08:52",
+   "date_unixtime": "1794931732",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: zarina do'stova\nTelefon raqami: 006065175\nYoshi: 27\ntumani: Olmaliq\nkurs: Бухгалтерия",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: zarina do'stova\nTelefon raqami: 006065175\nYoshi: 27\ntumani: Olmaliq\nkurs: Бухгалтерия"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-11-18T09:03:38"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5074,
+   "type": "message",
+   "date": "2026-11-18T10:21:21",
+   "date_unixtime": "1794979281",
+   "reply_to_message_id": 5067,
+   "from": "Bekzod",
+   "from_id": "user7000000008",
+   "text": "eri ruxsat bermabdi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "eri ruxsat bermabdi"
+    }
+   ]
+  },
+  {
+   "id": 5075,
+   "type": "message",
+   "date": "2026-11-18T14:13:06",
+   "date_unixtime": "1794993186",
+   "reply_to_message_id": 5060,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5076,
+   "type": "message",
+   "date": "2026-11-18T14:15:53",
+   "date_unixtime": "1794993353",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Sabina Karimova\nTelefon raqami: 00 652 12 70\nYoshi: 37\ntumani: Olmaliq\nkurs: Бухгалтерия",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Sabina Karimova\nTelefon raqami: 00 652 12 70\nYoshi: 37\ntumani: Olmaliq\nkurs: Бухгалтерия"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-11-18T14:33:47"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5077,
+   "type": "message",
+   "date": "2026-11-18T14:33:47",
+   "date_unixtime": "1794994427",
+   "reply_to_message_id": 5076,
+   "from": "Malika Call",
+   "from_id": "user7000000002",
+   "text": "pullik deb o'ylagan, kerak emas dedi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "pullik deb o'ylagan, kerak emas dedi"
+    }
+   ]
+  },
+  {
+   "id": 5078,
+   "type": "message",
+   "date": "2026-11-18T15:01:21",
+   "date_unixtime": "1794996081",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: Saodat\nYoshi: 15\nRaqami: 998 00 4668484\nTuman: Мирзо Улугбек\nTanlagan kursi: ingliz tili",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Saodat\nYoshi: 15\nRaqami: 998 00 4668484\nTuman: Мирзо Улугбек\nTanlagan kursi: ingliz tili"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-11-18T15:18:20"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5079,
+   "type": "message",
+   "date": "2026-11-18T15:18:20",
+   "date_unixtime": "1794997100",
+   "reply_to_message_id": 5078,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "eri ruxsat bermabdi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "eri ruxsat bermabdi"
+    }
+   ]
+  },
+  {
+   "id": 5080,
+   "type": "message",
+   "date": "2026-11-19T13:13:11",
+   "date_unixtime": "1795075991",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Паризода Ибрагимова, 002655569, yunusobod t, elektrik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Паризода Ибрагимова, 002655569, yunusobod t, elektrik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "💔",
+     "recent": [
+      {
+       "from": "Nodira",
+       "from_id": "user7000000004",
+       "date": "2026-11-19T13:22:16"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5081,
+   "type": "message",
+   "date": "2026-11-19T13:22:16",
+   "date_unixtime": "1795076536",
+   "reply_to_message_id": 5080,
+   "from": "Nodira",
+   "from_id": "user7000000004",
+   "text": "raqam noto'g'ri",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "raqam noto'g'ri"
+    }
+   ]
+  },
+  {
+   "id": 5082,
+   "type": "message",
+   "date": "2026-11-20T09:56:37",
+   "date_unixtime": "1795150597",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Nozima Rahimova\nTelefon raqami: 00 627 49 65, +998 00 303 71 55\nYoshi: 15\ntumani: Yashnobod tumani\nkurs: kompyuter",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Nozima Rahimova\nTelefon raqami: 00 627 49 65, +998 00 303 71 55\nYoshi: 15\ntumani: Yashnobod tumani\nkurs: kompyuter"
+    }
+   ]
+  },
+  {
+   "id": 5083,
+   "type": "message",
+   "date": "2026-11-20T10:12:50",
+   "date_unixtime": "1795151570",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: xudoyberdiyev zafar sardor o'g'li\nYoshi: 20\nRaqami: 998009608423\nTuman: Чиланзар\nTanlagan kursi: Pazandachilik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: xudoyberdiyev zafar sardor o'g'li\nYoshi: 20\nRaqami: 998009608423\nTuman: Чиланзар\nTanlagan kursi: Pazandachilik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-11-21T13:46:41"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5084,
+   "type": "message",
+   "date": "2026-11-21T21:18:17",
+   "date_unixtime": "1795277897",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: Islom Nurmatov\nYoshi: 38\nRaqami: 998004149554\nTuman: Farg'ona viloyati\nTanlagan kursi: massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Islom Nurmatov\nYoshi: 38\nRaqami: 998004149554\nTuman: Farg'ona viloyati\nTanlagan kursi: massaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-11-24T13:09:23"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5085,
+   "type": "message",
+   "date": "2026-11-21T21:21:46",
+   "date_unixtime": "1795278106",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "🆕 YANGI ARIZA\nIsmi: Mirzayev Sardor\nYoshi: 20\nRaqami: 00.635.05.74\nTuman: Qibray t\nTanlagan kursi: Массаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Mirzayev Sardor\nYoshi: 20\nRaqami: 00.635.05.74\nTuman: Qibray t\nTanlagan kursi: Массаж"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Nodira",
+       "from_id": "user7000000004",
+       "date": "2026-11-23T09:17:20"
+      }
+     ]
+    },
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-11-23T13:17:20"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5086,
+   "type": "message",
+   "date": "2026-11-22T08:17:15",
+   "date_unixtime": "1795317435",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Joniyeva Yulduz Oybek qizi\nTelefon raqami: +998006780953\nYoshi: 27\ntumani: yashnabod\nkurs: montaj, Pazandachilik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Joniyeva Yulduz Oybek qizi\nTelefon raqami: +998006780953\nYoshi: 27\ntumani: yashnabod\nkurs: montaj, Pazandachilik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Sevara",
+       "from_id": "user7000000009",
+       "date": "2026-11-25T10:19:19"
+      }
+     ]
+    },
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-11-24T16:19:19"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5087,
+   "type": "message",
+   "date": "2026-11-22T19:31:18",
+   "date_unixtime": "1795357878",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Mushtariy Ergasheva\nTelefon raqami: 00-781-57-82\nYoshi: 32\nkurs: 1C buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Mushtariy Ergasheva\nTelefon raqami: 00-781-57-82\nYoshi: 32\nkurs: 1C buxgalteriya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Bekzod",
+       "from_id": "user7000000008",
+       "date": "2026-11-24T11:02:50"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5088,
+   "type": "message",
+   "date": "2026-11-23T09:09:23",
+   "date_unixtime": "1795406963",
+   "reply_to_message_id": 5084,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5089,
+   "type": "message",
+   "date": "2026-11-23T14:11:17",
+   "date_unixtime": "1795425077",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Umida Nurmatova\nTelefon raqami: +998004671671, +998 (00) 335-29-01\nYoshi: 19\ntumani: mirzo ulugbek\nkurs: massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Umida Nurmatova\nTelefon raqami: +998004671671, +998 (00) 335-29-01\nYoshi: 19\ntumani: mirzo ulugbek\nkurs: massaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Nodira",
+       "from_id": "user7000000004",
+       "date": "2026-11-23T14:47:29"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5090,
+   "type": "message",
+   "date": "2026-11-23T14:47:29",
+   "date_unixtime": "1795427249",
+   "reply_to_message_id": 5089,
+   "from": "Nodira",
+   "from_id": "user7000000004",
+   "text": "javob bermadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "javob bermadi"
+    }
+   ]
+  },
+  {
+   "id": 5091,
+   "type": "message",
+   "date": "2026-11-23T16:12:05",
+   "date_unixtime": "1795432325",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Sabina Baxtiyorova\nTelefon raqami: +998 00 527 39 05\nYoshi: 36\ntumani: chilonzor t\nkurs: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Sabina Baxtiyorova\nTelefon raqami: +998 00 527 39 05\nYoshi: 36\ntumani: chilonzor t\nkurs: komp savodxonlik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-11-23T16:45:23"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5092,
+   "type": "message",
+   "date": "2026-11-23T20:56:34",
+   "date_unixtime": "1795449394",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Sobirova Nodira Shavkat qizi\nTelefon raqami: 998 00 6976671\nYoshi: 28\ntumani: Olmazor\nkurs: oshpaz",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Sobirova Nodira Shavkat qizi\nTelefon raqami: 998 00 6976671\nYoshi: 28\ntumani: Olmazor\nkurs: oshpaz"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 2,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-11-24T12:43:27"
+      },
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-11-24T09:43:27"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5093,
+   "type": "message",
+   "date": "2026-11-24T09:09:23",
+   "date_unixtime": "1795493363",
+   "reply_to_message_id": 5084,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "javob bermadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "javob bermadi"
+    }
+   ]
+  },
+  {
+   "id": 5094,
+   "type": "message",
+   "date": "2026-11-24T09:23:57",
+   "date_unixtime": "1795494237",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: BERDIYEV XURSHID\nTelefon raqami: 998 00 6603143\nYoshi: 15\ntumani: Olmazor\nkurs: Pazandachilik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: BERDIYEV XURSHID\nTelefon raqami: 998 00 6603143\nYoshi: 15\ntumani: Olmazor\nkurs: Pazandachilik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-11-24T09:38:22"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5095,
+   "type": "message",
+   "date": "2026-11-24T09:43:27",
+   "date_unixtime": "1795495407",
+   "reply_to_message_id": 5092,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "javob bermadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "javob bermadi"
+    }
+   ]
+  },
+  {
+   "id": 5096,
+   "type": "message",
+   "date": "2026-11-24T12:19:19",
+   "date_unixtime": "1795504759",
+   "reply_to_message_id": 5086,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5097,
+   "type": "message",
+   "date": "2026-11-24T12:43:27",
+   "date_unixtime": "1795506207",
+   "reply_to_message_id": 5092,
+   "from": "Feruza",
+   "from_id": "user7000000006",
+   "text": "2 marta qildim, ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "2 marta qildim, ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5098,
+   "type": "message",
+   "date": "2026-11-24T16:19:19",
+   "date_unixtime": "1795519159",
+   "reply_to_message_id": 5086,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5099,
+   "type": "message",
+   "date": "2026-11-24T19:19:41",
+   "date_unixtime": "1795529981",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Sobirova Zarina\nTelefon raqami: +998 (00) 250-34-64\nYoshi: 15\ntumani: Чиланзар\nkurs: MASSAJ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Sobirova Zarina\nTelefon raqami: +998 (00) 250-34-64\nYoshi: 15\ntumani: Чиланзар\nkurs: MASSAJ"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Nodira",
+       "from_id": "user7000000004",
+       "date": "2026-11-25T09:01:25"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5100,
+   "type": "message",
+   "date": "2026-11-25T10:19:19",
+   "date_unixtime": "1795583959",
+   "reply_to_message_id": 5086,
+   "from": "Sevara",
+   "from_id": "user7000000009",
+   "text": "Telegram'dan yozaman dedi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Telegram'dan yozaman dedi"
+    }
+   ]
+  },
+  {
+   "id": 5101,
+   "type": "message",
+   "date": "2026-11-25T11:17:20",
+   "date_unixtime": "1795587440",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Бобоев Диёр\nTelefon raqami: +998003191375\nYoshi: 36\ntumani: Olmaliq\nkurs: buxgalter",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Бобоев Диёр\nTelefon raqami: +998003191375\nYoshi: 36\ntumani: Olmaliq\nkurs: buxgalter"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Nodira",
+       "from_id": "user7000000004",
+       "date": "2026-11-26T12:21:21"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5102,
+   "type": "message",
+   "date": "2026-11-25T18:05:39",
+   "date_unixtime": "1795611939",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Ra'no\nTelefon raqami: 007897884, 00-840-05-92\nYoshi: 19\ntumani: Yashnobod tumani\nkurs: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ra'no\nTelefon raqami: 007897884, 00-840-05-92\nYoshi: 19\ntumani: Yashnobod tumani\nkurs: komp savodxonlik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Kamola",
+       "from_id": "user7000000007",
+       "date": "2026-11-26T09:19:28"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5103,
+   "type": "message",
+   "date": "2026-11-26T07:41:22",
+   "date_unixtime": "1795660882",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "🆕 YANGI ARIZA\nIsmi: Rahimov Vali Sanjar o'g'li\nYoshi: 20\nRaqami: 00 147 33 67\nTuman: zangiota tumani\nTanlagan kursi: buxgalter",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Rahimov Vali Sanjar o'g'li\nYoshi: 20\nRaqami: 00 147 33 67\nTuman: zangiota tumani\nTanlagan kursi: buxgalter"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-11-26T13:23:57"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5104,
+   "type": "message",
+   "date": "2026-11-26T09:19:28",
+   "date_unixtime": "1795666768",
+   "reply_to_message_id": 5102,
+   "from": "Kamola",
+   "from_id": "user7000000007",
+   "text": "uzoqlik qilarkan",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "uzoqlik qilarkan"
+    }
+   ]
+  },
+  {
+   "id": 5105,
+   "type": "message",
+   "date": "2026-11-26T12:21:21",
+   "date_unixtime": "1795677681",
+   "reply_to_message_id": 5101,
+   "from": "Nodira",
+   "from_id": "user7000000004",
+   "text": "albatta kelaman dedi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "albatta kelaman dedi"
+    }
+   ]
+  },
+  {
+   "id": 5106,
+   "type": "message",
+   "date": "2026-11-26T15:28:48",
+   "date_unixtime": "1795688928",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Tursunova Umida Odil qizi\nTelefon raqami: 998002103439, +998 (00) 526-68-00\nYoshi: 28\ntumani: yangiyul shahar\nkurs: pazanda, tikuvchi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Tursunova Umida Odil qizi\nTelefon raqami: 998002103439, +998 (00) 526-68-00\nYoshi: 28\ntumani: yangiyul shahar\nkurs: pazanda, tikuvchi"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 2,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Otabek",
+       "from_id": "user7000000010",
+       "date": "2026-11-27T10:25:31"
+      },
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-11-26T16:25:31"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5107,
+   "type": "message",
+   "date": "2026-11-26T16:25:31",
+   "date_unixtime": "1795692331",
+   "reply_to_message_id": 5106,
+   "from": "Malika Call",
+   "from_id": "user7000000002",
+   "text": "telefon o'chiq",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "telefon o'chiq"
+    }
+   ]
+  },
+  {
+   "id": 5108,
+   "type": "message",
+   "date": "2026-11-26T22:09:58",
+   "date_unixtime": "1795712998",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: dilnoza yo'ldosheva\nTelefon raqami: 998005199055\nYoshi: 25\ntumani: qibray tumani\nkurs: MASSAJ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: dilnoza yo'ldosheva\nTelefon raqami: 998005199055\nYoshi: 25\ntumani: qibray tumani\nkurs: MASSAJ"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "💔",
+     "recent": [
+      {
+       "from": "Jasur",
+       "from_id": "user7000000005",
+       "date": "2026-11-27T09:15:34"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5109,
+   "type": "message",
+   "date": "2026-11-27T09:15:34",
+   "date_unixtime": "1795752934",
+   "reply_to_message_id": 5108,
+   "from": "Jasur",
+   "from_id": "user7000000005",
+   "text": "raqam noto'g'ri",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "raqam noto'g'ri"
+    }
+   ]
+  },
+  {
+   "id": 5110,
+   "type": "message",
+   "date": "2026-11-27T14:48:32",
+   "date_unixtime": "1795772912",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Nilufar Abdullayeva\nTelefon raqami: 00.294.71.64\nYoshi: 33\ntumani: olmaliq sh\nkurs: 1C buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Nilufar Abdullayeva\nTelefon raqami: 00.294.71.64\nYoshi: 33\ntumani: olmaliq sh\nkurs: 1C buxgalteriya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Kamola",
+       "from_id": "user7000000007",
+       "date": "2026-11-28T16:27:31"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5111,
+   "type": "message",
+   "date": "2026-11-28T13:41:40",
+   "date_unixtime": "1795855300",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Пўлатов Рустам Жамшид ўғли\n📞 +998 00 919 85 15\n📚 elektrik\n📍 shayhontohur, 37 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Пўлатов Рустам Жамшид ўғли\n📞 +998 00 919 85 15\n📚 elektrik\n📍 shayhontohur, 37 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Jasur",
+       "from_id": "user7000000005",
+       "date": "2026-11-28T14:11:43"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5112,
+   "type": "message",
+   "date": "2026-11-28T14:11:43",
+   "date_unixtime": "1795857103",
+   "reply_to_message_id": 5111,
+   "from": "Jasur",
+   "from_id": "user7000000005",
+   "text": "pullik deb o'ylagan, kerak emas dedi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "pullik deb o'ylagan, kerak emas dedi"
+    }
+   ]
+  },
+  {
+   "id": 5113,
+   "type": "message",
+   "date": "2026-11-28T16:27:31",
+   "date_unixtime": "1795865251",
+   "reply_to_message_id": 5110,
+   "from": "Kamola",
+   "from_id": "user7000000007",
+   "text": "keladi, manzil yubordim",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "keladi, manzil yubordim"
+    }
+   ]
+  },
+  {
+   "id": 5114,
+   "type": "message",
+   "date": "2026-11-29T06:50:58",
+   "date_unixtime": "1795917058",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: TEMUR\nTelefon raqami: 004239895\nYoshi: 42\ntumani: Шайхантахур\nkurs: mobilograf",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: TEMUR\nTelefon raqami: 004239895\nYoshi: 42\ntumani: Шайхантахур\nkurs: mobilograf"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Jasur",
+       "from_id": "user7000000005",
+       "date": "2026-11-30T09:24:55"
+      }
+     ]
+    },
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-12-02T12:24:55"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5115,
+   "type": "message",
+   "date": "2026-11-30T09:24:55",
+   "date_unixtime": "1796012695",
+   "reply_to_message_id": 5114,
+   "from": "Jasur",
+   "from_id": "user7000000005",
+   "text": "telefon o'chiq",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "telefon o'chiq"
+    }
+   ]
+  },
+  {
+   "id": 5116,
+   "type": "message",
+   "date": "2026-11-30T14:34:13",
+   "date_unixtime": "1796031253",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Hamidov Husan\nTelefon raqami: 00-026-68-73\nYoshi: 34\ntumani: Чиланзар\nkurs: 1C buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Hamidov Husan\nTelefon raqami: 00-026-68-73\nYoshi: 34\ntumani: Чиланзар\nkurs: 1C buxgalteriya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Jasur",
+       "from_id": "user7000000005",
+       "date": "2026-12-01T16:09:28"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5117,
+   "type": "message",
+   "date": "2026-11-30T15:09:28",
+   "date_unixtime": "1796033368",
+   "reply_to_message_id": 5116,
+   "from": "Jasur",
+   "from_id": "user7000000005",
+   "text": "javob bermadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "javob bermadi"
+    }
+   ]
+  },
+  {
+   "id": 5118,
+   "type": "message",
+   "date": "2026-11-30T17:50:22",
+   "date_unixtime": "1796043022",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Feruza\nTelefon raqami: 998008204581\nYoshi: 33\ntumani: Chirchiq\nkurs: montaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Feruza\nTelefon raqami: 998008204581\nYoshi: 33\ntumani: Chirchiq\nkurs: montaj"
+    }
+   ]
+  },
+  {
+   "id": 5119,
+   "type": "message",
+   "date": "2026-12-01T08:10:06",
+   "date_unixtime": "1796094606",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Ziyoda Shodiyeva\nTelefon raqami: 00.392.69.49\nYoshi: 21\ntumani: yuqori chirchiq\nkurs: videomontaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ziyoda Shodiyeva\nTelefon raqami: 00.392.69.49\nYoshi: 21\ntumani: yuqori chirchiq\nkurs: videomontaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Zarina",
+       "from_id": "user7000000012",
+       "date": "2026-12-01T17:12:05"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5120,
+   "type": "message",
+   "date": "2026-12-01T09:12:05",
+   "date_unixtime": "1796098325",
+   "reply_to_message_id": 5119,
+   "from": "Zarina",
+   "from_id": "user7000000012",
+   "text": "2 marta qildim, ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "2 marta qildim, ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5121,
+   "type": "message",
+   "date": "2026-12-01T10:40:04",
+   "date_unixtime": "1796103604",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Usmonova Aziza Odil qizi\nTelefon raqami: 998 00 5052856, 00 205 33 19\nYoshi: 26\ntumani: Parkent\nkurs: СММ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Usmonova Aziza Odil qizi\nTelefon raqami: 998 00 5052856, 00 205 33 19\nYoshi: 26\ntumani: Parkent\nkurs: СММ"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-12-01T11:04:56"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5122,
+   "type": "message",
+   "date": "2026-12-01T11:04:56",
+   "date_unixtime": "1796105096",
+   "reply_to_message_id": 5121,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "vaqti yo'q ekan",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "vaqti yo'q ekan"
+    }
+   ]
+  },
+  {
+   "id": 5123,
+   "type": "message",
+   "date": "2026-12-01T12:24:55",
+   "date_unixtime": "1796109895",
+   "reply_to_message_id": 5114,
+   "from": "Malika Call",
+   "from_id": "user7000000002",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5124,
+   "type": "message",
+   "date": "2026-12-01T13:12:05",
+   "date_unixtime": "1796112725",
+   "reply_to_message_id": 5119,
+   "from": "Zarina",
+   "from_id": "user7000000012",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5125,
+   "type": "message",
+   "date": "2026-12-01T17:12:05",
+   "date_unixtime": "1796127125",
+   "reply_to_message_id": 5119,
+   "from": "Zarina",
+   "from_id": "user7000000012",
+   "text": "uzoqlik qilarkan",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "uzoqlik qilarkan"
+    }
+   ]
+  },
+  {
+   "id": 5126,
+   "type": "message",
+   "date": "2026-12-01T19:24:58",
+   "date_unixtime": "1796135098",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "🆕 YANGI ARIZA\nIsmi: Mo'minova Nargiza Murod qizi\nYoshi: 21\nRaqami: 998008159456\nTuman: Yashnobod\nTanlagan kursi: bichish tikish",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Mo'minova Nargiza Murod qizi\nYoshi: 21\nRaqami: 998008159456\nTuman: Yashnobod\nTanlagan kursi: bichish tikish"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-12-02T09:33:00"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5127,
+   "type": "message",
+   "date": "2026-12-02T09:33:00",
+   "date_unixtime": "1796185980",
+   "reply_to_message_id": 5126,
+   "from": "Feruza",
+   "from_id": "user7000000006",
+   "text": "dushanba kuni keladi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "dushanba kuni keladi"
+    }
+   ]
+  },
+  {
+   "id": 5128,
+   "type": "message",
+   "date": "2026-12-02T11:01:40",
+   "date_unixtime": "1796191300",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Zuhra\nTelefon raqami: 001076652\nYoshi: 26\ntumani: buka tumani\nkurs: Buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Zuhra\nTelefon raqami: 001076652\nYoshi: 26\ntumani: buka tumani\nkurs: Buxgalteriya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Jasur",
+       "from_id": "user7000000005",
+       "date": "2026-12-02T11:06:15"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5129,
+   "type": "message",
+   "date": "2026-12-02T11:06:15",
+   "date_unixtime": "1796191575",
+   "reply_to_message_id": 5128,
+   "from": "Jasur",
+   "from_id": "user7000000005",
+   "text": "o'ylab ko'radi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "o'ylab ko'radi"
+    }
+   ]
+  },
+  {
+   "id": 5130,
+   "type": "message",
+   "date": "2026-12-02T12:24:55",
+   "date_unixtime": "1796196295",
+   "reply_to_message_id": 5114,
+   "from": "Malika Call",
+   "from_id": "user7000000002",
+   "text": "ertaga keladi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ertaga keladi"
+    }
+   ]
+  },
+  {
+   "id": 5131,
+   "type": "message",
+   "date": "2026-12-02T16:47:59",
+   "date_unixtime": "1796212079",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "🆕 YANGI ARIZA\nIsmi: Saodat Toshmatova\nYoshi: 40\nRaqami: 0067065\nTuman: Chilonzor tumani\nTanlagan kursi: Kompyuter savodxonligi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Saodat Toshmatova\nYoshi: 40\nRaqami: 0067065\nTuman: Chilonzor tumani\nTanlagan kursi: Kompyuter savodxonligi"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "💔",
+     "recent": [
+      {
+       "from": "Jasur",
+       "from_id": "user7000000005",
+       "date": "2026-12-02T16:51:49"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5132,
+   "type": "message",
+   "date": "2026-12-03T08:44:14",
+   "date_unixtime": "1796269454",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Асадбек\nTelefon raqami: 998002207748\nYoshi: 45\ntumani: chilonzor t\nkurs: Vizaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Асадбек\nTelefon raqami: 998002207748\nYoshi: 45\ntumani: chilonzor t\nkurs: Vizaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-12-03T09:07:51"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5133,
+   "type": "message",
+   "date": "2026-12-03T09:07:51",
+   "date_unixtime": "1796270871",
+   "reply_to_message_id": 5132,
+   "from": "Feruza",
+   "from_id": "user7000000006",
+   "text": "bugun 15:00 da keladi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "bugun 15:00 da keladi"
+    }
+   ]
+  },
+  {
+   "id": 5134,
+   "type": "message",
+   "date": "2026-12-03T16:55:57",
+   "date_unixtime": "1796298957",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: Dildora\nYoshi: 41\nRaqami: 006369569\nTuman: yakkasaroy t\nTanlagan kursi: Визаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Dildora\nYoshi: 41\nRaqami: 006369569\nTuman: yakkasaroy t\nTanlagan kursi: Визаж"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-12-03T17:08:55"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5135,
+   "type": "message",
+   "date": "2026-12-03T20:45:42",
+   "date_unixtime": "1796312742",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Rajabova Barno, 0025315, angren shahri, massaj kursi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Rajabova Barno, 0025315, angren shahri, massaj kursi"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-12-04T09:04:45"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5136,
+   "type": "message",
+   "date": "2026-12-04T09:04:45",
+   "date_unixtime": "1796357085",
+   "reply_to_message_id": 5135,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "o'ylab ko'radi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "o'ylab ko'radi"
+    }
+   ]
+  },
+  {
+   "id": 5137,
+   "type": "message",
+   "date": "2026-12-04T14:47:40",
+   "date_unixtime": "1796377660",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Hamidava Kamola\nTelefon raqami: 00.691.26.43\nYoshi: 43\ntumani: Яккасарай\nkurs: Massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Hamidava Kamola\nTelefon raqami: 00.691.26.43\nYoshi: 43\ntumani: Яккасарай\nkurs: Massaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-12-04T15:16:57"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5138,
+   "type": "message",
+   "date": "2026-12-04T15:16:57",
+   "date_unixtime": "1796379417",
+   "reply_to_message_id": 5137,
+   "from": "Feruza",
+   "from_id": "user7000000006",
+   "text": "albatta kelaman dedi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "albatta kelaman dedi"
+    }
+   ]
+  },
+  {
+   "id": 5139,
+   "type": "message",
+   "date": "2026-12-04T16:21:56",
+   "date_unixtime": "1796383316",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Normatova Xurshida Sirojiddin qizi\nTelefon raqami: 00.360.91.15\nYoshi: 26\ntumani: mirzo ulugbek\nkurs: СММ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Normatova Xurshida Sirojiddin qizi\nTelefon raqami: 00.360.91.15\nYoshi: 26\ntumani: mirzo ulugbek\nkurs: СММ"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-12-05T16:27:46"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5140,
+   "type": "message",
+   "date": "2026-12-04T16:27:46",
+   "date_unixtime": "1796383666",
+   "reply_to_message_id": 5139,
+   "from": "Feruza",
+   "from_id": "user7000000006",
+   "text": "ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5141,
+   "type": "message",
+   "date": "2026-12-04T21:15:56",
+   "date_unixtime": "1796400956",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Nurmatova Umida\nTelefon raqami: +998005582189\nYoshi: 16\ntumani: Chirchiq\nkurs: tikuvchi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Nurmatova Umida\nTelefon raqami: +998005582189\nYoshi: 16\ntumani: Chirchiq\nkurs: tikuvchi"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-12-07T12:05:54"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5142,
+   "type": "message",
+   "date": "2026-12-05T10:46:36",
+   "date_unixtime": "1796449596",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: Ziyoda Nazarova\nYoshi: 27\nRaqami: +998 00 640 13 65\nTuman: Yangihayot\nTanlagan kursi: smm kursi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Ziyoda Nazarova\nYoshi: 27\nRaqami: +998 00 640 13 65\nTuman: Yangihayot\nTanlagan kursi: smm kursi"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Jasur",
+       "from_id": "user7000000005",
+       "date": "2026-12-05T10:57:00"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5143,
+   "type": "message",
+   "date": "2026-12-05T11:09:09",
+   "date_unixtime": "1796450949",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: O'g'iloy Olimova\nTelefon raqami: +998 00 204 16 06\nYoshi: 25\ntumani: Farg'ona viloyati\nkurs: kampyuter savodxonligi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: O'g'iloy Olimova\nTelefon raqami: +998 00 204 16 06\nYoshi: 25\ntumani: Farg'ona viloyati\nkurs: kampyuter savodxonligi"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-12-05T11:20:08"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5144,
+   "type": "message",
+   "date": "2026-12-05T11:20:08",
+   "date_unixtime": "1796451608",
+   "reply_to_message_id": 5143,
+   "from": "Feruza",
+   "from_id": "user7000000006",
+   "text": "bugun 15:00 da keladi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "bugun 15:00 da keladi"
+    }
+   ]
+  },
+  {
+   "id": 5145,
+   "type": "message",
+   "date": "2026-12-05T21:32:27",
+   "date_unixtime": "1796488347",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Бекзод\nTelefon raqami: 998001325676\nYoshi: 27\ntumani: sergeli tumani\nkurs: smm",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Бекзод\nTelefon raqami: 998001325676\nYoshi: 27\ntumani: sergeli tumani\nkurs: smm"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-12-07T09:18:46"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5146,
+   "type": "message",
+   "date": "2026-12-06T16:38:41",
+   "date_unixtime": "1796557121",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Зиёдуллаева Ҳилола Азизбек қизи\nTelefon raqami: 00.894.73.83\nYoshi: 17\ntumani: Yakkasaroy\nkurs: SMM",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Зиёдуллаева Ҳилола Азизбек қизи\nTelefon raqami: 00.894.73.83\nYoshi: 17\ntumani: Yakkasaroy\nkurs: SMM"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-12-08T09:33:31"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5147,
+   "type": "message",
+   "date": "2026-12-06T19:17:27",
+   "date_unixtime": "1796566647",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "🆕 YANGI ARIZA\nIsmi: Shodiyeva Xurshida Rustam qizi\nYoshi: 15\nRaqami: 006558244\nTuman: mirabad\nTanlagan kursi: buxgalter\nQo'shimcha aloqa: XURSHIDA | p:00.579.46.32",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Shodiyeva Xurshida Rustam qizi\nYoshi: 15\nRaqami: 006558244\nTuman: mirabad\nTanlagan kursi: buxgalter\nQo'shimcha aloqa: XURSHIDA | p:00.579.46.32"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Dildora",
+       "from_id": "user7000000011",
+       "date": "2026-12-08T09:59:01"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5148,
+   "type": "message",
+   "date": "2026-12-06T20:18:11",
+   "date_unixtime": "1796570291",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Latipov Otabek Zafar o'g'li\n📞 008400945\n📚 Massaj\n📍 Юнусобод, 33 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Latipov Otabek Zafar o'g'li\n📞 008400945\n📚 Massaj\n📍 Юнусобод, 33 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-12-07T09:19:19"
+      }
+     ]
+    },
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Nodira",
+       "from_id": "user7000000004",
+       "date": "2026-12-08T09:19:19"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5149,
+   "type": "message",
+   "date": "2026-12-07T00:14:40",
+   "date_unixtime": "1796584480",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "🆕 YANGI ARIZA\nIsmi: Tamara Yusupova\nYoshi: 17\nRaqami: +998 00 080 94 58\nTuman: Сергели\nTanlagan kursi: Компьютер",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Tamara Yusupova\nYoshi: 17\nRaqami: +998 00 080 94 58\nTuman: Сергели\nTanlagan kursi: Компьютер"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-12-07T09:09:24"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5150,
+   "type": "message",
+   "date": "2026-12-07T09:05:54",
+   "date_unixtime": "1796616354",
+   "reply_to_message_id": 5141,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "telefon o'chiq",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "telefon o'chiq"
+    }
+   ]
+  },
+  {
+   "id": 5151,
+   "type": "message",
+   "date": "2026-12-07T09:09:24",
+   "date_unixtime": "1796616564",
+   "reply_to_message_id": 5149,
+   "from": "Malika Call",
+   "from_id": "user7000000002",
+   "text": "javob bermadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "javob bermadi"
+    }
+   ]
+  },
+  {
+   "id": 5152,
+   "type": "message",
+   "date": "2026-12-07T09:18:46",
+   "date_unixtime": "1796617126",
+   "reply_to_message_id": 5145,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "dushanba kuni keladi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "dushanba kuni keladi"
+    }
+   ]
+  },
+  {
+   "id": 5153,
+   "type": "message",
+   "date": "2026-12-07T09:19:19",
+   "date_unixtime": "1796617159",
+   "reply_to_message_id": 5148,
+   "from": "Feruza",
+   "from_id": "user7000000006",
+   "text": "2 marta qildim, ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "2 marta qildim, ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5154,
+   "type": "message",
+   "date": "2026-12-07T09:33:31",
+   "date_unixtime": "1796618011",
+   "reply_to_message_id": 5146,
+   "from": "Feruza",
+   "from_id": "user7000000006",
+   "text": "javob bermadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "javob bermadi"
+    }
+   ]
+  },
+  {
+   "id": 5155,
+   "type": "message",
+   "date": "2026-12-07T09:59:01",
+   "date_unixtime": "1796619541",
+   "reply_to_message_id": 5147,
+   "from": "Dildora",
+   "from_id": "user7000000011",
+   "text": "ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5156,
+   "type": "message",
+   "date": "2026-12-07T12:05:54",
+   "date_unixtime": "1796627154",
+   "reply_to_message_id": 5141,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "oilasi bilan maslahatlashadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "oilasi bilan maslahatlashadi"
+    }
+   ]
+  },
+  {
+   "id": 5157,
+   "type": "message",
+   "date": "2026-12-07T19:22:00",
+   "date_unixtime": "1796653320",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: камола жониева\nTelefon raqami: 008088208\nYoshi: 19\ntumani: Yashnobod\nkurs: montaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: камола жониева\nTelefon raqami: 008088208\nYoshi: 19\ntumani: Yashnobod\nkurs: montaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-12-09T09:09:14"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5158,
+   "type": "message",
+   "date": "2026-12-07T20:36:53",
+   "date_unixtime": "1796657813",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: ФАРРУХ ТЕМИРОВ\nTelefon raqami: +998 00 293 21 77\nYoshi: 33\ntumani: Yangihayot\nkurs: Массаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: ФАРРУХ ТЕМИРОВ\nTelefon raqami: +998 00 293 21 77\nYoshi: 33\ntumani: Yangihayot\nkurs: Массаж"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Feruza",
+       "from_id": "user7000000006",
+       "date": "2026-12-08T09:05:07"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5159,
+   "type": "message",
+   "date": "2026-12-08T09:19:19",
+   "date_unixtime": "1796703559",
+   "reply_to_message_id": 5148,
+   "from": "Nodira",
+   "from_id": "user7000000004",
+   "text": "albatta kelaman dedi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "albatta kelaman dedi"
+    }
+   ]
+  },
+  {
+   "id": 5160,
+   "type": "message",
+   "date": "2026-12-08T09:33:31",
+   "date_unixtime": "1796704411",
+   "reply_to_message_id": 5146,
+   "from": "Feruza",
+   "from_id": "user7000000006",
+   "text": "bugun 15:00 da keladi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "bugun 15:00 da keladi"
+    }
+   ]
+  },
+  {
+   "id": 5161,
+   "type": "message",
+   "date": "2026-12-08T10:45:34",
+   "date_unixtime": "1796708734",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Barno\nTelefon raqami: +998007984649\nYoshi: 37\ntumani: Quyichirchiq\nkurs: buxgalter",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Barno\nTelefon raqami: +998007984649\nYoshi: 37\ntumani: Quyichirchiq\nkurs: buxgalter"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-12-08T11:01:01"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5162,
+   "type": "message",
+   "date": "2026-12-08T11:50:26",
+   "date_unixtime": "1796712626",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Dildora\n📞 00.045.90.50\n📚 hali bilmayman\n📍 Чиланзар, 27 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Dildora\n📞 00.045.90.50\n📚 hali bilmayman\n📍 Чиланзар, 27 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Jasur",
+       "from_id": "user7000000005",
+       "date": "2026-12-08T14:43:30"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5163,
+   "type": "message",
+   "date": "2026-12-08T13:53:42",
+   "date_unixtime": "1796720022",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Mohira Choriyeva\nTelefon raqami: +998 00 643 95 00\nYoshi: 29\ntumani: Shayxontohur\nkurs: СММ, Pazandachilik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Mohira Choriyeva\nTelefon raqami: +998 00 643 95 00\nYoshi: 29\ntumani: Shayxontohur\nkurs: СММ, Pazandachilik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Jasur",
+       "from_id": "user7000000005",
+       "date": "2026-12-08T14:22:52"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5164,
+   "type": "message",
+   "date": "2026-12-08T14:22:52",
+   "date_unixtime": "1796721772",
+   "reply_to_message_id": 5163,
+   "from": "Jasur",
+   "from_id": "user7000000005",
+   "text": "albatta kelaman dedi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "albatta kelaman dedi"
+    }
+   ]
+  },
+  {
+   "id": 5165,
+   "type": "message",
+   "date": "2026-12-08T14:43:30",
+   "date_unixtime": "1796723010",
+   "reply_to_message_id": 5162,
+   "from": "Jasur",
+   "from_id": "user7000000005",
+   "text": "keladi, manzil yubordim",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "keladi, manzil yubordim"
+    }
+   ]
+  },
+  {
+   "id": 5166,
+   "type": "message",
+   "date": "2026-12-09T17:32:19",
+   "date_unixtime": "1796819539",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Latipov Jasur\n📞 000181391\n📚 Elektromontyor\n📍 M.Ulug'bek, 15 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Latipov Jasur\n📞 000181391\n📚 Elektromontyor\n📍 M.Ulug'bek, 15 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-12-14T10:43:26"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5167,
+   "type": "message",
+   "date": "2026-12-09T21:13:11",
+   "date_unixtime": "1796832791",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Latipova Nilufar\nTelefon raqami: +998 (00) 584-01-78\nYoshi: 15\ntumani: shahar\nkurs: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Latipova Nilufar\nTelefon raqami: +998 (00) 584-01-78\nYoshi: 15\ntumani: shahar\nkurs: komp savodxonlik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-12-10T16:38:32"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5168,
+   "type": "message",
+   "date": "2026-12-10T09:38:32",
+   "date_unixtime": "1796877512",
+   "reply_to_message_id": 5167,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "telefon o'chiq",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "telefon o'chiq"
+    }
+   ]
+  },
+  {
+   "id": 5169,
+   "type": "message",
+   "date": "2026-12-10T10:00:56",
+   "date_unixtime": "1796878856",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Gulnora Haydarova\nTelefon raqami: 008848791\nYoshi: 31\ntumani: Шайхантахур\nkurs: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Gulnora Haydarova\nTelefon raqami: 008848791\nYoshi: 31\ntumani: Шайхантахур\nkurs: komp savodxonlik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-12-10T10:48:50"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5170,
+   "type": "message",
+   "date": "2026-12-10T10:48:50",
+   "date_unixtime": "1796881730",
+   "reply_to_message_id": 5169,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "Telegram'dan yozaman dedi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Telegram'dan yozaman dedi"
+    }
+   ]
+  },
+  {
+   "id": 5171,
+   "type": "message",
+   "date": "2026-12-10T12:38:32",
+   "date_unixtime": "1796888312",
+   "reply_to_message_id": 5167,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "telefon o'chiq",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "telefon o'chiq"
+    }
+   ]
+  },
+  {
+   "id": 5172,
+   "type": "message",
+   "date": "2026-12-10T16:38:32",
+   "date_unixtime": "1796902712",
+   "reply_to_message_id": 5167,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "qiziqmayapti",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "qiziqmayapti"
+    }
+   ]
+  },
+  {
+   "id": 5173,
+   "type": "message",
+   "date": "2026-12-10T23:24:59",
+   "date_unixtime": "1796927099",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: Sabina Karimova\nYoshi: 34\nRaqami: 007720943\nTuman: M.Ulug'bek\nTanlagan kursi: СММ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Sabina Karimova\nYoshi: 34\nRaqami: 007720943\nTuman: M.Ulug'bek\nTanlagan kursi: СММ"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-12-11T09:09:07"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5174,
+   "type": "message",
+   "date": "2026-12-11T09:09:07",
+   "date_unixtime": "1796962147",
+   "reply_to_message_id": 5173,
+   "from": "Malika Call",
+   "from_id": "user7000000002",
+   "text": "boshqa joyda o'qiyapti",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "boshqa joyda o'qiyapti"
+    }
+   ]
+  },
+  {
+   "id": 5175,
+   "type": "message",
+   "date": "2026-12-11T10:16:50",
+   "date_unixtime": "1796966210",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: Xurshid\nYoshi: 28\nRaqami: 00.901.68.07\nTuman: Зангиата\nTanlagan kursi: Buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Xurshid\nYoshi: 28\nRaqami: 00.901.68.07\nTuman: Зангиата\nTanlagan kursi: Buxgalteriya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🤝",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-12-12T11:25:11"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5176,
+   "type": "message",
+   "date": "2026-12-11T10:25:11",
+   "date_unixtime": "1796966711",
+   "reply_to_message_id": 5175,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "telefon o'chiq",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "telefon o'chiq"
+    }
+   ]
+  },
+  {
+   "id": 5177,
+   "type": "message",
+   "date": "2026-12-11T11:27:15",
+   "date_unixtime": "1796970435",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Munisa Zokirova, 007129139, Quyichirchiq, Визаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Munisa Zokirova, 007129139, Quyichirchiq, Визаж"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Dildora",
+       "from_id": "user7000000011",
+       "date": "2026-12-11T16:48:59"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5178,
+   "type": "message",
+   "date": "2026-12-11T12:48:59",
+   "date_unixtime": "1796975339",
+   "reply_to_message_id": 5177,
+   "from": "Dildora",
+   "from_id": "user7000000011",
+   "text": "2 marta qildim, ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "2 marta qildim, ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5179,
+   "type": "message",
+   "date": "2026-12-12T09:39:11",
+   "date_unixtime": "1797050351",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Gavhar\nTelefon raqami: 00-805-19-78\nYoshi: 36\ntumani: Yashnobod tumani\nkurs: smm kursi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Gavhar\nTelefon raqami: 00-805-19-78\nYoshi: 36\ntumani: Yashnobod tumani\nkurs: smm kursi"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-12-12T13:10:06"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5180,
+   "type": "message",
+   "date": "2026-12-12T10:10:06",
+   "date_unixtime": "1797052206",
+   "reply_to_message_id": 5179,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "2 marta qildim, ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "2 marta qildim, ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5181,
+   "type": "message",
+   "date": "2026-12-12T13:10:06",
+   "date_unixtime": "1797063006",
+   "reply_to_message_id": 5179,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "boshqa joyda o'qiyapti",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "boshqa joyda o'qiyapti"
+    }
+   ]
+  },
+  {
+   "id": 5182,
+   "type": "message",
+   "date": "2026-12-12T23:02:03",
+   "date_unixtime": "1797098523",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: xurshida\nTelefon raqami: 00 397 56 32\nYoshi: 31\ntumani: Юнусобод\nkurs: Визаж",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: xurshida\nTelefon raqami: 00 397 56 32\nYoshi: 31\ntumani: Юнусобод\nkurs: Визаж"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-12-14T09:49:57"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5183,
+   "type": "message",
+   "date": "2026-12-13T17:46:48",
+   "date_unixtime": "1797166008",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Olimov Islom Ravshan o'g'li\nTelefon raqami: +998 00 970 21 26\nYoshi: 33\ntumani: Uchtepa\nkurs: massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Olimov Islom Ravshan o'g'li\nTelefon raqami: +998 00 970 21 26\nYoshi: 33\ntumani: Uchtepa\nkurs: massaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Bekzod",
+       "from_id": "user7000000008",
+       "date": "2026-12-14T09:19:23"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5184,
+   "type": "message",
+   "date": "2026-12-13T21:28:26",
+   "date_unixtime": "1797179306",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 CHAROS\n📞 998000056425\n📚 СММ\n📍 Бостанлык, 35 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 CHAROS\n📞 998000056425\n📚 СММ\n📍 Бостанлык, 35 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Sevara",
+       "from_id": "user7000000009",
+       "date": "2026-12-14T09:05:53"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5185,
+   "type": "message",
+   "date": "2026-12-14T05:05:17",
+   "date_unixtime": "1797206717",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "🆕 YANGI ARIZA\nIsmi: Yaqubova Nozima\nYoshi: 43\nRaqami: 00-434-36-70\nTuman: yashnabod\nTanlagan kursi: Компьютер\nQo'shimcha aloqa: NOZIMA | p:009108653",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: Yaqubova Nozima\nYoshi: 43\nRaqami: 00-434-36-70\nTuman: yashnabod\nTanlagan kursi: Компьютер\nQo'shimcha aloqa: NOZIMA | p:009108653"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-12-14T09:35:23"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5186,
+   "type": "message",
+   "date": "2026-12-14T09:05:53",
+   "date_unixtime": "1797221153",
+   "reply_to_message_id": 5184,
+   "from": "Sevara",
+   "from_id": "user7000000009",
+   "text": "qiziqmayapti",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "qiziqmayapti"
+    }
+   ]
+  },
+  {
+   "id": 5187,
+   "type": "message",
+   "date": "2026-12-14T09:19:23",
+   "date_unixtime": "1797221963",
+   "reply_to_message_id": 5183,
+   "from": "Bekzod",
+   "from_id": "user7000000008",
+   "text": "ishga kirib ketibdi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ishga kirib ketibdi"
+    }
+   ]
+  },
+  {
+   "id": 5188,
+   "type": "message",
+   "date": "2026-12-14T09:35:23",
+   "date_unixtime": "1797222923",
+   "reply_to_message_id": 5185,
+   "from": "Malika Call",
+   "from_id": "user7000000002",
+   "text": "ertaga keladi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ertaga keladi"
+    }
+   ]
+  },
+  {
+   "id": 5189,
+   "type": "message",
+   "date": "2026-12-14T09:49:57",
+   "date_unixtime": "1797223797",
+   "reply_to_message_id": 5182,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "uzoqlik qilarkan",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "uzoqlik qilarkan"
+    }
+   ]
+  },
+  {
+   "id": 5190,
+   "type": "message",
+   "date": "2026-12-14T10:43:26",
+   "date_unixtime": "1797227006",
+   "reply_to_message_id": 5166,
+   "from": "Malika Call",
+   "from_id": "user7000000002",
+   "text": "qiziqmayapti",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "qiziqmayapti"
+    }
+   ]
+  },
+  {
+   "id": 5191,
+   "type": "message",
+   "date": "2026-12-14T19:50:47",
+   "date_unixtime": "1797259847",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Турғунова Дилдора\nTelefon raqami: 00-425-06-22\nYoshi: 27\ntumani: Mirzo Ulug'bek\nkurs: 1C buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Турғунова Дилдора\nTelefon raqami: 00-425-06-22\nYoshi: 27\ntumani: Mirzo Ulug'bek\nkurs: 1C buxgalteriya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Dildora",
+       "from_id": "user7000000011",
+       "date": "2026-12-15T09:18:59"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5192,
+   "type": "message",
+   "date": "2026-12-15T13:33:20",
+   "date_unixtime": "1797323600",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Vali Qosimov\nTelefon raqami: 00-380-90-73\nYoshi: 39\ntumani: Сергели\nkurs: Vizaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Vali Qosimov\nTelefon raqami: 00-380-90-73\nYoshi: 39\ntumani: Сергели\nkurs: Vizaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Malika Call",
+       "from_id": "user7000000002",
+       "date": "2026-12-15T14:11:56"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5193,
+   "type": "message",
+   "date": "2026-12-15T14:11:56",
+   "date_unixtime": "1797325916",
+   "reply_to_message_id": 5192,
+   "from": "Malika Call",
+   "from_id": "user7000000002",
+   "text": "bugun 15:00 da keladi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "bugun 15:00 da keladi"
+    }
+   ]
+  },
+  {
+   "id": 5194,
+   "type": "message",
+   "date": "2026-12-15T15:51:11",
+   "date_unixtime": "1797331871",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Kamola\nTelefon raqami: +998009883457, +998003340423\nYoshi: 38\ntumani: nurafshon sh\nkurs: 1C buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Kamola\nTelefon raqami: +998009883457, +998003340423\nYoshi: 38\ntumani: nurafshon sh\nkurs: 1C buxgalteriya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-12-15T16:16:19"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5195,
+   "type": "message",
+   "date": "2026-12-15T16:16:19",
+   "date_unixtime": "1797333379",
+   "reply_to_message_id": 5194,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "ertaga keladi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ertaga keladi"
+    }
+   ]
+  },
+  {
+   "id": 5196,
+   "type": "message",
+   "date": "2026-12-15T22:32:30",
+   "date_unixtime": "1797355950",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Комилова Хуршида\nTelefon raqami: 00-616-10-12\nYoshi: 27\ntumani: Яшнобод\nkurs: massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Комилова Хуршида\nTelefon raqami: 00-616-10-12\nYoshi: 27\ntumani: Яшнобод\nkurs: massaj"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Sevara",
+       "from_id": "user7000000009",
+       "date": "2026-12-16T09:20:48"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5197,
+   "type": "message",
+   "date": "2026-12-16T09:37:32",
+   "date_unixtime": "1797395852",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Malika Nurmatova\n📞 00.325.48.06\n📚 Бухгалтерия\n📍 Чиланзар, 24 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Malika Nurmatova\n📞 00.325.48.06\n📚 Бухгалтерия\n📍 Чиланзар, 24 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 2,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-12-16T12:42:36"
+      },
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-12-16T09:42:36"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5198,
+   "type": "message",
+   "date": "2026-12-16T09:42:36",
+   "date_unixtime": "1797396156",
+   "reply_to_message_id": 5197,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5199,
+   "type": "message",
+   "date": "2026-12-16T12:42:36",
+   "date_unixtime": "1797406956",
+   "reply_to_message_id": 5197,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "telefon o'chiq",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "telefon o'chiq"
+    }
+   ]
+  },
+  {
+   "id": 5200,
+   "type": "message",
+   "date": "2026-12-16T20:54:29",
+   "date_unixtime": "1797436469",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Камола Маматива\nTelefon raqami: 00-340-50-10\nYoshi: 37\ntumani: Jizzax viloyati\nkurs: MASSAJ",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Камола Маматива\nTelefon raqami: 00-340-50-10\nYoshi: 37\ntumani: Jizzax viloyati\nkurs: MASSAJ"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Nodira",
+       "from_id": "user7000000004",
+       "date": "2026-12-17T09:01:46"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5201,
+   "type": "message",
+   "date": "2026-12-17T11:10:31",
+   "date_unixtime": "1797487831",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Ziyodullayeva Hilola\nTelefon raqami: 998008311512\nYoshi: 25\ntumani: Chilonzor\nkurs: komp savodxonlik",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ziyodullayeva Hilola\nTelefon raqami: 998008311512\nYoshi: 25\ntumani: Chilonzor\nkurs: komp savodxonlik"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Kamola",
+       "from_id": "user7000000007",
+       "date": "2026-12-18T11:24:26"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5202,
+   "type": "message",
+   "date": "2026-12-17T11:24:26",
+   "date_unixtime": "1797488666",
+   "reply_to_message_id": 5201,
+   "from": "Kamola",
+   "from_id": "user7000000007",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5203,
+   "type": "message",
+   "date": "2026-12-17T15:02:38",
+   "date_unixtime": "1797501758",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Zarina\nTelefon raqami: 00.388.06.68\nYoshi: 34\ntumani: Qibray\nkurs: Mobilografiya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Zarina\nTelefon raqami: 00.388.06.68\nYoshi: 34\ntumani: Qibray\nkurs: Mobilografiya"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "🆒",
+     "recent": [
+      {
+       "from": "Aziza",
+       "from_id": "user7000000001",
+       "date": "2026-12-17T15:08:05"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5204,
+   "type": "message",
+   "date": "2026-12-17T15:08:05",
+   "date_unixtime": "1797502085",
+   "reply_to_message_id": 5203,
+   "from": "Aziza",
+   "from_id": "user7000000001",
+   "text": "band, keyin qilaman",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "band, keyin qilaman"
+    }
+   ]
+  },
+  {
+   "id": 5205,
+   "type": "message",
+   "date": "2026-12-17T18:11:09",
+   "date_unixtime": "1797513069",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "📩 Instagram\n👤 Равшан Собиров\n📞 008182179\n📚 MASSAJ\n📍 angren shahri, 35 yosh",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "📩 Instagram\n👤 Равшан Собиров\n📞 008182179\n📚 MASSAJ\n📍 angren shahri, 35 yosh"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👍",
+     "recent": [
+      {
+       "from": "Sevara",
+       "from_id": "user7000000009",
+       "date": "2026-12-18T09:22:20"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5206,
+   "type": "message",
+   "date": "2026-12-18T09:22:20",
+   "date_unixtime": "1797567740",
+   "reply_to_message_id": 5205,
+   "from": "Sevara",
+   "from_id": "user7000000009",
+   "text": "bugun 15:00 da keladi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "bugun 15:00 da keladi"
+    }
+   ]
+  },
+  {
+   "id": 5207,
+   "type": "message",
+   "date": "2026-12-18T11:24:01",
+   "date_unixtime": "1797575041",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "🆕 YANGI ARIZA\nIsmi: ZIYODA\nYoshi: 26\nRaqami: 00-528-43-94\nTuman: Uchtepa\nTanlagan kursi: vizajist",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "🆕 YANGI ARIZA\nIsmi: ZIYODA\nYoshi: 26\nRaqami: 00-528-43-94\nTuman: Uchtepa\nTanlagan kursi: vizajist"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Dildora",
+       "from_id": "user7000000011",
+       "date": "2026-12-18T12:27:07"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5208,
+   "type": "message",
+   "date": "2026-12-18T15:12:54",
+   "date_unixtime": "1797588774",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: QOSIMOVA SHOIRA\nTelefon raqami: 00-380-12-25\nYoshi: 27\ntumani: metro oldi\nkurs: smm kursi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: QOSIMOVA SHOIRA\nTelefon raqami: 00-380-12-25\nYoshi: 27\ntumani: metro oldi\nkurs: smm kursi"
+    }
+   ],
+   "reactions": [
+    {
+     "type": "emoji",
+     "count": 1,
+     "emoji": "👎",
+     "recent": [
+      {
+       "from": "Sardor",
+       "from_id": "user7000000003",
+       "date": "2026-12-19T15:28:09"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5209,
+   "type": "message",
+   "date": "2026-12-18T15:28:09",
+   "date_unixtime": "1797589689",
+   "reply_to_message_id": 5208,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "ko'tarmadi",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "ko'tarmadi"
+    }
+   ]
+  },
+  {
+   "id": 5210,
+   "type": "message",
+   "date": "2026-12-18T20:19:54",
+   "date_unixtime": "1797607194",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Sardor Hakimov\nTelefon raqami: 00.409.08.46\nYoshi: 16\ntumani: Юнусобод\nkurs: Buxgalteriya",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Sardor Hakimov\nTelefon raqami: 00.409.08.46\nYoshi: 16\ntumani: Юнусобод\nkurs: Buxgalteriya"
+    }
+   ]
+  },
+  {
+   "id": 5211,
+   "type": "message",
+   "date": "2026-12-19T15:28:09",
+   "date_unixtime": "1797676089",
+   "reply_to_message_id": 5208,
+   "from": "Sardor",
+   "from_id": "user7000000003",
+   "text": "boshqa joyda o'qiyapti",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "boshqa joyda o'qiyapti"
+    }
+   ]
+  },
+  {
+   "id": 5212,
+   "type": "message",
+   "date": "2026-12-19T18:04:58",
+   "date_unixtime": "1797685498",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\nIsmi: Zokirova Vazira\nYoshi: 33\nRaqami: 00 423 07 34\nTuman: buka tumani\nTanlagan kursi: kompyuter",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\nIsmi: Zokirova Vazira\nYoshi: 33\nRaqami: 00 423 07 34\nTuman: buka tumani\nTanlagan kursi: kompyuter"
+    }
+   ]
+  },
+  {
+   "id": 5213,
+   "type": "message",
+   "date": "2026-12-19T18:14:09",
+   "date_unixtime": "1797686049",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Ulmas\nTelefon raqami: +998008501051\nYoshi: 24\ntumani: zangiota tumani\nkurs: 1C buxgalteriya, vizajist",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Ulmas\nTelefon raqami: +998008501051\nYoshi: 24\ntumani: zangiota tumani\nkurs: 1C buxgalteriya, vizajist"
+    }
+   ]
+  },
+  {
+   "id": 5214,
+   "type": "message",
+   "date": "2026-12-20T07:12:02",
+   "date_unixtime": "1797732722",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: G'ayrat\nTelefon raqami: 998003478168, 00-666-35-31\nYoshi: 26\ntumani: Sergeli\nkurs: makiyaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: G'ayrat\nTelefon raqami: 998003478168, 00-666-35-31\nYoshi: 26\ntumani: Sergeli\nkurs: makiyaj"
+    }
+   ]
+  },
+  {
+   "id": 5215,
+   "type": "message",
+   "date": "2026-12-20T11:37:14",
+   "date_unixtime": "1797748634",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "Ism: Yulduz\nTelefon raqami: 998003610363\nYoshi: 19\ntumani: Samarqand\nkurs: massaj",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "Ism: Yulduz\nTelefon raqami: 998003610363\nYoshi: 19\ntumani: Samarqand\nkurs: massaj"
+    }
+   ]
+  }
+ ]
+}
