@@ -25,6 +25,7 @@ ignore = [
 "tests/**" = ["S105", "S106", "S107", "S608"]
 "app/db/migrations/versions/**" = ["RUF", "E501"]
 "app/cli.py" = ["T20"]
+"**/sintetik/__main__.py" = ["T20"]
 
 [tool.mypy]
 python_version = "3.11"
