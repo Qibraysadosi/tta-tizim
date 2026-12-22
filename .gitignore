@@ -1,0 +1,26 @@
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+!.env.example
+
+node_modules/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+htmlcov/
+.coverage
+# Real ma'lumot hech qachon repoga tushmasin
+data/
+uploads/
+*.sqlite
+*.sqlite3
+*.db
+/*.xlsx
+/*.csv
