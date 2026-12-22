@@ -30,3 +30,7 @@ Bir-biriga bog'liq bo'lmagan paketlar parallel bajariladi. Band matni o'zgartiri
 
 ## Navbat tugasa
 TZ.md 6.1-band bo'yicha to'ldiriladi.
+
+## Parallel ishchi band qilgan paketlar
+Egasi soatlik sessiyaga «davom et» deb yozgani uchun `asosiy` bilan bir vaqtda bajarilyapti. Ijara (`holat/ijara.json`) `asosiy` da qoladi. Shu yerdagi paketni boshqa ishchi olmasin.
+- P19 — soatlik-0401, 2026-12-22 04:01 UTC dan. Fayllar: `deploy/`, `compose.yaml`, `.dockerignore`, `docs/ORNATISH.md`, `.github/workflows/docker.yml`.
