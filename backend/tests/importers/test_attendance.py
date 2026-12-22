@@ -708,7 +708,8 @@ def test_changed_and_added_days(imports: Imports, db: Session) -> None:
     batch = load(imports, wide(*rows, days=(*DAYS, "04.12.2026")))
     assert counts(batch) == (0, 2, 1, 0)
     assert [batch.summary[f"days_{what}"] for what in ("new", "updated", "removed")] == [1, 1, 0]
-    changed = db.scalars(select(Attendance).where(Attendance.import_batch_id == batch.id)).all()
+    in_file = Attendance.import_batch_id == batch.id
+    changed = db.scalars(select(Attendance).where(in_file).order_by(Attendance.day)).all()
     assert [f"{row.day:%d.%m} {row.hours:f}" for row in changed] == ["01.12 2.00", "04.12 4.00"]
 
 

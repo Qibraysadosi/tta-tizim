@@ -55,7 +55,7 @@ def _add(db: Session, row: Any) -> Any:
 
 
 def make_course(db: Session, name: str = "Massaj", **values: Any) -> Course:
-    values.setdefault("code", name.lower().replace(" ", "-"))
+    values.setdefault("code", name.lower().replace(" ", "-")[:40])  # PostgreSQL refuses longer codes
     course: Course = _add(db, Course(name=name, **values))
     return course
 
