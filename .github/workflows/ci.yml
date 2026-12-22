@@ -40,8 +40,8 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt
-      - run: ruff check .
-      - run: ruff format --check .
+      - run: ruff check . ../sintetik
+      - run: ruff format --check . ../sintetik
       - run: mypy
       - name: Tests on SQLite
         run: pytest --cov --cov-report=term

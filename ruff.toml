@@ -1,0 +1,2 @@
+# Python code outside backend/ (the synthetic data generator) follows the same rules.
+extend = "backend/pyproject.toml"

@@ -42,12 +42,12 @@ e2e: ## Browser tests (Playwright) against a demo database
 	$(NPM) run e2e
 
 lint: ## Static checks: ruff, mypy, ESLint, TypeScript
-	cd backend && $(BIN)/ruff check . && $(BIN)/ruff format --check . && $(BIN)/mypy
+	cd backend && $(BIN)/ruff check . ../sintetik && $(BIN)/ruff format --check . ../sintetik && $(BIN)/mypy
 	$(NPM) run lint
 	$(NPM) run typecheck
 
 fmt: ## Format backend code
-	cd backend && $(BIN)/ruff check --fix . && $(BIN)/ruff format .
+	cd backend && $(BIN)/ruff check --fix . ../sintetik && $(BIN)/ruff format . ../sintetik
 
 demo: migrate ## Fill the local database with synthetic data and write sample import files
 	cd backend && $(BIN)/python -m app.cli demo

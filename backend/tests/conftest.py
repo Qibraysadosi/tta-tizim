@@ -18,7 +18,7 @@ os.environ["COOKIE_SECURE"] = "false"
 
 from app.core.config import get_settings
 from app.db.base import Base
-from app.db.session import get_db
+from app.db.session import get_db, get_sessionmaker
 from app.main import create_app
 
 POSTGRES_URL = os.environ.get("TEST_POSTGRES_URL")
@@ -66,5 +66,6 @@ def client(session_factory: sessionmaker[Session], data_dir: Path) -> Iterator[T
             yield session
 
     app.dependency_overrides[get_db] = _get_db
+    app.dependency_overrides[get_sessionmaker] = lambda: session_factory
     with TestClient(app) as test_client:
         yield test_client

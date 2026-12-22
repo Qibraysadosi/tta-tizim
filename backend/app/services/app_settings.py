@@ -58,6 +58,8 @@ class MatchingSettings(Section):
     added_since: date = date(2026, 8, 1)  # D1: Q2 only looks at citizens added on or after this day
     voucher_since: date = date(2026, 7, 15)  # D2: Q3 only looks at vouchers issued on or after this day
     q3_enabled: bool = True
+    # False: Q3 also covers full-name leads that Q1 did not find (marked for checking, see QARORLAR.md).
+    q3_only_incomplete: bool = False
     all_institutions: bool = False
     exact_threshold: float = Field(default=0.95, ge=0.5, le=1)
     check_threshold: float = Field(default=0.88, ge=0.5, le=1)
