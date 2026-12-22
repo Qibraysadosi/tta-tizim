@@ -725,6 +725,7 @@ Egasi Sozlamalar sahifasida o'zgartiradigan qoidalar.
 | `leads` | Qarovsiz lid chegarasi (ish soatida) va eng kichik yosh |
 | `exam` | Guruh soati va imtihonga qo'yish uchun eng kam davomat |
 | `tabel` | Tabelga imzo qo'yadiganlar: lavozimi va F.I.Sh. |
+| `cards` | Lid kartochkasini o'qish so'zlari (ism, telefon, kurs … qanday yozilishi) va manbani bildiradigan ko'rinishlar |
 | `freshness` | Har bir manba necha kundan keyin eskirgan sanalishi |
 
 ### `api_tokens`

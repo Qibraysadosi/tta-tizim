@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import time
+from datetime import date
 from typing import Any
 
 import pytest
 from pydantic import ValidationError
+from sintetik import catalog
+from sintetik.world import WorldConfig, build_world
 
 from app.models.enums import ParseState, SourceCode
 from app.services.leads_card import (
@@ -19,7 +22,7 @@ from app.services.leads_card import (
     parse_card,
     place_words,
 )
-from app.services.normalize import COURSE_NOISE, DISTRICT_NOISE, DictEntry, DictionaryIndex
+from app.services.normalize import COURSE_NOISE, DISTRICT_NOISE, DictEntry, DictionaryIndex, fold_word
 from tests.leads.cards import (
     SAMPLE_META,
     SAMPLE_SHORT,
@@ -196,6 +199,8 @@ COURSES = DictionaryIndex(
         DictEntry(1, "Massaj", ("massajist",)),
         DictEntry(2, "Vizaj"),
         DictEntry(3, "Kompyuter savodxonligi", ("komp savodxonlik", "kompyuter")),
+        DictEntry(4, "Oshpazlik", ("oshpaz",)),
+        DictEntry(5, "Tikuvchilik", ("bichish tikish",)),
     ],
     noise=COURSE_NOISE,
     strict=True,
@@ -206,6 +211,9 @@ DISTRICTS = DictionaryIndex(
         DictEntry(2, "Mirzo Ulug'bek", ("Ulug'bek",)),
         DictEntry(3, "Navbahor"),
         DictEntry(4, "Toshkent shahri", ("Toshkent",), is_fallback=True),
+        DictEntry(5, "Uchtepa"),
+        DictEntry(6, "Shayxontohur"),
+        DictEntry(7, "Baxmal"),
     ],
     noise=DISTRICT_NOISE,
 )
@@ -258,12 +266,107 @@ DISTRICTS = DictionaryIndex(
         ("Malika tel: 00 111 22 33 massaj", {"name": "Malika", "phones": (PHONE,), "course": "massaj"}),
         ("massaj 00 111 22 33", {"phones": (PHONE,), "course": "massaj"}),
         ("Malika, 00 111 22 33, ingliz tili", {"name": "Malika", "phones": (PHONE,)}),
+        (  # a mistyped phone does not hide the rest of the card
+            "Mansur, 99800643433501, uchtepa tumani, oshpaz",
+            {
+                "name": "Mansur",
+                "phones": ("99800643433501",),
+                "course": "oshpaz",
+                "district": "uchtepa tumani",
+            },
+        ),
+        (
+            "📩 Instagram\n👤 joniyev islom\n📞 99800158184549\n📚 massaj\n📍 Chilonzor, 29 yosh",
+            {
+                "name": "joniyev islom",
+                "phones": ("99800158184549",),
+                "age": 29,
+                "course": "massaj",
+                "district": "Chilonzor",
+            },
+        ),
+        (  # a full name and two courses make many words, but no prose
+            "Qodirova Shoira Rustam qizi, 00.723.41.55, shayhontohur, bichish tikish, kampyuter savodxonligi",
+            {
+                "name": "Qodirova Shoira Rustam qizi",
+                "phones": ("+998007234155",),
+                "course": "bichish tikish, kampyuter savodxonligi",
+                "district": "shayhontohur",
+            },
+        ),
     ],
 )
 def test_short_cards(text: str, expected: dict[str, Any]) -> None:
     card = place_words(parse_card(text), COURSES, DISTRICTS)
     assert fields(card) == expected
     assert card.state == ParseState.OK
+
+
+@pytest.mark.parametrize(
+    ("number", "expected"),
+    [
+        ("0011122", ("0011122",)),
+        ("00 111 22 33 44", ("00 111 22 33 44",)),  # one pair too many, nobody knows which
+        ("998001112233444", ("998001112233444",)),
+        ("9980011122334455", ()),
+        ("31234567890123", ()),  # fourteen digits without the country code: perhaps a personal number
+        ("0000 1111 2222 3333", ()),  # a bank card
+    ],
+)
+def test_wrong_number_in_a_short_card(number: str, expected: tuple[str, ...]) -> None:
+    text = f"Malika, {number}, massaj"
+    card = parse_card(text)
+    assert (numbers(card), card.raw_name) == (expected, "Malika" if expected else "")
+    assert may_be_card(text)  # in either case a person can find it
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Malika 00 111 22 33 20 yosh massaj",
+        "Malika 001112233 20 massaj",
+        "Malika 20 001112233 massaj",
+        "Malika - 20 - 00 111 22 33 - massaj",
+        "Malika - +998 00 111-22-33 - 20 yosh - massaj",
+    ],
+)
+def test_age_beside_the_phone_is_not_a_part_of_it(text: str) -> None:
+    card = place_words(parse_card(text), COURSES, DISTRICTS)
+    assert fields(card) == {"name": "Malika", "phones": (PHONE,), "age": 20, "course": "massaj"}
+
+
+@pytest.mark.parametrize(
+    ("text", "course"),
+    [
+        ("massaj, vizaj, 00 111 22 33, Malika", "massaj, vizaj"),
+        ("Malika massaj, 00 111 22 33, vizaj", "massaj, vizaj"),
+        ("Malika, 00 111 22 33, vizaj, massaj kursi", "vizaj, massaj kursi"),  # the first one is the main one
+        ("Malika, 00 111 22 33, massaj, ingliz tili kursi", "massaj, ingliz tili kursi"),
+        ("Malika, 00 111 22 33, kompyuter grafikasi kursi", "kompyuter grafikasi kursi"),  # another course
+        ("Tel: 00 111 22 33\nMalika\nmassaj, vizaj", "massaj, vizaj"),
+        ("Ism: Malika\nTel: 00 111 22 33\nKurs: massaj\nvizaj", "massaj"),  # a label is never doubted
+        ("Malika\nTel: 00 111 22 33\nKurs: massaj\nvizaj", "massaj"),
+    ],
+)
+def test_several_courses(text: str, course: str) -> None:
+    card = place_words(parse_card(text), COURSES, DISTRICTS)
+    assert fields(card) == {"name": "Malika", "phones": (PHONE,), "course": course}
+
+
+@pytest.mark.parametrize(
+    ("phrase", "name", "district"),
+    [
+        ("Ulug'bek", "Ulug'bek", None),
+        ("Karimov Ulug'bek", "Karimov Ulug'bek", None),
+        ("Улуғбек Каримов", "Улуғбек Каримов", None),
+        ("Karimova Baxmal Vali qizi", "Karimova Baxmal Vali qizi", None),
+        ("Mirzo Ulug'bek", "", "Mirzo Ulug'bek"),
+        ("Malika Mirzo Ulug'bek", "Malika", "Mirzo Ulug'bek"),
+    ],
+)
+def test_first_names_that_are_districts_too(phrase: str, name: str, district: str | None) -> None:
+    card = place_words(parse_card(f"{phrase}, 00 111 22 33, massaj"), COURSES, DISTRICTS)
+    assert (card.raw_name, card.raw_district, card.raw_course) == (name, district, "massaj")
 
 
 def test_words_that_no_dictionary_knows_are_kept() -> None:
@@ -276,6 +379,37 @@ def test_dictionaries_complete_a_card_that_only_had_a_phone() -> None:
     assert card.state == ParseState.PARTIAL
     placed = place_words(card, COURSES, DISTRICTS)
     assert (placed.state, placed.raw_district) == (ParseState.OK, "Mirzo Ulug'bek 2")
+
+
+def test_whole_synthetic_centre() -> None:
+    """Untidy cards of every source: nothing that the generator wrote may be lost or put in a wrong place."""
+    courses = DictionaryIndex(
+        (DictEntry(i, course.name, course.spellings) for i, course in enumerate(catalog.COURSES, 1)),
+        noise=COURSE_NOISE,
+        strict=True,
+    )
+    districts = DictionaryIndex(
+        (DictEntry(i, district.name, district.spellings) for i, district in enumerate(catalog.DISTRICTS, 1)),
+        noise=DISTRICT_NOISE,
+    )
+    world = build_world(WorldConfig(end=date(2026, 12, 21), leads=4000, citizens=20, groups=1))
+    wrong_phones = 0
+    for lead in world.leads:
+        card = place_words(parse_card(lead.text), courses, districts)
+        person = lead.person
+        if person is None:
+            assert card == ParsedCard(), lead.text
+            continue
+        is_known = any(text in lead.text for text in catalog.DISTRICTS[person.district].spellings)
+        mentioned = courses.find_all(lead.text.replace(":", ",")).ids  # without the labels in front of them
+        assert card.state == ParseState.OK, lead.text
+        assert fold_word(person.first) in map(fold_word, card.raw_name.split()), lead.text
+        assert card.phones[0].e164 in (f"+998{person.phone}", None), lead.text
+        assert card.age in (person.age, None), lead.text
+        assert districts.find(card.raw_district) == (person.district + 1 if is_known else None), lead.text
+        assert courses.find_all(card.raw_course).ids == mentioned, lead.text
+        wrong_phones += card.phones[0].e164 is None
+    assert 0 < wrong_phones < len(world.leads) * 0.04  # one of forty is mistyped on purpose
 
 
 # --- states ---------------------------------------------------------------------------------------------
@@ -320,6 +454,12 @@ FOREIGN = [
     (FREE_TEXT, True),
     (NEWS, False),
     ("Hisobot 22.12.2026: 15 ta", False),
+    ("Kurs narxi 1 500 000 so'm", False),
+    ("Kurs narxi 15 000 000 so'm", False),
+    (
+        "Qodirova Shoira Rustam qizi bilan gaplashdim, 00 111 22 33, ertaga yana telefon qilaman, hozir band",
+        True,
+    ),
     ("Nom: Lola\nBo'lim: 3-qavat", True),
     ("🆕 YANGI ARIZA", True),
     ("The quick brown fox jumps over the lazy dog", False),

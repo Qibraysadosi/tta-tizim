@@ -85,10 +85,11 @@ Bitta post — bitta lid. Bir postga bir nechta odam yozilsa, birinchisi olinadi
 ### Kartochka qanday o'qiladi
 
 - Maydon **nomidagi so'z** bo'yicha topiladi: «Ism», «Ismingiz», «Исми», «F.I.Sh.» — bitta maydon. Tartib, bo'sh qator, emoji, qalin yozuv, `:` o'rniga `-` yoki qiymatning keyingi qatorda turishi xalaqit bermaydi.
-- Nomsiz kartochkada («Malika, 00 111 22 33, massaj, Chilonzor») telefon va yosh ko'rinishidan, kurs va tuman lug'atdan topiladi, qolgan birinchi so'z — ism.
+- Nomsiz kartochkada («Malika, 00 111 22 33, massaj, Chilonzor») telefon va yosh ko'rinishidan, kurs va tuman lug'atdan topiladi, qolgan birinchi so'z — ism. Bir nechta kurs yozilsa, hammasi olinadi, birinchisi asosiy hisoblanadi.
+- Ba'zi ismlar tuman nomi hamdir: Ulug'bek, Furqat, Muborak, Shirin. Nomsiz kartochkada ism o'rnida tursa, ular ism deb olinadi.
 - «Qo'shimcha aloqa»dagi ism lidning ismi o'rniga o'tmaydi, faqat telefoni qo'shiladi.
-- Xato raqam ham saqlanadi. Asosiy telefon — birinchi **to'g'ri** raqam.
-- Holatlar: `ok` — ism yoki telefon va yana bitta maydon bor; `partial` — foydali narsa bor, lekin bu yetmaydi; `unrecognized` — hech narsa tanilmadi. Ismi nomlanmagan, ortiqcha gapi ko'p (8 so'zdan ortiq) matn e'lon hisoblanadi.
+- Xato raqam ham saqlanadi va kartochkaning qolgan qismini o'qishga xalaqit bermaydi. Asosiy telefon — birinchi **to'g'ri** raqam. Nomsiz kartochkada 7–13 xonali yozuv telefon deb olinadi, 998 bilan boshlansa — 15 xonagacha. 998 bilan boshlanmagan 14 xonali yozuv olinmaydi: JShShIR ham 14 xonali [10].
+- Holatlar: `ok` — ism yoki telefon va yana bitta maydon bor; `partial` — foydali narsa bor, lekin bu yetmaydi; `unrecognized` — hech narsa tanilmadi. Ismi nomlanmagan, ortiqcha gapi ko'p (8 so'zdan ortiq) matn e'lon hisoblanadi; otasining ismi bilan yozilgan to'liq ism bu songa kirmaydi.
 
 ### Manba qanday aniqlanadi
 
@@ -143,7 +144,7 @@ Bitta xabardagi muammo — `telegram_bad_message` (`row` — xabarning chatdagi 
 | `services/leads_card.py` | Kartochka parseri, manba, «tanilmadi» qoidasi. So'zlar va shakllar — `CardFormats` (pydantic, JSON bo'lib saqlanadi) |
 | `services/leads_writer.py` | Lid va hodisalarni bazaga yozish; kirish API si uchun ham |
 
-**Yangi kartochka shakli** uchun kod yozilmaydi: `CardFormats` ga so'z (`course: [..., "fakultet"]`) yoki `CardLayout` (nomi, manbasi, belgilari) qo'shiladi. So'z o'zak ko'rinishida beriladi, o'zbekcha qo'shimchalar va kirill yozuvi o'zi tushuniladi.
+**Yangi kartochka shakli** uchun kod yozilmaydi: `CardFormats` ga so'z (`course: [..., "fakultet"]`) yoki `CardLayout` (nomi, manbasi, belgilari) qo'shiladi. So'z o'zak ko'rinishida beriladi, o'zbekcha qo'shimchalar va kirill yozuvi o'zi tushuniladi. Tuman nomiga o'xshash ismlar — `leads_card.py` dagi `_NAMES_OF_BOTH` ro'yxatida.
 
 **Tashqi ID lar.** Bot kelajakda shu formulani ishlatsa, eksport va API bir-birini takrorlamaydi. Chat ID — `-100` old qo'shimchasisiz.
 
@@ -188,3 +189,4 @@ Tekshirilgan sana: **2026-12-22**. Haqiqiy eksport fayli ko'rilmagan (TZ 8-bo'li
 7. [Export Telegram chat history](https://thedroidguy.com/export-telegram-chat-history-step-by-step-guide-for-beginners-1262085), [kod.ru](https://kod.ru/kak-eksportirovat-istoriyu-chatov-iz-telegram), [unisender.com](https://www.unisender.com/ru/blog/kak-sdelat-bekap-telegram/) — eksport qadamlari, 24 soatlik kutish (norasmiy manbalar)
 8. [Лайфхакер: реакции в Telegram](https://lifehacker.ru/reakcii-v-telegram/) — kanalda faqat sonlar ko'rinishi (norasmiy manba)
 9. [bugs.telegram.org/c/10566](https://bugs.telegram.org/c/10566) — sana oralig'i bo'yicha eksport
+10. [ID-kartadagi JShShIR](https://kun.uz/news/2026/01/26/jshshirni-qanday-aniqlash-mumkin) — JShShIR 14 ta raqamdan iborat

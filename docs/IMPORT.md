@@ -4,6 +4,7 @@ Panel ma'lumotni faqat siz yuklagan fayllardan oladi. U Telegram, Google Sheets,
 
 - [Umumiy qoidalar](#umumiy-qoidalar)
 - [Ustunlarni moslash ustasi](#ustunlarni-moslash-ustasi)
+- [Telegram eksporti](IMPORT-TELEGRAM.md) (alohida hujjat)
 - [Kursga yozilganlar](#kursga-yozilganlar)
 - [Xato kodlari](#xato-kodlari)
 - [Dasturchi uchun](#dasturchi-uchun)

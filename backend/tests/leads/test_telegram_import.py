@@ -713,6 +713,7 @@ def test_synthetic_world(db: Session, tmp_path: Path) -> None:
     saved = leads(db)
     assert saved.keys() == cards.keys()
     assert all(lead.thread_external_id for lead in saved.values())
+    assert {lead.parse_state for lead in saved.values()} == {ParseState.OK}
     for key, lead in cards.items():
         assert saved[key].received_at == lead.at
         last = {event.operator: event.status for event in lead.events}

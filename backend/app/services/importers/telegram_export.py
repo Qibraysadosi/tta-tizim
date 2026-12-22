@@ -32,7 +32,14 @@ from app.services.importers.telegram_reader import (
     read_entries,
     read_message,
 )
-from app.services.leads_card import ParsedCard, guess_source, may_be_card, parse_card, place_words
+from app.services.leads_card import (
+    CardFormats,
+    ParsedCard,
+    guess_source,
+    may_be_card,
+    parse_card,
+    place_words,
+)
 from app.services.leads_writer import EventDraft, LeadDraft, LeadWriter, Outcome, ReactionSnapshot
 
 CHUNK = 1000  # messages that are processed and written together
@@ -68,16 +75,17 @@ class ChatInfo:
         """At least half of the posts are lead cards; a news channel prints a phone number only at times."""
         return not self.is_private and 0 < self.posts <= self.cards * 2
 
-    def examine(self, message: Message, *, for_cards: bool) -> None:
+    def examine(self, message: Message, formats: CardFormats | None) -> None:
+        """Note how fresh the chat is; with `formats` also whether its posts look like lead cards."""
         moments = (person.at for reaction in message.reactions for person in reaction.people)
         self.last_at = max(filter(None, (self.last_at, message.at, message.edited_at, *moments)))
-        if for_cards and self.posts < SAMPLE and message.text and (self.is_channel or message.is_copy):
-            card = parse_card(message.text)
+        if formats and self.posts < SAMPLE and message.text and (self.is_channel or message.is_copy):
+            card = parse_card(message.text, formats)
             self.posts += 1
             self.cards += card.state == ParseState.OK and bool(card.phones)
 
 
-def scan(path: Path, name: str | None) -> dict[int, ChatInfo]:
+def scan(path: Path, name: str | None, formats: CardFormats) -> dict[int, ChatInfo]:
     """First pass: which chats a document has, how fresh they are and whether they hold lead cards."""
     chats: defaultdict[int, ChatInfo] = defaultdict(ChatInfo)
     with open_document(path, name) as source:
@@ -91,7 +99,8 @@ def scan(path: Path, name: str | None) -> dict[int, ChatInfo]:
                 chat.messages += 1
                 try:
                     # Whoever exports a single chat has already chosen it, so only accounts are judged.
-                    chat.examine(read_message(value), for_cards=number > 0 and not chat.is_private)
+                    is_judged = number > 0 and not chat.is_private
+                    chat.examine(read_message(value), formats if is_judged else None)
                 except BadMessage:
                     continue  # reported by the second pass
     return {number: chat for number, chat in chats.items() if chat.id}
@@ -101,7 +110,7 @@ class TelegramImporter:
     kind = ImportKind.TELEGRAM
 
     def run(self, ctx: ImportContext) -> None:
-        documents = {name: scan(ctx.path, name) for name in document_names(ctx.path)}
+        documents = {name: scan(ctx.path, name, ctx.settings.cards) for name in document_names(ctx.path)}
         if not any(documents.values()):
             raise ImportFailed("telegram_not_export")
         if any(0 in chats and chats[0].is_private for chats in documents.values()):
@@ -140,6 +149,7 @@ class _Job:
         self.db: Session = ctx.db
         self.dictionaries = ctx.dictionaries
         self.report = ctx.report
+        self.formats = ctx.settings.cards
         self.writer = LeadWriter(ctx.db, ctx.dictionaries, ctx.settings, ctx.batch.id)
         self.source = _chosen_source(ctx.options)
         self.last_seen = _last_seen(ctx.db)
@@ -303,7 +313,7 @@ class _ChatImport:
         others: list[Message] = []
         for message in messages:
             if card := self._card(message):
-                source = self.job.source or guess_source(message.text, message.signature)
+                source = self.job.source or guess_source(message.text, message.signature, self.job.formats)
                 posts.append(Post(message, card, source))
             else:
                 others.append(message)
@@ -334,7 +344,7 @@ class _ChatImport:
         is_source = self.chat.is_channel or message.is_copy
         if message.blank or (not is_source and (message.reply_to or message.is_forward)):
             return None
-        card = parse_card(message.text)
+        card = parse_card(message.text, self.job.formats)
         if card.state == ParseState.UNRECOGNIZED:
             return card if is_source and not message.reply_to and may_be_card(message.text) else None
         card = place_words(card, self.job.dictionaries.courses, self.job.dictionaries.districts)

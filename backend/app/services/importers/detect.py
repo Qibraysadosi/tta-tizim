@@ -11,9 +11,8 @@ from app.services.importers.base import ImportFailed
 from app.services.importers.files import MB, open_sheets
 from app.services.importers.mapping import FileTables, TabularImporter, read_tables, suggest
 from app.services.importers.registry import tabular_importers
+from app.services.importers.telegram_reader import is_export
 from app.services.normalize import normalize_text
-
-_MESSAGES = re.compile(rb'"messages"\s*:\s*\[')
 
 Fit = tuple[int, int]  # number of tell-tale headers, number of recognised columns
 NO_FIT: Fit = (0, 0)
@@ -21,10 +20,11 @@ NO_FIT: Fit = (0, 0)
 
 def detect(path: Path) -> ImportKind | None:
     """The kind of the file, or None when it could be none or several of them."""
+    if is_export(path):
+        return ImportKind.TELEGRAM
     with path.open("rb") as source:
-        head = source.read(MB).removeprefix(codecs.BOM_UTF8).lstrip()
-    if head.startswith(b"{"):
-        return ImportKind.TELEGRAM if _MESSAGES.search(head) else None
+        if source.read(MB).removeprefix(codecs.BOM_UTF8).lstrip().startswith(b"{"):
+            return None  # some other JSON file; the table reader would only call it broken
 
     with open_sheets(path) as sheets:
         sources = {importer: read_tables(sheets, importer.fields) for importer in tabular_importers()}

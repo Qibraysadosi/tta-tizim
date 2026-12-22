@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Setting
 from app.models.enums import LeadStatus
+from app.services.leads_card import CardFormats
 
 
 class Section(BaseModel):
@@ -125,16 +126,18 @@ class AppSettings(BaseModel):
     matching: MatchingSettings = Field(default_factory=MatchingSettings)
     work: WorkSchedule = Field(default_factory=WorkSchedule)
     leads: LeadSettings = Field(default_factory=LeadSettings)
+    cards: CardFormats = Field(default_factory=CardFormats)  # words by which lead cards are read (TZ 2.1)
     exam: ExamSettings = Field(default_factory=ExamSettings)
     tabel: TabelSettings = Field(default_factory=TabelSettings)
     freshness: FreshnessSettings = Field(default_factory=FreshnessSettings)
 
 
-SECTIONS: dict[str, type[Section]] = {
+SECTIONS: dict[str, type[BaseModel]] = {
     "status_map": StatusMapSettings,
     "matching": MatchingSettings,
     "work": WorkSchedule,
     "leads": LeadSettings,
+    "cards": CardFormats,
     "exam": ExamSettings,
     "tabel": TabelSettings,
     "freshness": FreshnessSettings,
@@ -151,7 +154,7 @@ def load_settings(db: Session) -> AppSettings:
     return AppSettings.model_validate(stored)
 
 
-def save_section(db: Session, key: str, value: dict[str, Any], user_id: int | None = None) -> Section:
+def save_section(db: Session, key: str, value: dict[str, Any], user_id: int | None = None) -> BaseModel:
     """Validate and store one section (the caller commits). Raises KeyError / ValidationError."""
     section = SECTIONS[key].model_validate(value)
     row = db.get(Setting, key)
