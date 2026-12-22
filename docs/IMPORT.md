@@ -8,6 +8,7 @@ Panel ma'lumotni faqat siz yuklagan fayllardan oladi. U Telegram, Google Sheets,
 - [Kursga yozilganlar](#kursga-yozilganlar)
 - [Vaucher ro'yxati](#vaucher-royxati)
 - [Davomat va guruhlar](#davomat-va-guruhlar)
+- [Reklama sarfi](#reklama-sarfi)
 - [Xato kodlari](#xato-kodlari)
 - [Dasturchi uchun](#dasturchi-uchun)
 
@@ -376,6 +377,117 @@ Eng qulayi — har safar oy boshidan bugungacha bo'lgan davrni yuklab, «Ha» de
 | `hidden_columns` | Kunlar orasida yashirilgan yoki nomsiz ustun bor | o'sha ustun |
 | `same_days_twice` | Bir xil kunlar ikki varaqda bor, soatlar qo'shildi | hammasi olindi |
 
+## Reklama sarfi
+
+Meta reklama kabinetidan (Ads Manager) yuklab olinadigan hisobot: qaysi kuni qaysi kampaniyaga qancha pul ketgani.
+
+**Faylni olish:** Ads Reporting (ruscha «Отчеты по рекламе») sahifasida hisobotni bir marta tuzib, saqlab qo'ying. Keyin faqat davrini almashtirasiz.
+
+1. **Breakdown** («Разбивка») ro'yxatidan Campaign name, Ad set name, Ad name va albatta **By time → Day** («По времени → День») ni tanlang.
+2. Ustunlarga Amount spent, Impressions, Link clicks va Leads ni qo'shing. Filtr qo'ymang.
+3. **Export** tugmasida CSV ni yoki «raw data» ko'rinishidagi `.xlsx` ni tanlang, «Include summary row» belgisini olib tashlang.
+4. Faylni Excel'da ochib qayta saqlamasdan yuklang: Excel sana va raqamlarning yozilishini o'zgartirib yuborishi mumkin.
+
+Har safar kamida oxirgi 2 haftani oling: kabinet o'tgan kunlarning raqamini ham aniqlashtirib turadi. Takror kelgan kunlar ikki marta sanalmaydi.
+
+| Maydon | Ustun nomi (misollar) | Majburiymi |
+|---|---|---|
+| Kun | Day, День, Sana; ular bo'lmasa — Reporting starts | ha |
+| Oxirgi kun | Reporting ends | kun o'rnida Reporting starts bo'lsa |
+| Kampaniya | Campaign name, Название кампании | ha |
+| Sarf | Amount spent (USD), Сумма затрат (USD), Потраченная сумма | ha |
+| E'lonlar guruhi | Ad set name, Название группы объявлений | yo'q |
+| E'lon | Ad name, Название объявления | yo'q |
+| Valyuta | Currency, Валюта | yo'q |
+| Ko'rsatishlar | Impressions, Показы | yo'q |
+| Bosishlar | Link clicks, Клики по ссылке; bo'lmasa — Clicks (all), Клики (все) | yo'q |
+| Lidlar | Leads, Лиды; bo'lmasa — On-Facebook leads, Website leads | yo'q |
+| Natijalar | Results, Результаты | yo'q |
+| Natija turi | Result type, Result indicator | yo'q |
+
+Namuna (o'ylab topilgan):
+
+| Campaign name | Ad set name | Ad name | Day | Amount spent (USD) | Impressions | Link clicks | Leads |
+|---|---|---|---|---|---|---|---|
+| Lid - Massaj - dekabr | Toshkent 22-45 | Video 1 | 2026-12-01 | 12.40 | 3180 | 64 | 5 |
+
+### Kunlarga bo'linmagan hisobot
+
+«Day» tanlanmasa, bitta qator butun davrniki bo'ladi: «1–21-dekabr, 100 $». Qaysi kuni qancha ketgani faylda yo'q, panel uni o'zicha taqsimlamaydi va faylni `ads_not_daily` xatosi bilan qaytaradi. Hisobotga **By time → Day** ni qo'shib, qaytadan eksport qiling. Davrning boshi va oxiri bitta kun bo'lsa, fayl olinadi.
+
+### Reklama qatorlari qanday o'qiladi
+
+- **Yakun qatori** (nomlari bo'sh qator) olinmaydi, aks holda sarf ikki barobar chiqardi. Kampaniyaning umumiy qatori va guruhlari birga yozilgan bo'lsa, faqat guruhlari olinadi.
+- **Qo'shimcha bo'linish** (yosh, jins, joylashuv, soat) qo'shib yuboriladi: bitta e'lonning bir kuni panelda bitta qator bo'ladi.
+- **Sana** `2026-12-01` yoki `01.12.2026` ko'rinishida bo'lsin. `12/05/2026` — 12-maymi yoki 5-dekabrmi, noma'lum: panel taxmin qilmaydi, qator xato sanaladi. Shu ustunda `25/12/2026` ham bo'lsa, kun birinchi yozilgani aniq bo'ladi va hammasi o'qiladi.
+- **Raqam** `1,234.56` ham, `1 234,56` ham bo'lishi mumkin. Bo'sh katak va «—» — nol. Sarf manfiy bo'lsa yoki e'lon ko'rsatilgan-u, sarfi bo'sh bo'lsa, qator xato sanaladi.
+- **Valyuta** sarf ustunining nomidan («Amount spent (USD)») yoki alohida valyuta ustunidan olinadi. Ikkalasida ham bo'lmasa, valyutasiz saqlanadi. Har xil valyutalar hech qachon qo'shilmaydi.
+- **Kurs** kampaniya nomidan topiladi: «Lid - Massaj - dekabr», «MASSAJ_22-45». Unda kurs bo'lmasa yoki bir nechta bo'lsa, guruh nomiga qaraladi. Baribir aniq bo'lmasa, kampaniya umumiy sanaladi. «Video» so'zining o'zi kurs emas, reklamaning ko'rinishi deb olinadi.
+
+### Kabinet sanagan lidlar
+
+- «Leads» ustuni bo'lsa, shu olinadi.
+- Bo'lmasa «Results» olinadi, agar «Result type» yoki «Result indicator» ustuni uni lid desa. Natija bosish yoki yozishma bo'lsa, lidlar soni «—» bo'ladi.
+- Natija turi faylda umuman yozilmagan bo'lsa, «Results» lid deb olinadi. Boshqa maqsadli kampaniyalaringiz ham bo'lsa, hisobotga «Leads» ustunini qo'shing.
+
+Bu son ma'lumot uchun: bitta lid narxi kanalga tushgan lidlar bo'yicha hisoblanadi ([KORSATKICHLAR.md](KORSATKICHLAR.md#reklama)).
+
+### Reklama qatorining kaliti
+
+Qator **kun, kampaniya, guruh va e'lon nomi** bo'yicha tanib olinadi. Oxirgi yuklangan fayl to'g'ri sanaladi.
+
+| Yangi faylda | Panelda nima bo'ladi |
+|---|---|
+| O'sha kunning raqami o'zgargan | Qator yangilanadi |
+| Ayrim e'lonlar yo'q | Avvalgi qatorlari qoladi |
+| O'sha kun va kampaniya boshqa kesimda: avval kampaniya bo'yicha edi, endi e'lonlar bo'yicha yoki aksincha | Shu kun va kampaniyaning eski qatorlari o'chirilib, o'rniga yangilari yoziladi, aks holda pul ikki marta sanalardi |
+| Kampaniya, guruh yoki e'lonning nomi o'zgargan | Yangi qator; eski nomdagisi ham qoladi |
+
+**Cheklovlar:**
+
+- Kabinetda nom o'zgartirilsa, eksportda o'tgan kunlar ham yangi nom bilan chiqishi va panelda ikki marta sanalishi mumkin. Nom o'zgargandan keyin faqat o'sha kundan boshlab eksport qiling.
+- Reklama kabineti ikkita bo'lsa, ularni bitta hisobotda eksport qiling: alohida fayllarda bir xil nomli kampaniyalar bir-birini almashtiradi.
+
+### Reklama natijasidagi qo'shimcha sonlar
+
+| Kalit (`summary`) | Ma'nosi |
+|---|---|
+| `first_day`, `last_day` | Fayldagi birinchi va oxirgi kun |
+| `spend` | Olingan jami sarf, har valyuta alohida. Uni kabinetdagi Amount spent yig'indisi bilan solishtiring |
+| `sum_rows` | Olinmagan yakun qatorlari |
+| `merged_rows` | Boshqa qatorga qo'shilgan yoki boshqa varaqda takrorlangan qatorlar |
+| `replaced_rows` | Boshqa kesimda bo'lgani uchun bazadan o'chirilgan eski qatorlar |
+| `campaigns_without_course` | Nomidan kursi topilmagan kampaniyalar (ko'pi bilan 50 tasi) |
+| `sheets`, `skipped_sheets` | O'qilgan va o'qilmagan varaqlar |
+
+`sum_rows` va `merged_rows` import tarixida «o'zgarmagan» qatorlar ichida sanaladi.
+
+### Ustun nomlari qayerda tekshirilgan
+
+Nomlar 2026-12-22 da ochiq manbalardan tekshirildi, qavsda — manbaning o'z sanasi. Meta'ning yordam sahifalari dasturga to'liq ochilmaydi, ularda faqat sarlavhalar ko'rindi.
+
+| Manba | Nimani tasdiqlaydi |
+|---|---|
+| [Ours Privacy](https://docs.oursprivacy.com/docs/channels/import-meta-ads) | Campaign name, Ad set name, Ad name, Amount spent (USD), Impressions, Clicks (all), Results, Reporting starts, Reporting ends; By time → Day |
+| [Explore My Data](https://exploremydata.com/dashboards/facebook-ads-dashboard) | shular (Clicks (all) dan tashqari), Link clicks, Result indicator |
+| [Reportiful](https://reportiful.com/guide/) (2026-10-14) | Day, Link clicks, Reporting starts, Reporting ends; By time → Day |
+| [NRE](https://github.com/nextreport-app/NRE/pull/550) (2026-10-22), [Meta Ads report generator](https://github.com/saizul/meta-ads-report-generator) | Day, Result type |
+| [marlin-gantt](https://github.com/KimberleyMarlin/marlin-gantt/pull/175) (2026-11-24) | Leads, Result indicator, Currency; yakun qatorida nomlar bo'sh |
+| [Dashops](https://dashops.io/resources/meta-ads-performance-report-template) (2026-11-26) | Leads, Link clicks, Results |
+| [LeadSync](https://leadsync.me/blog/how-to-check-facebook-ad-leads/) (2026-07-10), [Benly](https://benly.ai/learn/dimensions-metrics/facebook-ads-dimensions-metrics) (2026-04-14) | On-Facebook leads |
+| [Meta yordami](https://www.facebook.com/business/help/674769555983979) | Link clicks va Clicks (all) — ikki xil son |
+| [NestScale](https://nestscale.com/blog/facebook-ads-reporting.html) (2026-07-24), [Polymer](https://www.polymersearch.com/blog/how-to-analyze-facebook-ads) (2024-01-29), [EA market testing](https://globalimpact.gitbook.io/untitled/marketing-and-testing-opportunities-tools-tips/collecting-data-trial-outcomes/facebook-meta-ads-interface) | Include summary row; yakun qatorida kampaniya nomi bo'sh (oxirgisi) |
+| [Hey Sage](https://www.heysage.com.au/meta-ads-report) (2026-12), [NestScale](https://nestscale.com/blog/facebook-ads-reporting.html) | CSV va «raw data» `.xlsx` |
+| [SCAN](https://help.scananalytics.ru/ruchnaya-zagruzka-dannyh-po-reklame-iz-facebook-ads/) | Название кампании, Название группы объявлений, Название объявления, Сумма затрат (USD), Показы, Клики по ссылке; oxirgi 2 haftani olish |
+| [ROMI center](https://help-ru.romi.center/facebook-opisanie-connectora-polei-i-metric) | Название кампании, Название группы объявлений, Название объявления, Показы, Клики (все) |
+| [Aksanov: kabinet](https://aksanov.digital/blog/meta-ads/interface-kabineta) (2026-09-10), [tahlil](https://aksanov.digital/kak-analizirovat-reklamu-v-facebook-ads) (2026-09-14) | Сумма затрат, Показы, Клики по ссылке, Результаты; Разбивка → День |
+| [Roman.ua](https://roman.ua/smm/reklama-v-facebook/) (2023-06-05) | По времени → День |
+| [Teletype](https://teletype.in/@irina.poleznaya/qUuNLl8nesY) (2021-08-13) | Клики по ссылке, Клики (все) |
+| [Spark](https://spark.ru/startup/mnews-agency/blog/74241/kak-analizirovat-targetirovannuyu-reklamu) (2021-03-23) | Результаты, Потраченная сумма |
+| [Netologiya](https://netology.ru/blog/facebook-glavnye-metriki) (2017-11-17), [SMMplanner](https://smmplanner.com/blog/kak-otsienit-effiektivnost-rieklamy-v-instaghramie-mietriki-i-instrumienty/amp/) (2021-04-14) | Лиды; birinchisida Потраченная сумма ham |
+
+[TEKSHIRILSIN] Currency nomi faqat bitta manbada uchradi. Reporting starts, Reporting ends, Result type, Result indicator va Currency ning ruscha nomi topilmadi. Panel «Дата начала отчетности», «Дата окончания отчетности», «Тип результата», «Индикатор результата» va «Валюта» ni taniydi. Kabinetda boshqacha yozilgan bo'lsa, ustun ustada qo'lda tanlanadi.
+
 ## Xato kodlari
 
 Server kod qaytaradi, matnini interfeys lug'ati beradi. `{…}` — kod bilan birga keladigan qiymat.
@@ -393,6 +505,7 @@ Server kod qaytaradi, matnini interfeys lug'ati beradi. `{…}` — kod bilan bi
 | `header_not_found` | Sarlavha qatori topilmadi. Birinchi qatorga ustun nomlarini yozing |
 | `no_rows` | Jadvalda sarlavhadan boshqa narsa yo'q |
 | `all_rows_failed` | Hamma qatorda xato. Ko'pincha noto'g'ri ustun tanlangani uchun; bazadagi ro'yxat o'zgarmadi |
+| `ads_not_daily` `{first}`, `{last}` | Reklama hisoboti kunlarga bo'linmagan. Ads Manager'da **By time → Day** ni qo'shib, qaytadan eksport qiling |
 | `kind_not_supported` `{kind}` | Bu turdagi fayl hali qo'llab-quvvatlanmaydi |
 | `file_missing` | Yuklangan fayl serverda topilmadi. Qaytadan yuklang |
 | `interrupted` | Import paytida server qayta ishga tushgan. Qaytadan yuklang |
@@ -427,6 +540,13 @@ Server kod qaytaradi, matnini interfeys lug'ati beradi. `{…}` — kod bilan bi
 | `name_unreadable` | Ism o'rnida o'qib bo'lmaydigan yozuv | ha |
 | `no_name` | Ism yo'q yoki uni o'qib bo'lmaydi | yo'q |
 | `date_invalid` | Sanani o'qib bo'lmadi, bo'sh qoldirildi | ha |
+| `campaign_missing` | Guruh yoki e'lon nomi bor, kampaniya nomi yo'q | yo'q |
+| `day_invalid` | Reklama kuni yo'q yoki aniq emas (masalan, `12/05/2026`) | yo'q |
+| `row_not_daily` | Sarf bir necha kunniki yoki davrning oxiri yozilmagan | yo'q |
+| `spend_invalid` | Sarf o'qilmadi, manfiy yoki e'lon ko'rsatilgan-u, sarfi bo'sh | yo'q |
+| `currency_conflict` | Ustun nomidagi va valyuta ustunidagi valyuta har xil yoki bitta e'lonning bir kuni ikki xil valyutada | yo'q |
+| `currency_invalid` | Valyuta ustunida `USD` kabi uch harfli kod emas, boshqa yozuv | ha |
+| `number_invalid` | Ko'rsatishlar, bosishlar yoki lidlar soni o'qilmadi | ha, bu son «—» bo'ladi |
 
 ## Dasturchi uchun
 
@@ -440,6 +560,7 @@ Kod — `backend/app/services/importers`:
 | `mapping.py`, `wizard.py` | Ustun takliflari, javobni tekshirish va eslab qolish, usta sahifasi |
 | `snapshot.py` | Qatorlarni kalit bo'yicha yozish (`upsert`), to'liq ro'yxat (`leave_out`) |
 | `detect.py`, `registry.py` | Turini aniqlash, importerlar ro'yxati |
+| `ads.py` | Reklama sarfi: yakunlar, kesimlar, valyuta, lidlar |
 | `freshness.py` | Har manbaning oxirgi yangilangan vaqti |
 
 **Yangi jadval turi qo'shish:** `TabularImporter`dan meros olib, `kind`, `fields`, `marker` va `run` ni yozing, so'ng `registry.py` ga bitta qator qo'shing. Namuna — `sheet.py`. Usta, saqlangan javob, turni aniqlash, xatolar va fayl bilan ishlash o'zi ishlaydi.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.models.enums import ImportKind
+from app.services.importers.ads import AdsImporter
 from app.services.importers.attendance import AttendanceImporter
 from app.services.importers.base import Importer, ImportFailed
 from app.services.importers.mapping import TabularImporter
@@ -10,7 +11,13 @@ from app.services.importers.sheet import SheetImporter
 from app.services.importers.telegram_export import TelegramImporter
 from app.services.importers.voucher import VoucherImporter
 
-_ALL: tuple[Importer, ...] = (SheetImporter(), TelegramImporter(), VoucherImporter(), AttendanceImporter())
+_ALL: tuple[Importer, ...] = (
+    SheetImporter(),
+    TelegramImporter(),
+    VoucherImporter(),
+    AttendanceImporter(),
+    AdsImporter(),
+)
 
 IMPORTERS: dict[ImportKind, Importer] = {importer.kind: importer for importer in _ALL}
 
