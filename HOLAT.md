@@ -1,11 +1,11 @@
 # HOLAT — TTA nazorat paneli
-Yangilandi: 2026-12-22 15:25 (Toshkent) · **ISH TO'XTATILGAN: egasi to'xtatishni so'radi.** «Davom et» deganidan keyin shu joydan davom etiladi. Soatlik vazifa pauzada.
+Yangilandi: 2026-12-29 00:10 (Toshkent) · Ishchi: asosiy · Egasi «davom ettir» dedi, ish davom etmoqda; muddat — bugun 06:00
 
 ## Bir qarashda
 - Bajarildi: 4 / 23 band (17%) — yozilgan, mustaqil ko'rikdan o'tgan va topilmalari tuzatilgan
 - Yana 16 band yozilib, `main` ga qo'yilgan; mustaqil ko'rigi hali tugamagan
 - Qolgani 3 band: tezlik (boshlangan), xavfsizlik ko'rigi, foydalanuvchi qo'llanmasi
-- To'xtagan joyi: importlar, API va sahifalarning mustaqil ko'riklari yarim yo'lda qoldi — yordamchi ishchilarning haftalik limiti tugadi, u 29-dekabr soat 01:00 da yangilanadi
+- Hozir: importni tezlashtirish va yarim qolgan mustaqil ko'riklar
 
 ## Ko'rishga tayyor
 - [Bosh sahifa](docs/skrinshotlar/02-bosh-sahifa-telefon.png), [lid kartochkasi](docs/skrinshotlar/03-lidlar-kartochka-telefon.png), [voronka](docs/skrinshotlar/05-voronka-telefon.png), [vaucher solishtirish](docs/skrinshotlar/06-vaucher-telefon.png), [reklama](docs/skrinshotlar/09-reklama-telefon.png) — telefondagi ko'rinishi, sintetik ma'lumot bilan (sahifalar hali mustaqil ko'rikda)
@@ -21,7 +21,7 @@ Yangilandi: 2026-12-22 15:25 (Toshkent) · **ISH TO'XTATILGAN: egasi to'xtatishn
 
 ## Muammolar
 - **Import sekin.** 200 000 lidli sinov bazasida 50 000 qatorli jadval 96 soniya, vaucher ro'yxati 465 soniya yuklandi (kompyuter shu payt boshqa ishlar bilan ham band edi). Talab — 60 soniya. Hali tuzatilmagan.
-- GitHub'dagi sahifa testlari oxirgi tekshirilgan ishga tushishda (`5639327`) yiqilgan. Topilgan sabablari tuzatildi (eng muhimi: turi aniqlanmagan fayl yuklansa, bosh sahifa ochilmay qolardi), lekin tuzatishdan keyingi natija hali ko'rilmagan.
+- 22-dekabrdagi oxirgi nusxa toza serverga o'rnatilmasdi (yig'ishda sinov sozlamasi fayli yetishmasdi). Tuzatildi; GitHub'dagi o'rnatish sinovi qayta tekshirilyapti.
 - Parallel ishchi sinov paytida xato qildi: buyruqdagi `*` belgisi sabab 4 ta so'rov begona saytga (`sync.sh`) ketib qolgan. Ichida faqat o'ylab topilgan ma'lumot bor edi (sinov logini, soxta jadval). Keyingi sinovlar faqat shu kompyuterning o'ziga cheklandi. Batafsil — [JURNAL.md](JURNAL.md).
 
 ## Bosqichlar

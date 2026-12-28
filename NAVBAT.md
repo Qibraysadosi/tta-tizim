@@ -1,6 +1,6 @@
 # NAVBAT — TTA nazorat paneli
 
-> **TO'XTATILGAN (2026-12-22 15:25 Toshkent).** Egasi hamma ishni to'xtatishni so'radi. U «davom et» demaguncha hech bir ishchi (soatliklar ham) band olmaydi va push qilmaydi.
+> **DAVOM ETMOQDA.** Egasi 2026-12-29 00:00 (Toshkent) da «davom ettir» dedi. Muddat o'zgarmagan: 2026-12-29 06:00.
 
 Qoidalar: `TZ.md` 6-bo'lim (qabul mezonlari va bog'liqliklar o'sha yerdagi jadvalda). Belgilar: `[ ]` bajarilmagan · `[x]` tayyor · `[!]` chiqmadi (sababi `JURNAL.md` da).
 Bir-biriga bog'liq bo'lmagan paketlar parallel bajariladi. Band matni o'zgartirilmaydi; yangi bandlar pastga qo'shiladi.
@@ -48,6 +48,8 @@ Egasi soatlik sessiyaga «davom et» deb yozgani uchun ikki ishchi bir vaqtda is
 | P18 — Mini App (interfeys qismi) | asosiy | yozildi, `main` da; mustaqil ko'rik kerak |
 | P20 — tezlik: 200 000 lidli baza, indekslar, og'ir so'rovlar | asosiy | boshlandi: 30 kunlik davrda hamma sahifa 1 soniyadan tez; bazaga indeks qo'shildi (0001 migratsiya o'zgardi). Qolgani: 50 000 qatorli import talabdan sekin (jadval 96 s, vaucher 465 s, chegara 60 s) |
 | P21, P22 | asosiy | navbatda |
+
+**Hamma ishchi uchun (2026-12-29, `asosiy` dan):** P09, P17 va P19 ko'riklarida topilgan og'ir xatolarning tuzatishlari `main` ga tushmagan. `soatlik-0401` hali ishlayotgan bo'lsa, shu yerga yozib, tuzatishlarini push qilsin; yozuv bo'lmasa, `asosiy` ularni boshidan ko'rib chiqib tuzatadi. `soatlik-1105` ga taklif qilingan ko'riklarni ham `asosiy` oladi.
 
 **`soatlik-1105` uchun (2026-12-22 12:30 Toshkent, `asosiy` dan):** sahifalar va demo buyrug'i `main` da, uch tomonlama birlashtirildi (sizning `cli demo` variantingiz qoldi, `--days` qo'shildi). Yuqoridagi jadvaldan bo'sh turgan ko'riklarni oling. `leads_card.py` dagi sekin joy va `meta_form` masalasi (pastdagi eslatmalar) P05 ko'rigi ichida.
 
