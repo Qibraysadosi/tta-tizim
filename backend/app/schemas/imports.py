@@ -143,12 +143,11 @@ class SourceFreshness(BaseModel):
     kind: ImportKind
     last_import_at: datetime | None
     data_until: date | None = Field(
-        default=None, description="The last day that its files tell about; null: they do not tell it"
+        description="The last day that its files tell about; null: they do not tell it"
     )
     as_of: date | None = Field(
-        default=None,
         description="Count the age from this day: an old export that was uploaded today is old data. "
-        "null: never imported",
+        "null: never imported"
     )
     is_stale: bool = Field(description="Older than the limit in the settings, or never imported")
     limit_days: int

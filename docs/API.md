@@ -309,7 +309,7 @@ if __name__ == "__main__":
 ## Bilib qo'ying
 
 - **Eksportni ham davom ettiring.** Bot o'chib turgan paytdagi lid va izohlar faqat eksport bilan to'ladi. Lid ikki marta sanalmaydi.
-- **Lidlarni jonli yuborsangiz, hodisalarni ham yuboring** yoki guruh eksportini har kuni yuklang. Aks holda panel javobni ko'rmaydi va javob berilgan lidni ham «qarovsiz» deb hisoblaydi.
+- **Lidlarni jonli yuborsangiz, hodisalarni ham yuboring** yoki guruh eksportini har kuni yuklang. Aks holda panel javoblarni bilmaydi: shu lidlarga «—» qo'yadi va qarovsizmi-yo'qmi, ayta olmaydi.
 - **Bot aytgani eksportdan ustun.** Shu lid keyin eksportda ham kelsa, bot yuborgan maydonlar (ism, telefon, yosh, tuman, kurs) kartochkada boshqacha yozilgan yoki umuman bo'lmasa ham, o'chib ketmaydi. Kartochkadan o'qilganlari esa post tahrirlansa, u bilan yangilanadi. `source` ham almashmaydi, faqat `other` o'rniga kartochka ko'rinishidan aniqlangan manba yoziladi.
 - **Eksport tayyorlanib, yuklanguncha** bot yuborgan reaksiyalar ham joyida qoladi: eksportdagi eng oxirgi vaqtdan keyingisini panel «olib tashlangan» deb hisoblamaydi.
 - **Olib tashlangan reaksiyani** API bilan bildirib bo'lmaydi. Uni keyingi guruh eksporti tuzatadi.

@@ -3850,12 +3850,12 @@ export interface components {
              * Data Until
              * @description The last day that its files tell about; null: they do not tell it
              */
-            data_until?: string | null;
+            data_until: string | null;
             /**
              * As Of
              * @description Count the age from this day: an old export that was uploaded today is old data. null: never imported
              */
-            as_of?: string | null;
+            as_of: string | null;
             /**
              * Is Stale
              * @description Older than the limit in the settings, or never imported
