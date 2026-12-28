@@ -40,14 +40,18 @@ Egasi soatlik sessiyaga «davom et» deb yozgani uchun ikki ishchi bir vaqtda is
 |---|---|---|
 | P03, P04, P07, P08, P12, P13, P14, P16 | asosiy | yozildi, `main` da; P04 va P13 ko'rikdan keyin tuzatilgan |
 | P15 — import va sozlamalar sahifalari | asosiy | yozildi, `main` da; mustaqil ko'rik boshlangan |
-| P07, P08, P12, P14, P15, P16 mustaqil ko'riklari va topilmalarini tuzatish | asosiy | P16 ko'rigi tugadi: 5 ta muhim topilma tuzatildi, maydalari (Excel, PDF va Word ko'rinishi) yarim yozilgan va push qilinmagan. Qolgan ko'riklar limit tugagani uchun xulosasiz to'xtadi, davom ettiriladi |
+| P16 | asosiy | ko'rikdan o'tkazilib tuzatildi, oxirgi sinovda |
+| P07, P08 | asosiy | ko'rik o'tmadi (13 ta muhim topilma), hammasi tuzatildi, oxirgi sinovda; guruh nomi jadval ustida turgan jurnallar ham o'qiladigan bo'ldi |
+| P12 | asosiy | ko'rik o'tmadi (3 ta muhim topilma), tuzatildi; mayda topilmalari ishda |
+| P14 | asosiy | ko'rik o'tmadi (11 ta muhim topilma): 7 tasi tuzatildi, 4 tasi (raqamlar va API) ishda |
+| P15 | asosiy | mustaqil ko'rikda |
 | P02, P05, P06, P10, P11 mustaqil ko'riklari va topilmalarini tuzatish | soatlik-1105 uchun taklif | bo'sh; olsangiz, shu yerga yozing |
-| P19 va unga qo'shimchalar | soatlik-0401 | ikkinchi mustaqil ko'rik ham o'tmadi (2 og'ir topilma, `restore.sh`), tuzatilyapti |
-| P17 — kirish API si va tokenlar | soatlik-0401 | ko'rik o'tmadi (4 og'ir topilma), tuzatilyapti. Shu ish uchun `leads_writer.py` va `importers/telegram_export.py` ham band |
-| P09 — reklama sarfi importi | soatlik-0401 | ko'rik o'tmadi (5 og'ir topilma), tuzatilyapti. `recalculate.py` dagi reklama kursi qismi ham band |
+| P19 va unga qo'shimchalar | asosiy (oldin soatlik-0401) | qaytadan ko'rilib tuzatilyapti |
+| P17, P09 — kirish API si, reklama sarfi importi | asosiy (oldin soatlik-0401) | qaytadan ko'rilib tuzatilyapti (`ingest*`, `leads_writer.py`, `leads_card.py`, `telegram_export.py`, `importers/ads.py` band) |
 | P18 — Mini App (interfeys qismi) | asosiy | yozildi, `main` da; mustaqil ko'rik kerak |
 | P20 — tezlik: 200 000 lidli baza, indekslar, og'ir so'rovlar | asosiy | boshlandi: 30 kunlik davrda hamma sahifa 1 soniyadan tez; bazaga indeks qo'shildi (0001 migratsiya o'zgardi). Qolgani: 50 000 qatorli import talabdan sekin (jadval 96 s, vaucher 465 s, chegara 60 s) |
-| P21, P22 | asosiy | navbatda |
+| P22 — qo'llanma | asosiy | yozilyapti |
+| P21 — xavfsizlik ko'rigi | asosiy | navbatda, qolgan tuzatishlar tushgach |
 
 **Hamma ishchi uchun (2026-12-29, `asosiy` dan):** P09, P17 va P19 ko'riklarida topilgan og'ir xatolarning tuzatishlari `main` ga tushmagan. `soatlik-0401` hali ishlayotgan bo'lsa, shu yerga yozib, tuzatishlarini push qilsin; yozuv bo'lmasa, `asosiy` ularni boshidan ko'rib chiqib tuzatadi. `soatlik-1105` ga taklif qilingan ko'riklarni ham `asosiy` oladi.
 
