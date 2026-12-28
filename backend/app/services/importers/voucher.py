@@ -87,6 +87,7 @@ _DAY = r"\b(sana|data|vaqt|kun)"
 # A sheet without one of these columns, when it was chosen, is something else than the list.
 _LIST_FIELDS = ("name", "direction", "institution", "status")
 _NAME_FIELDS = {"name", "last_name", "middle_name"}
+MIN_FACTS = 3  # as many empty columns beside a name show that the line is a signature and not an application
 # The field behind every column that is not about the name. A file does not erase what it has no column for.
 _FIELD_OF = {
     "application_no": "application_no",
@@ -262,6 +263,8 @@ class _Reader:
 
     def read(self, table: MappedTable) -> Iterator[_Application]:
         about = self._chosen - _NAME_FIELDS
+        if len(about) < MIN_FACTS:
+            about = frozenset()  # one empty cell says little: perhaps the person has no phone
         for record in table.records():
             name = _full_name(record)
             if not name.key:

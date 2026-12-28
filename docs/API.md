@@ -80,7 +80,7 @@ Shunda tartibi ham ahamiyatsiz: avval bot yuborsa ham, avval eksport yuklansa ha
 
 **ID ni har yuborishda yangidan o'ylab topmang** (UUID, hozirgi vaqt): qayta yuborilganda ikkinchi lid paydo bo'ladi. Kanalga postni botning o'zi joylasa, avval joylang, keyin Telegram javobidagi `message_id` bilan panelga yuboring.
 
-> **Bot uchun maslahat** `[TEKSHIRILSIN]` (Telegram hujjatidan onlayn tekshirilmagan). Guruhdagi nusxada `is_automatic_forward` belgisi va `forward_origin.message_id` bor — bu kanaldagi postning raqami. Reaksiyalarni ko'rish uchun bot guruhda administrator bo'lishi va `message_reaction` yangilanishlarini so'rashi kerak. Manba: [Telegram Bot API](https://core.telegram.org/bots/api).
+> **Bot uchun maslahat.** Guruhdagi nusxada `is_automatic_forward` belgisi bor, kanaldagi postning raqami esa `forward_origin.message_id` da `[TEKSHIRILSIN]`. Reaksiyalarni ko'rish uchun bot guruhda administrator bo'lishi va `allowed_updates` da `message_reaction` ni alohida so'rashi kerak; botlar qo'ygan reaksiya haqida xabar kelmaydi. Manba: [Telegram Bot API](https://core.telegram.org/bots/api) (2026-12-29).
 
 ## Lid yuborish
 

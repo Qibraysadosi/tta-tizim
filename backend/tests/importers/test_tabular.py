@@ -551,6 +551,7 @@ def test_identity_documents_are_never_offered(title: str) -> None:
         ("Sanasi", ["15.03.98", "01.12.75", "02.02.99"], True),  # read as 2098, 2075, 2099
         ("Yili", [1998, "2004", 1975], True),
         ("Sanasi", ["15.03.2026", "01.12.2026", "02.02.1999"], False),
+        ("Sanasi", ["15.03.1026"], False),  # a typing error, the only row says nothing about the column
         ("O'quv yili", [2026, 2026, 2027], False),
         ("Ariza raqami", [1998, 1999, 2000], False),
         ("Sarf", [25000, "31000", 36500], False),  # as day numbers of Excel these are 1968, 1984 and 1999

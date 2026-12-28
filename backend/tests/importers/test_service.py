@@ -254,6 +254,19 @@ def test_a_shorter_list_can_be_the_full_one(imports: Imports, db: Session) -> No
     assert active(db) == 30
 
 
+def test_the_answer_counts_only_for_the_columns_it_was_asked_about(imports: Imports, db: Session) -> None:
+    """With the courses taken for names all 30 people would go, and nobody was told that."""
+    imports.load(people(30))
+    batch = imports.run(imports.upload(people(10)).batch)
+    assert batch.summary["params"] == {"missing": 20, "stored": 30}
+    columns, full = {"name": "tanlagan kursi", "phone": "telefon raqami"}, {"full_snapshot": True}
+    batch = imports.run(imports.agree(batch, columns=columns, options=full))
+    assert batch.summary == {"code": "looks_partial", "params": {"missing": 30, "stored": 30}}
+    assert active(db) == 30
+    done = imports.run(imports.agree(batch, columns=columns, options=full))
+    assert (done.status, done.summary["left_out"]) == (ImportStatus.DONE, 30)
+
+
 def test_small_lists_shrink_without_a_question(imports: Imports, db: Session) -> None:
     imports.load(people(10))
     assert imports.run(imports.upload(people(5)).batch).status == ImportStatus.DONE  # 5 people

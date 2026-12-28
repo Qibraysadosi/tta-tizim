@@ -61,6 +61,7 @@ _PERSONAL_NUMBER = re.compile(
 # And the form of a date of birth. Nobody applied, learned or advertised that long ago, and "15.03.98" is read
 # as 2098. A number is a year only below a title that says so: "Yili".
 BIRTH_AGE = timedelta(days=15 * 365)
+FIRST_BIRTH = 1930
 _YEAR_TITLE = re.compile(r"\b(yil|god|year)")
 _YEAR = re.compile(r"(19[3-9]|20[0-3])\d")
 _TOTAL = re.compile(
@@ -309,7 +310,8 @@ def _is_birth(cell: Cell, *, has_years: bool) -> bool:
     if text.isdecimal():  # otherwise an amount such as 25 000 would be a day of 1968
         return has_years and _YEAR.fullmatch(text) is not None and int(text) < (today - BIRTH_AGE).year
     day = parse_date(cell) if isinstance(cell, str | date) else None
-    return day is not None and abs(day - today) > BIRTH_AGE
+    # Nobody was born in 1026: that is a typing error in another day, and the column would vanish with it.
+    return day is not None and day.year >= FIRST_BIRTH and abs(day - today) > BIRTH_AGE
 
 
 def _headers(cells: Row) -> tuple[Header, ...]:

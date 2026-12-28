@@ -53,7 +53,7 @@ Har bir hududda yana bitta umumiy qator bor, masalan «Samarqand viloyati (tuman
 ### Tasdiqlanmagan o'zgarishlar
 
 1. **Samarqand tumani.** Senat 2026-yil 8-avgustda tumanni tugatishni ma'qullagan, yeri Samarqand shahri va qo'shni tumanlarga o'tadi. Qaror qachon kuchga kirgani — [TEKSHIRILSIN]. Lug'atda qoldirildi: bu nom lidlarda va vaucher ro'yxatida hali uchrashi mumkin.
-2. **Sirdaryo viloyati.** 2026-yil 2-dekabrda uni «Turon viloyati» deb nomlash taklif qilingan. Qonun qabul qilingani — [TEKSHIRILSIN]. «Turon viloyati» yozuvi hozirdan Sirdaryo deb taniladi, ko'rinadigan nom o'zgarmagan.
+2. **Sirdaryo viloyati.** 2026-yil 2-dekabrda uni «Turon viloyati» deb nomlash taklif qilingan, 25-dekabrdagi Murojaatnomada esa Toshkent viloyatining unga yaqin tumanlari ham Turonga o'tkazilishi aytilgan ([Daryo](https://daryo.uz/2026/12/25/toshkent-viloyatining-ayrim-hududlari-yangi-turon-viloyati-tarkibiga-otkaziladi/), 2026-12-29 da ko'rilgan). Qaysi tumanlar o'tishi va qonun qabul qilingani — [TEKSHIRILSIN]. «Turon viloyati» yozuvi hozirdan Sirdaryo deb taniladi, ko'rinadigan nom o'zgarmagan.
 3. **Yangi Toshkent.** 2026-yil 10-noyabrdagi farmon bilan alohida hokimlik tuzilmoqda, hududiy maqomi hali belgilanmagan — [TEKSHIRILSIN]. Shu sabab alohida qator yo'q, bunday yozuv «tanilmadi» bo'ladi.
 
 2026-yilda Zarafshon, Qiziriq, Guliston va Shirin bo'yicha chiqqan xabarlar faqat chegaraga tegishli, ro'yxatga ta'sir qilmaydi.

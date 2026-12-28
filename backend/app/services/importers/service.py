@@ -299,6 +299,10 @@ def submit_mapping(
     except ImportFailed as error:
         raise ApiError(422, error.code, **error.params) from error
     mapping.check_columns(answer.columns, headers, importer.fields)
+    # "Is it the whole list?" is answered only by somebody who was told how many people are missing, and with
+    # other columns these would be others.
+    was_asked = batch.summary.get("code") == "looks_partial"
+    is_answer = was_asked and batch.mapping is not None and batch.mapping.columns == answer.columns
     batch.mapping = mapping.save_mapping(
         db,
         importer.kind,
@@ -308,8 +312,6 @@ def submit_mapping(
         options=mapping.check_options(answer.options, importer.options),
         user_id=user.id if user else None,
     )
-    # "Is it the whole list?" is answered only by somebody who was told how many people are missing.
-    is_answer = batch.summary.get("code") == "looks_partial"
     batch.options = {**batch.mapping.options, CONFIRMED: is_answer}
     batch.status = ImportStatus.RUNNING
     batch.summary = {}

@@ -611,6 +611,14 @@ def test_lines_below_the_list_are_no_applications(
     assert [(error["row"], error["code"]) for error in batch.errors] == [(n, "only_name") for n in (5, 6, 7)]
 
 
+def test_few_columns_do_not_tell_a_signature_from_a_person(imports: Imports, db: Session) -> None:
+    """Whoever has no phone would be left out, and a complete list would even let go who was there before."""
+    rows = ("Алиев Вали", "00 111 11 11"), ("Умаров Саид", None), ("Каримова Дилноза", None)
+    batch = imports.upload(xlsx(("Ф.И.Ш.", "Телефон"), *rows), kind=ImportKind.VOUCHER).batch
+    batch = imports.run(imports.agree(batch, columns={"name": "f i sh", "phone": "telefon"}))
+    assert (counts(batch), names(citizens(db))) == ((3, 0, 0, 0), ["Aliyev", "Umarov", "Karimova"])
+
+
 def test_list_of_nothing_but_names_is_read(imports: Imports, db: Session) -> None:
     content = xlsx(("Фуқаронинг Ф.И.Ш.", "Телефон"), ("Алиев Вали", "00 111 11 11"), ("Умаров Саид", None))
     batch = imports.upload(content, kind=ImportKind.VOUCHER).batch

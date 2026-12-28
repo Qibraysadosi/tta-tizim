@@ -268,7 +268,7 @@ Ariza raqami bo'lsa — shu raqam bo'yicha. Bo'lmasa — F.I.Sh. (otasining ismi
 
 Adashib ariza raqami o'rniga «Т/р» tanlansa yoki bitta raqam turli arizalarda uchrasa, u kalit bo'lmaydi va saqlanmaydi. Aks holda keyingi faylda bir odamning ma'lumoti boshqasiga yozilib ketardi.
 
-Ismdan boshqa hech narsasi yo'q qator ariza deb olinmaydi (`only_name`): jadval ostidagi «Mas'ul xodim: …» kabi yozuv shunday ko'rinadi.
+Ismdan boshqa hech narsasi yo'q qator ariza deb olinmaydi (`only_name`): jadval ostidagi «Mas'ul xodim: …» kabi yozuv shunday ko'rinadi. Ismdan tashqari 3 tadan kam ustun tanlangan bo'lsa, bu qoida ishlamaydi: telefoni yozilmagan odam tushib qolardi.
 
 ### Bizning fuqarolar va guruhlar
 
