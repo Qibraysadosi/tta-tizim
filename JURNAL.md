@@ -43,3 +43,11 @@ Har bir sikl uchun 2–5 qator: vaqt (UTC), ishchi, nima qilindi. Yangi yozuv pa
 - Import tezlashtirildi: solishtirish dvigateli, ismlarni va Excel faylni o'qish. GitHub serverida 200 000 lidli bazaga 50 000 qatorli jadval 14 soniyada, vaucher ro'yxati 40 soniyada yuklandi (talab — 60).
 - Foydalanuvchi qo'llanmasi (`docs/QOLLANMA.md`) yozildi. GitHub'dagi testlar parallel ishlaydigan bo'ldi: 28 daqiqa o'rniga taxminan 10 daqiqa.
 - Ketyapti: P21 xavfsizlik ko'rigi, P05+P03 ko'rigi, TZ bo'yicha qabul tekshiruvi, P12/P14/P15 tuzatishlari.
+
+## 2026-12-28 21:25–23:05 UTC · asosiy
+- Ko'riklar tugadi: P03, P05 (6 ta asosiy topilma), P21 (xavfsizlik: 1 ta asosiy, 15 ta mayda) va TZ bo'yicha qabul tekshiruvi (186 talab: 144 bajarilgan, 18 ataylab boshqacha, 18 chala, 2 yo'q, 4 tasini bu yerda tekshirib bo'lmaydi). Hamma asosiy topilma tuzatildi.
+- Eng muhimlari: operator yashirin raqamni qidiruv bilan topa olardi (cheklandi); reklama posti lid bo'lib tushardi; ovozli xabar javob sanalmasdi; javoblari yuklanmagan lidlar «qarovsiz» ko'rinardi; noto'g'ri ustun bilan yuklangan qatorlar tuzatilgandan keyin ham hisobda qolardi; telefoni boshqa odam «bor» deb belgisiz chiqardi.
+- Qo'shildi: bosh sahifada «Ma'lumot sifati», zaxira nusxa to'xtasa ogohlantirish, kirishdan Word tabelgacha bitta brauzer testi, `docs/XAVFSIZLIK.md`.
+- `81a1cad`: GitHub'da hamma test yashil (Python 3.11 va 3.13, SQLite va PostgreSQL, brauzer testlari, Docker o'rnatish sinovi).
+- 22:00 da ish muhiti qayta ishga tushdi, yarmida qolgan ishchilar davom ettirildi, hech narsa yo'qolmadi.
+- Ketyapti: import tuzatishlarini va raqamlarni ikkinchi marta mustaqil tekshirish, qo'llanma va rasmlar, lidlar ro'yxatini Excel qilish.

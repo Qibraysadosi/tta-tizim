@@ -110,29 +110,29 @@ Talab (TZ 4.14): 200 000 lid bilan asosiy sahifalar 1,5 soniyadan tez ochiladi, 
 
 **Qanday o'lchanadi.** GitHub → Actions → «Speed» → «Run workflow». Bo'sh PostgreSQL 16 ikki yillik o'ylab topilgan 200 000 lid bilan to'ldiriladi, keyin `backend/scripts/bench.py` (sahifalar) va `backend/scripts/bench_imports.py` (importlar) ishlaydi; chegaradan oshsa, ish qizil bo'ladi. Baza sozlamalari standart. Kod o'zgarsa va tezlikka shubha tug'ilsa, shu ishni qayta ishga tushiring.
 
-**Natija** (2026-12-29, commit `231fb24`, GitHub'ning oddiy `ubuntu-latest` mashinasi). Sahifa — uning eng sekin so'rovi, millisekund:
+**Natija** (2026-12-29, commit `a95dbaa`; GitHub'ning `ubuntu-latest` mashinasi: 4 yadro, 16 GB, AMD EPYC 7763). Sahifa — uning eng sekin so'rovi, millisekund:
 
 | Sahifa | 30 kun | 365 kun | 730 kun |
 |---|---|---|---|
-| Bosh sahifa | 236 | 480 | 437 |
-| Lidlar | 27 | 85 | 97 |
-| Lid kartochkasi | 21 | 17 | 16 |
-| Operatorlar | 59 | 527 | 999 |
-| Voronka | 153 | 355 | 525 |
-| Vaucher solishtirish | 162 | 159 | 185 |
-| Guruhlar | 120 | 115 | 117 |
-| Tabel | 269 | 372 | 367 |
-| Reklama | 96 | 292 | 263 |
-| Ma'lumot sifati | 21 | 324 | 404 |
+| Bosh sahifa | 305 | 630 | 517 |
+| Lidlar | 36 | 100 | 116 |
+| Lid kartochkasi | 20 | 19 | 19 |
+| Operatorlar | 77 | 683 | 1 251 |
+| Voronka | 191 | 484 | 742 |
+| Vaucher solishtirish | 197 | 201 | 294 |
+| Guruhlar | 103 | 103 | 103 |
+| Tabel | 315 | 397 | 401 |
+| Reklama | 127 | 405 | 373 |
+| Ma'lumot sifati | 27 | 425 | 536 |
 
-Import — fayl tanlangandan hamma sahifa yangi raqamni ko'rsatguncha (o'qish, yozish, hamma lidni qayta solishtirish va kunlik jadval):
+Import — fayl tanlangandan hamma sahifa yangi raqamni ko'rsatguncha (o'qish, yozish, hamma lidni qayta solishtirish va kunlik jadval). Bir kechada uch marta o'lchandi, har safar boshqa mashinaga tushdi:
 
 | 50 000 qatorli to'liq ro'yxat | Yangi | O'zgargan | O'zgarmagan | Soniya |
 |---|---|---|---|---|
-| «Kursga yozilganlar» | 8 446 | 24 020 | 17 534 | 14–18 |
-| Vaucher tizimi | 12 500 | 0 | 37 500 | 40–54 |
+| «Kursga yozilganlar» | 8 492 | 24 012 | 17 496 | 14, 18, 24 |
+| Vaucher tizimi | 12 501 | 0 | 37 499 | 40, 54, 58 |
 
-Ikki o'lchov ikki xil tezlikdagi mashinaga tushdi, shuning uchun soniyalar oraliq bilan yozilgan. Serverning protsessori sekinroq bo'lsa, import ham shuncha uzayadi; u fonda ishlaydi, sahifalar shu payt eski raqamni ko'rsatib turadi.
+Vaucher ro'yxati chegaraga yaqin: protsessori sekinroq serverda 60 soniyadan oshadi. U fonda ishlaydi, sahifalar shu payt eski raqamni ko'rsatib turadi. Vaqtning yarmidan ko'pi 200 000 lidni qayta solishtirishga ketadi; lid kamroq bo'lsa, import ham tezroq.
 
 **Nima tez qiladi:**
 
@@ -141,7 +141,7 @@ Ikki o'lchov ikki xil tezlikdagi mashinaga tushdi, shuning uchun soniyalar orali
 - **Bir so'rovda bir marta**: bosh sahifaning plitka, narx va ogohlantirishlari bir xil sonni so'raydi, baza uni bir marta sanaydi.
 - **Mediana va 90-persentil** bazaning o'zida hisoblanadi (`app/db/functions.py`), qatorlar Python'ga olinmaydi.
 - **Excel** faylning XML matni qatorma-qator o'qiladi; ismlar bir marta tahlil qilinib, eslab qolinadi.
-- **Solishtirish**: har lid butun ro'yxat bilan emas, umumiy yozilish shakli bor ismlar bilangina taqqoslanadi (`matching/engine.py`). Bazaga faqat o'zgargan javob yoziladi.
+- **Solishtirish**: har lid butun ro'yxat bilan emas, umumiy yozilish shakli bor ismlar bilangina taqqoslanadi (`matching/engine.py`). Bazaga faqat o'zgargan javob yoziladi, har 2 000 tasi bitta so'rov bilan (`app/db/bulk.py`).
 
 ## 9. Frontend: sahifa qanday yoziladi
 
