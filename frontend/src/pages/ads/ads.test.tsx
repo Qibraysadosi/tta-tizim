@@ -28,7 +28,7 @@ const meta: Meta = {
   first_day: "2026-07-01",
   last_day: "2026-12-22",
   has_work: true,
-  freshness: [{ kind: "ads", last_import_at: "2026-12-22T04:00:00Z", is_stale: false, limit_days: 3 }],
+  freshness: [{ kind: "ads", last_import_at: "2026-12-22T04:00:00Z", data_until: null, as_of: null, is_stale: false, limit_days: 3 }],
 };
 
 const dollars = { currency: "USD", spend: "30.00", per_lead: "3.75", per_keladi: "10.00", per_voucher: "15.00" };
@@ -282,7 +282,7 @@ describe("when nothing can be shown, the page says why and offers the way on", (
   });
 
   test("no report at all", () => {
-    const freshness = [{ kind: "ads" as const, last_import_at: null, is_stale: true, limit_days: 3 }];
+    const freshness = [{ kind: "ads" as const, last_import_at: null, data_until: null, as_of: null, is_stale: true, limit_days: 3 }];
     open(nothing("no_data"), { at: "/reklama?course_id=3", query: `${DAYS}&course_id=3`, about: { ...meta, freshness } });
     expect(title()).toBe("Reklama sarfi yuklanmagan");
   });

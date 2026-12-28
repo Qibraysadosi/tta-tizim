@@ -58,7 +58,7 @@ const meta: Meta = {
   first_day: "2026-07-01",
   last_day: NOW,
   has_work: true,
-  freshness: [{ kind: "attendance", last_import_at: "2026-12-22T04:00:00Z", is_stale: false, limit_days: 7 }],
+  freshness: [{ kind: "attendance", last_import_at: "2026-12-22T04:00:00Z", data_until: null, as_of: null, is_stale: false, limit_days: 7 }],
 };
 
 interface Options {
@@ -112,7 +112,7 @@ describe("the month", () => {
   });
 
   test("is this one when nothing was ever imported, and then the page says which file is needed", async () => {
-    const freshness = [{ kind: "attendance" as const, last_import_at: null, is_stale: true, limit_days: 7 }];
+    const freshness = [{ kind: "attendance" as const, last_import_at: null, data_until: null, as_of: null, is_stale: true, limit_days: 7 }];
     open({ meta: { ...meta, freshness } });
     expect(await screen.findByText("Davomat yuklanmagan")).toBeInTheDocument();
     expect(month()).toHaveDisplayValue("Dekabr");

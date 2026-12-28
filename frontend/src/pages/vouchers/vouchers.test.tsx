@@ -103,7 +103,7 @@ const meta: Schema<"Meta"> = {
   first_day: "2026-07-01",
   last_day: "2026-12-22",
   has_work: true,
-  freshness: [{ kind: "sheet", last_import_at: null, is_stale: true, limit_days: 7 }],
+  freshness: [{ kind: "sheet", last_import_at: null, data_until: null, as_of: null, is_stale: true, limit_days: 7 }],
 };
 
 const answer = (items: Row[], patch: Partial<Counts> = {}): Schema<"MatchPage"> => ({

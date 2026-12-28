@@ -24,10 +24,10 @@ Bir-biriga bog'liq bo'lmagan paketlar parallel bajariladi. Band matni o'zgartiri
 - [ ] P15 — Sahifalar 8–12: tabel, reklama, hisobotlar, import, sozlamalar
 - [x] P16 — Eksportlar: Excel, PDF, Word tabel
 - [x] P17 — Kirish API si va tokenlar
-- [ ] P18 — Telegram Mini App rejimi
+- [x] P18 — Telegram Mini App rejimi
 - [x] P19 — O'rnatish paketi: Dockerfile, compose, Caddy namunasi, zaxira
-- [ ] P20 — Tezlik va yuklama o'lchovlari
-- [ ] P21 — Xavfsizlik ko'rigi (mustaqil subagent)
+- [x] P20 — Tezlik va yuklama o'lchovlari
+- [x] P21 — Xavfsizlik ko'rigi (mustaqil subagent)
 - [ ] P22 — Foydalanuvchi qo'llanmasi va skrinshotlar galereyasi
 
 ## Navbat tugasa

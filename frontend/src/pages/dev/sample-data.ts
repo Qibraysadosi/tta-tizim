@@ -51,11 +51,11 @@ export const sampleMeta: Meta = {
   last_day: now,
   has_work: true,
   freshness: [
-    { kind: "telegram", last_import_at: daysAgo(0), is_stale: false, limit_days: 2 },
-    { kind: "sheet", last_import_at: daysAgo(2), is_stale: false, limit_days: 7 },
-    { kind: "voucher", last_import_at: daysAgo(9), is_stale: true, limit_days: 7 },
-    { kind: "attendance", last_import_at: daysAgo(3), is_stale: false, limit_days: 7 },
-    { kind: "ads", last_import_at: null, is_stale: true, limit_days: 3 },
+    { kind: "telegram", last_import_at: daysAgo(0), data_until: null, as_of: null, is_stale: false, limit_days: 2 },
+    { kind: "sheet", last_import_at: daysAgo(2), data_until: null, as_of: null, is_stale: false, limit_days: 7 },
+    { kind: "voucher", last_import_at: daysAgo(9), data_until: null, as_of: null, is_stale: true, limit_days: 7 },
+    { kind: "attendance", last_import_at: daysAgo(3), data_until: null, as_of: null, is_stale: false, limit_days: 7 },
+    { kind: "ads", last_import_at: null, data_until: null, as_of: null, is_stale: true, limit_days: 3 },
   ],
 };
 

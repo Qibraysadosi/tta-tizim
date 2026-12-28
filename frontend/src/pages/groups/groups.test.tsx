@@ -126,7 +126,7 @@ describe("the page", () => {
     first_day: "2026-07-01",
     last_day: "2026-12-22",
     has_work: true,
-    freshness: [{ kind: "attendance", last_import_at: "2026-12-22T04:00:00Z", is_stale: false, limit_days: 7 }],
+    freshness: [{ kind: "attendance", last_import_at: "2026-12-22T04:00:00Z", data_until: null, as_of: null, is_stale: false, limit_days: 7 }],
   };
   const groupPage = (items: Group[], known: Partial<Schema<"GroupCounts">> = {}): Schema<"GroupPage"> => ({
     items,

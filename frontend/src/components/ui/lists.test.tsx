@@ -131,7 +131,7 @@ describe("NoRows", () => {
     first_day: "2026-07-01",
     last_day: "2026-12-22",
     has_work: true,
-    freshness: [{ kind: "sheet", last_import_at: "2026-12-20T05:00:00Z", is_stale: false, limit_days: 7 }],
+    freshness: [{ kind: "sheet", last_import_at: "2026-12-20T05:00:00Z", data_until: null, as_of: null, is_stale: false, limit_days: 7 }],
     ...patch,
   });
   const show = (source: "telegram" | "sheet" | "work", patch: Partial<Meta> = {}) => {
@@ -147,7 +147,7 @@ describe("NoRows", () => {
     expect(show("telegram")).toBe("Bu filtr bo'yicha hech narsa yo'q");
     expect(show("telegram", { first_day: null })).toBe("Hali lid yo'q");
     expect(show("sheet")).toBe("Bu filtr bo'yicha hech narsa yo'q");
-    const never = [{ kind: "sheet" as const, last_import_at: null, is_stale: true, limit_days: 7 }];
+    const never = [{ kind: "sheet" as const, last_import_at: null, data_until: null, as_of: null, is_stale: true, limit_days: 7 }];
     expect(show("sheet", { freshness: never })).toBe("Yozilganlar jadvali yuklanmagan");
     // The work of the operators comes with a file of its own, but the leads have to be there first
     expect(show("work")).toBe("Bu filtr bo'yicha hech narsa yo'q");
