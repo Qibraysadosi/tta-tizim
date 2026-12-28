@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 import type { components } from "../../src/api/schema";
 import { type DemoApi, expect, isPhone, signIn, test } from "../support/demo";
+import { cutTables, expectFitsNarrowPhone } from "../support/leads";
 import { saveScreenshot } from "../support/screenshot";
 
 type Schemas = components["schemas"];
@@ -179,6 +180,31 @@ test("the rules are explained in a sheet that Esc closes", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(help).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Qoidalar" })).toBeFocused();
+});
+
+test("a figure is never broken into two lines, also with the leads of half a year on the narrowest phone", async ({ page }) => {
+  test.skip(!isPhone());
+  await signIn(page, "rahbar");
+  await page.goto("/vaucher?period=custom&from=2026-01-01&to=2026-12-31");
+  await expect(rows(page).first()).toBeVisible();
+  await expectFitsNarrowPhone(page);
+  const figures_ = page.getByRole("group", { name: "Qaysilarini ko'rsatish" }).locator("label > span:first-of-type");
+  const heights = await figures_.evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height));
+  expect(heights).toHaveLength(4);
+  expect(Math.max(...heights)).toBeLessThan(30);
+});
+
+test("on a computer no column is cut off: the marks stand in the last one", async ({ page }) => {
+  test.skip(isPhone(), "a phone has blocks instead of tables");
+  await signIn(page, "rahbar");
+  for (const width of [1024, 1152, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const address of ["/vaucher?period=30d", "/vaucher?subject=sheet"]) {
+      await page.goto(address);
+      await expect(page.getByRole("main").getByRole("table")).toBeVisible();
+      expect(await cutTables(page), `${address}, ${width} px`).toEqual([]);
+    }
+  }
 });
 
 test("the page is closed to operators", async ({ page }) => {

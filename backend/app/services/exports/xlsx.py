@@ -164,7 +164,8 @@ class SheetWriter:
         self.sheet: Worksheet = book.create_sheet(title)
         self.sheet.sheet_view.showGridLines = False
         self.row = 1  # the next free one
-        self.body = 1  # the first one below the titles of the latest table
+        self.titles = 1  # where the titles of the latest table begin
+        self.body = 1  # the first row below them
 
     def cell(self, column: int) -> Cell:
         """A cell of the current row."""
@@ -198,6 +199,7 @@ class SheetWriter:
 
     def header(self, columns: Sequence[Column]) -> None:
         """Titles of the columns; titles common to several of them stand in a line above."""
+        self.titles = self.row
         if any(column.group for column in columns):
             self._common_titles(columns)
         lines = max(_lines(column.title, column.width) for column in columns)
@@ -245,7 +247,11 @@ class SheetWriter:
     def freeze_titles(self) -> None:
         """The titles and the first column stay in sight; on paper the titles stand on every page."""
         self.sheet.freeze_panes = f"B{self.body}"
-        self.sheet.print_title_rows = f"1:{self.body - 1}"
+        self.repeat_titles()
+
+    def repeat_titles(self) -> None:
+        """The titles of the latest table stand on every page that follows them on paper."""
+        self.sheet.print_title_rows = f"{self.titles}:{self.body - 1}"
 
     def add_filter(self, columns: Sequence[Column], rows: int) -> None:
         """Buttons for sorting and filtering this many rows, but not the line of totals below them."""

@@ -6,7 +6,7 @@ import type { OpenLink } from "@/hooks/useOpenLink";
 import { renderApp } from "@/test-utils";
 import HomePage from "../HomePage";
 import { alertLink, describeAlert, describeCost, describeVoucher, topItems } from "./describe";
-import { firstFigure, knownDays, nameFigure } from "./figures";
+import { firstFigure, knownDays, leadsToday, nameFigure } from "./figures";
 import { funnelGroups, NOW, operatorOverview, overview } from "./sample";
 
 beforeEach(() => vi.setSystemTime(NOW));
@@ -17,6 +17,14 @@ const plain = (text: string | null | undefined) => (text ?? "").replaceAll("\u00
 
 describe("the first figure", () => {
   const today = "2026-12-22";
+
+  test("no lead today is a zero when the data reaches into today, and unknown when it ends before", () => {
+    expect(leadsToday(9, "2026-12-22T04:30:00Z", today)).toBe(9);
+    expect(leadsToday(null, "2026-12-22T04:30:00Z", today)).toBe(0);
+    expect(leadsToday(null, "2026-12-21T13:02:00Z", today)).toBeNull();
+    expect(leadsToday(null, null, today)).toBeNull();
+  });
+
   const days = [
     { day: "2026-12-19", count: 47 },
     { day: "2026-12-20", count: 0 },
@@ -114,7 +122,7 @@ describe("the price of a lead", () => {
     expect(cost({ reason: "no_data", first_day: null, last_day: null })).toEqual({
       value: "—",
       unit: "",
-      note: "bu davrda reklama sarfi yo'q",
+      note: "bu davr uchun reklama sarfi yuklanmagan",
     });
     expect(cost({ reason: "not_attributable" }).note).toBe("bu filtr bo'yicha hisoblab bo'lmaydi");
   });
@@ -122,7 +130,7 @@ describe("the price of a lead", () => {
 
 test("the share in the voucher system never stands without what is to be checked", () => {
   const tile = overview.tiles.voucher_coverage;
-  expect(describeVoucher(tile)).toBe("60 tasi tekshirilsin");
+  expect(describeVoucher(tile)).toBe("124 tadan 60 tasi tekshirilsin");
   expect(describeVoucher({ ...tile, to_check: 0 })).toBe("124 ta lid");
   expect(describeVoucher({ ...tile, found: null, to_check: null })).toBe("vaucher ro'yxati yuklanmagan");
   expect(describeVoucher({ ...tile, leads: null, found: null })).toBe("");
@@ -181,17 +189,30 @@ describe("the page", () => {
       "/operatorlar",
       "Ishlov berilgan96%oldingi davrdan 1,5 foiz punktiga kam",
     ]);
-    expect(at("Qarovsiz lidlar")).toEqual(["/lidlar?neglected=true", "Qarovsiz lidlar7"]);
+    expect(at("Qarovsiz lidlar")).toEqual(["/lidlar?neglected=true", "Qarovsiz lidlar77 kunda kelganlardan"]);
     expect(at("Shu hafta «keladi»")).toEqual([
       "/lidlar?period=this_week&status=keladi",
-      "Shu hafta «keladi»12bir hafta oldin 20 ta",
+      "Shu hafta «keladi»12shu hafta kelganlardan, bir hafta oldin 20 ta",
     ]);
     // 3. Who is in the voucher system
-    expect(at("Vaucher tizimida bor")).toEqual(["/vaucher", "Vaucher tizimida bor50%60 tasi tekshirilsin"]);
+    expect(at("Vaucher tizimida bor")).toEqual(["/vaucher", "Vaucher tizimida bor50%124 tadan 60 tasi tekshirilsin"]);
     // 4. Who will not take the exam
     expect(at("Imtihonga qo'yilmaydi")).toEqual(["/guruhlar?mark=not_admitted", "Imtihonga qo'yilmaydi27"]);
     // 5. What one lead cost
     expect(at("Bitta lid narxi")).toEqual(["/reklama", "Bitta lid narxi0,50$jami 123,40 $ sarflandi"]);
+  });
+
+  test("all districts are one tap away, without leaving the page", async () => {
+    const all = Array.from({ length: 12 }, (_, index) => [index + 1, `Tuman ${index + 1}`, 40 - index] as const);
+    const districts = { ...courses, groups: funnelGroups([...all, [null, null, 3]]) };
+    renderApp(<HomePage />, { data: { ...data, [`/api/funnel?${QUERY}&group_by=district`]: districts } });
+    const card = screen.getByRole("heading", { name: "Lidlar qaysi tumandan" }).closest("section") as HTMLElement;
+    const names = () => within(card).getAllByRole("listitem").length;
+    expect(names()).toBe(5 + 2); // and "Tanilmagan tuman", "Boshqalar"
+    await userEvent.click(within(card).getByRole("button", { name: "Hammasi" }));
+    expect(names()).toBe(12 + 1);
+    expect(within(card).queryByText("Boshqalar")).not.toBeInTheDocument();
+    expect(within(card).getByText("Tuman 12").closest("a")).toHaveAttribute("href", "/lidlar?district_id=12");
   });
 
   test("links keep the filters of the page", () => {
@@ -234,6 +255,13 @@ describe("the page", () => {
       "/lidlar?period=yesterday",
       "Kechagi lidlar, 18:02 gacha40bugungi ma'lumot hali yuklanmagan, 7 kunda 249 ta",
     ]);
+  });
+
+  test("the figures of a chosen operator have no link to a page that would show those of everybody", () => {
+    const answer = { ...overview, work: operatorOverview.work };
+    renderApp(<HomePage />, { at: "/?operator_id=3", data: { [`/api/overview?${QUERY}&operator_id=3`]: answer } });
+    expect(at("7 kunda ishlov berildi")[0]).toBe("/lidlar?operator_id=3&by=work");
+    expect(at("Vaucher tizimida bor")[0]).toBeUndefined();
   });
 
   test("the chart switches between a week and a month", async () => {

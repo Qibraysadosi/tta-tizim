@@ -17,7 +17,7 @@ import { FILTER_FIELDS, type Period } from "@/lib/filters";
 import { Alerts } from "./home/Alerts";
 import { DailyChart, type DayResult } from "./home/DailyChart";
 import type { Alert } from "./home/describe";
-import { firstFigure, knownDays } from "./home/figures";
+import { firstFigure, knownDays, leadsToday } from "./home/figures";
 import { OverviewTiles, WorkTiles } from "./home/Tiles";
 import { TopGroups } from "./home/TopGroups";
 
@@ -85,7 +85,7 @@ function OverviewContent({ overview, period }: ContentProps) {
   const link = useOpenLink();
   const { tiles, series, statuses, alerts } = overview;
   const { known, ...first } = useKnownDays(
-    tiles.today_leads.value,
+    leadsToday(tiles.today_leads.value, overview.as_of, useToday()),
     series.map(({ day, leads, keladi }) => ({ day, count: leads, keladi })),
   );
   return (

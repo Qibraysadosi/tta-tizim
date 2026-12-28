@@ -87,7 +87,7 @@ export default function LeadsPage() {
             onChange={(chips) => change(chipParams(chips))}
           />
         </div>
-        <QueryView query={query}>
+        <QueryView isFlush query={query}>
           {({ items, total, page, page_size, as_of }) =>
             total === 0 ? (
               <div className="px-4 lg:px-5">
@@ -149,7 +149,18 @@ interface NothingHereProps {
 
 /** An empty list of neglected leads is good news, not a failed search. */
 function NothingHere({ search, isFiltered, onClear }: NothingHereProps) {
+  const canSeeAll = useCan()("all:view");
   const [only] = search.chips;
+  // A link from the manager: that the operator is not shown these leads does not mean that there are none
+  if (!canSeeAll && NOBODYS.some((chip) => search.chips.includes(chip))) {
+    return (
+      <EmptyState
+        icon="leads"
+        title={t("leads.none.closed")}
+        action={<Button onClick={onClear}>{t("filter.clear_all")}</Button>}
+      />
+    );
+  }
   if (search.chips.length === 1 && !search.text && (only === "neglected" || only === "unrecognized")) {
     return (
       <EmptyState

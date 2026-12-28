@@ -26,7 +26,7 @@ from app.services.exports.report_data import load_daily_summary, load_period_rep
 from app.services.exports.tabel_docx import district_line, write_tabel
 from app.services.lead_queries import district_names, find_matches
 from app.services.metrics.filters import Filters
-from app.services.metrics.tabel import month_table
+from app.services.metrics.tabel import TabelData, month_table
 
 MAX_DAYS = {ReportKind.WEEKLY_XLSX: 7, ReportKind.MONTHLY_XLSX: 31}
 TITLES = {ReportKind.WEEKLY_XLSX: t.WEEKLY, ReportKind.MONTHLY_XLSX: t.MONTHLY}
@@ -118,9 +118,16 @@ def attendance_sheet(db: Session, year: int, its_month: int, district_ids: Colle
     else:
         where = _safe(district_line({i: names[i] for i in district_ids if i in names}, district_ids))
     first, last = data.days[0].day, data.days[-1].day
+    as_of = _last_filled_day(data) if local_today() <= last else None
     signers, districts = load_settings(db).tabel, district_line(names, district_ids)
-    write = partial(write_tabel, data, districts, signers, organization_name(db))
+    write = partial(write_tabel, data, as_of, districts, signers, organization_name(db))
     return Document(f"{t.TABEL} {month(year, its_month)}, {where}.docx", first, last, write)
+
+
+def _last_filled_day(data: TabelData) -> date:
+    """The latest day that anybody has hours for, 0 included, like on the page (frontend, SheetCard.tsx)."""
+    rows = (zip(data.days, row.hours, strict=True) for row in data.rows)
+    return max(day.day for cells in rows for day, hours in cells if hours is not None)
 
 
 # ----------------------------------------------------------------------------------------------- file names

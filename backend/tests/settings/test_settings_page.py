@@ -63,6 +63,31 @@ def test_fields_that_are_left_out_stay(page: Page) -> None:
     }
 
 
+def test_signers_lose_what_nobody_can_see(page: Page, db: Session, trail: Trail) -> None:
+    """Word puts a vertical tab on the clipboard for a line break; in a document it is not even allowed."""
+    typed = {
+        "director_title": "Sinov akademiyasi\x0bdirektori ",
+        "director_name": "\u200bA.\u00a0A.\t Aliyev\x00\uffff",  # the non-breaking space was meant
+        "responsible_title": "O'quv  bo'limi\r\nboshlig'i",
+        "responsible_name": " \ufeff",
+    }
+    clean = {
+        "director_title": "Sinov akademiyasi direktori",
+        "director_name": "A.\u00a0A. Aliyev",
+        "responsible_title": "O'quv bo'limi boshlig'i",
+        "responsible_name": "",
+    }
+    assert page.send("PUT", "/tabel", typed)["tabel"] == clean
+    row = db.get_one(Setting, "tabel")
+    assert row.value == clean
+    page.send("PUT", "/tabel", typed)
+    assert len(trail()) == 1  # nothing has changed the second time
+    # As it was stored before the panel cleaned these texts; the NUL is one that PostgreSQL never let in.
+    row.value = typed | {"director_name": typed["director_name"].replace("\x00", "")}
+    db.commit()
+    assert page.get()["tabel"] == clean
+
+
 def test_saving_the_same_values_changes_nothing(page: Page, trail: Trail, started: list[set[Change]]) -> None:
     section = page.get()["matching"]
     assert page.send("PUT", "/matching", section)["matching"] == section
@@ -122,6 +147,9 @@ def problem(field: str, code: str, **params: Any) -> dict[str, Any]:
             ],
         ),
         ("exam", {"soat": 120}, [problem("soat", "extra_forbidden")]),
+        ("exam", {"group_hours": 10_000}, [problem("group_hours", "less_than_equal", le=9999)]),
+        # Too large for `timedelta`: accepted, it would stop every page that tells the age of the data.
+        ("freshness", {"ads_days": 10**9}, [problem("ads_days", "less_than_equal", le=3660)]),
         ("work", {"days": [0, 9]}, [problem("days.1", "less_than_equal", le=6)]),
         (
             "cards",
@@ -161,6 +189,11 @@ def test_wrong_values_are_refused_field_by_field(
     refusal = page.refused("PUT", f"/{section}", values)
     assert refusal == (422, "settings_invalid", {"section": section, "problems": problems})
     assert (page.get(), trail()) == (before, [])
+
+
+def test_working_hours_are_always_those_of_tashkent(page: Page) -> None:
+    work = page.send("PUT", "/work", {"start": "10:00Z"})["work"]
+    assert (work["start"], work["end"]) == ("10:00:00", "18:00:00")
 
 
 def test_unknown_section(page: Page) -> None:

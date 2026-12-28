@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 
 from sqlalchemy import select
@@ -83,32 +83,28 @@ class Dictionaries:
     institutions: InstitutionIndex
 
 
-def _course_entry(row: Course) -> DictEntry:
-    return DictEntry(row.id, row.name, tuple(row.aliases))
+def spellings(entry: Course | District) -> tuple[str, ...]:
+    """Every text that stands for an entry."""
+    cyrillic = (entry.name_cyr,) if isinstance(entry, District) and entry.name_cyr else ()
+    return (entry.name, *cyrillic, *entry.aliases)
 
 
-def _district_entry(row: District) -> DictEntry:
-    return DictEntry(row.id, row.name, (row.name_cyr, *row.aliases), is_fallback=GENERIC_MARK in row.name)
+def entries(rows: Sequence[Course] | Sequence[District]) -> Iterator[DictEntry]:
+    """What texts are looked up in. Entries that are switched off are recognised, too: old reports must not
+    change with the next file. Only a spelling that an active entry has taken over, as when two courses are
+    put together, leads to that one."""
+    taken = {normalize_text(text) for row in rows if row.is_active for text in spellings(row)}
+    for row in rows:
+        own = [text for text in spellings(row) if row.is_active or normalize_text(text) not in taken]
+        yield DictEntry(row.id, "", tuple(own), is_fallback=GENERIC_MARK in row.name)
 
 
 def load_dictionaries(db: Session) -> Dictionaries:
-    courses = db.scalars(select(Course).where(Course.is_active).order_by(Course.id))
-    districts = db.scalars(select(District).where(District.is_active).order_by(District.id))
+    courses = db.scalars(select(Course).order_by(Course.id)).all()
+    districts = db.scalars(select(District).order_by(District.id)).all()
     return Dictionaries(
-        courses=DictionaryIndex(
-            (DictEntry(row.id, row.name, tuple(row.aliases)) for row in courses),
-            noise=COURSE_NOISE,
-            strict=True,
-        ),
-        districts=DictionaryIndex(
-            (
-                DictEntry(
-                    row.id, row.name, (row.name_cyr, *row.aliases), is_fallback=GENERIC_MARK in row.name
-                )
-                for row in districts
-            ),
-            noise=DISTRICT_NOISE,
-        ),
+        courses=DictionaryIndex(entries(courses), noise=COURSE_NOISE, strict=True),
+        districts=DictionaryIndex(entries(districts), noise=DISTRICT_NOISE),
         sources={SourceCode(row.code): row.id for row in db.scalars(select(Source))},
         operators=OperatorIndex.build(db.scalars(select(Operator).order_by(Operator.id))),
         institutions=InstitutionIndex.build(db.scalars(select(Organization))),

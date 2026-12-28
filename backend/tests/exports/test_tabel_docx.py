@@ -13,6 +13,7 @@ from docx import Document
 from docx.document import Document as WordDocument
 from docx.enum.section import WD_ORIENT
 from docx.oxml.ns import qn
+from docx.shared import Pt
 from docx.table import _Row
 
 from app.schemas.indicators import NamedDistrict
@@ -34,9 +35,14 @@ def month(year: int, number: int, students: Iterable[tuple[str, dict[int, str]]]
     return TabelData(year, number, tuple(TabelDay(day, day.weekday() >= 5) for day in days), tuple(rows))
 
 
-def sheet(data: TabelData, signers: TabelSettings = SIGNERS, districts: str = "barchasi") -> WordDocument:
+def sheet(
+    data: TabelData,
+    signers: TabelSettings = SIGNERS,
+    districts: str = "barchasi",
+    as_of: date | None = None,
+) -> WordDocument:
     stream = BytesIO()
-    write_tabel(data, districts, signers, "Sinov akademiyasi", stream)
+    write_tabel(data, as_of, districts, signers, "Sinov akademiyasi", stream)
     return Document(stream)
 
 
@@ -86,6 +92,30 @@ def test_page_and_text_around_the_table() -> None:
     assert document.styles["Normal"].font.name == "Times New Roman"
     properties = document.core_properties
     assert (properties.title, properties.author) == ("Davomat tabeli, 2026-yil dekabr", "Sinov akademiyasi")
+
+
+def test_a_month_that_is_not_over_says_how_far_it_is_filled_in() -> None:
+    """Under the heading, so that nobody signs three weeks for the whole month."""
+    document = sheet(DECEMBER, as_of=date(2026, 12, 22))
+    assert [
+        (p.text, p.paragraph_format.space_before, p.paragraph_format.space_after)
+        for p in document.paragraphs[4:9]
+    ] == [
+        ("Sinov akademiyasi", Pt(8), None),
+        ("DAVOMAT TABELI", None, None),
+        ("2026-yil dekabr oyi", None, None),
+        ("2026-yil 22-dekabr holatiga ko'ra", None, None),
+        ("Tuman (shahar): barchasi", None, Pt(6)),
+    ]
+    assert len(document.paragraphs) == len(sheet(DECEMBER).paragraphs) + 1
+
+
+def test_lines_are_as_high_as_their_text() -> None:
+    """With the spacing of the template, 1.15, the signature of a group of 25 stands on a second page."""
+    document = sheet(DECEMBER)
+    assert document.styles["Normal"].paragraph_format.line_spacing == 1.0
+    # The paragraph that has to follow the table is hidden: it would open an empty page behind a full one.
+    assert document.paragraphs[-1]._p.xpath("w:pPr/w:rPr/w:vanish")
 
 
 def test_table() -> None:
@@ -155,9 +185,10 @@ def test_control_characters_do_not_break_the_file() -> None:
     signers = TabelSettings(
         director_name="M.\u00a0K.\x0b Karimbekova", responsible_title="Mas'ul\uffff xodim"
     )
-    document = sheet(month(2026, 12, [("Aliyev\x0b Vali\x00", {1: "4"})]), signers)
+    document = sheet(month(2026, 12, [("Aliyev\x0b Vali\x00", {1: "4"})]), signers, "Yunusobod\x0b")
     assert cells(document.tables[0].rows[2])[1] == "Aliyev Vali"
     assert document.paragraphs[2].text == "\t M.\u00a0K. Karimbekova"
+    assert document.paragraphs[7].text == "Tuman (shahar): Yunusobod"
     assert cells(document.tables[0].rows[-1])[0].startswith("Mas'ul xodim ")
 
 

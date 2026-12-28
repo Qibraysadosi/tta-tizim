@@ -269,7 +269,7 @@ describe("rows with a problem", () => {
       ],
       "attendance",
     );
-    expect(hours?.text).toBe("Soat o'rnida o'qib bo'lmaydigan yozuv yoki 24 dan katta son");
+    expect(hours?.text).toBe("Soat o'rnida o'qib bo'lmaydigan yozuv yoki 12 dan katta son");
     expect(hours?.rows).toEqual(["9 (01.12.2026)"]);
     expect(hours?.place).toBeNull();
     expect(day?.rows).toEqual(["3 (31.12.2026)"]);

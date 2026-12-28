@@ -19,6 +19,9 @@ from app.services.app_settings import MatchingSettings
 from app.services.matching.engine import Candidate, Matcher, MatchResult, Subject, rules_version
 from app.services.normalize import parse_name
 
+# The columns of `matches` that hold an answer, in the order in which `_store` compares them.
+_STORED = ("citizen_id", "is_found", "rule", "confidence", "flags", "detail", "rules_version")
+
 
 @dataclass(slots=True)
 class MatchSummary:
@@ -138,33 +141,34 @@ def _store(
     summary: MatchSummary,
 ) -> None:
     """Write the results of one chunk; rows that would stay the same are left alone."""
-    fields = ("citizen_id", "is_found", "rule", "confidence", "flags", "detail", "rules_version")
-    query = select(Match.id, column.label("subject_id"), *(getattr(Match, name) for name in fields))
-    stored = {row.subject_id: row for row in db.execute(query.where(column.in_(ids)))}
+    query = select(column, Match.id, *(getattr(Match, name) for name in _STORED))
+    stored = {subject: (id_, values) for subject, id_, *values in db.execute(query.where(column.in_(ids)))}
     new: list[dict[str, Any]] = []
     changed: list[dict[str, Any]] = []
     for subject_id, result in results.items():
-        values = {
-            "citizen_id": result.citizen_id,
-            "is_found": result.is_found,
-            "rule": result.rule,
-            "confidence": result.confidence,
-            "flags": list(result.flags),
-            "detail": result.detail,
-            "rules_version": version,
-        }
-        row = stored.get(subject_id)
-        if row is None:
-            new.append({column.key: subject_id, **values, "computed_at": now})
-        elif any(getattr(row, name) != value for name, value in values.items()):
-            changed.append({"id": row.id, **values, "computed_at": now})
-    stale = [row.id for subject_id, row in stored.items() if subject_id not in results]
+        values = [
+            result.citizen_id,
+            result.is_found,
+            result.rule,
+            result.confidence,
+            list(result.flags),
+            result.detail,
+            version,
+        ]
+        match_id, before = stored.pop(subject_id, (None, None))
+        if values == before:
+            continue
+        row = dict(zip(_STORED, values, strict=True), computed_at=now)
+        if match_id is None:
+            new.append({column.key: subject_id, **row})
+        else:
+            changed.append({"id": match_id, **row})
     if new:
         db.execute(insert(Match), new)
     if changed:
         db.execute(update(Match), changed)
-    if stale:
-        db.execute(delete(Match).where(Match.id.in_(stale)))
+    if stored:  # answers about people who do not take part any more
+        db.execute(delete(Match).where(Match.id.in_([match_id for match_id, _ in stored.values()])))
     summary.inserted += len(new)
     summary.updated += len(changed)
-    summary.deleted += len(stale)
+    summary.deleted += len(stored)

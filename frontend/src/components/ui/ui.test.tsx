@@ -147,8 +147,14 @@ test("Pagination says which rows are shown and stops at the ends", async () => {
   expect(onPageChange).toHaveBeenCalledExactlyOnceWith(25);
   unmount();
 
-  renderApp(<Pagination page={1} pageSize={50} total={50} onPageChange={onPageChange} />);
+  const { unmount: close } = renderApp(<Pagination page={1} pageSize={50} total={50} onPageChange={onPageChange} />);
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  close();
+
+  // An old link to a page that is gone leads to the last one, once
+  onPageChange.mockClear();
+  renderApp(<Pagination page={9} pageSize={50} total={120} onPageChange={(page) => void onPageChange(page)} />);
+  expect(onPageChange).toHaveBeenCalledExactlyOnceWith(3);
 });
 
 test("SearchInput waits for a pause, but Enter and the clear button act at once", () => {

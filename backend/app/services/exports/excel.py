@@ -126,7 +126,7 @@ def _summary_sheet(book: Workbook, report: PeriodReport, title: str) -> Workshee
     for section, lines_of in sections.items():
         page.section(columns, section)
         for now, earlier in zip(lines_of(report.current), lines_of(report.previous), strict=True):
-            _compare(page, now, earlier, is_compared=now[0] not in hidden)
+            _compare(page, now, earlier, is_compared=report.heading.is_complete and now[0] not in hidden)
     page.section(columns, t.STUDENTS)
     for name, students in _student_lines(report):
         page.line(columns, [name, students, "", ""])
@@ -162,6 +162,11 @@ def _compare(page: SheetWriter, now: Line, earlier: Line, *, is_compared: bool =
     for position, (content, its_format) in enumerate(cells, start=1):
         fill(page.cell(position), content, its_format)
     page.row += 1
+
+
+def _growth(report: PeriodReport, count: int | None, before: int | None) -> float | None:
+    """Unknown while the period is not over: half a day beside a whole one would look like a collapse."""
+    return change(count, before) if report.heading.is_complete else None
 
 
 def _lead_lines(numbers: PeriodNumbers, neglect_hours: float) -> list[Line]:
@@ -248,6 +253,8 @@ def _warnings(report: PeriodReport) -> Iterator[str]:
 def _summary_notes(report: PeriodReport) -> Iterator[str]:
     """Why some numbers are missing, and what the others cover."""
     filters, reason = report.heading.filters, report.current.ads.reason
+    if report.heading.as_of and not report.heading.is_complete:
+        yield t.NOT_COMPARED
     if filters.operator_ids:
         yield t.OPERATOR_FILTER_NOTE
     if report.current.coverage and report.current.coverage.found is None:
@@ -407,7 +414,7 @@ def _groups_sheet(
         return [
             counts.leads,
             earlier,
-            change(counts.leads, earlier),
+            _growth(report, counts.leads, earlier),
             counts.persons,
             counts.processed,
             counts.processed_share if everybody else None,
@@ -456,7 +463,7 @@ def _funnel_sheet(book: Workbook, report: PeriodReport) -> None:
             t.STAGES[stage.stage],
             stage.count,
             reached,
-            change(stage.count, reached),
+            _growth(report, stage.count, reached),
             stage.direct,
             stage.step_share,
             stage.total_share,
@@ -465,19 +472,21 @@ def _funnel_sheet(book: Workbook, report: PeriodReport) -> None:
     chart = ranking_chart(
         t.CHART_FUNNEL, page.sheet, range(page.body, page.body + len(report.funnel)), t.REACHED
     )
-    chart.width, chart.height = 9, 5.6  # as wide as the four columns under it
+    chart.width, chart.height = 9, 6.2  # as wide as the four columns under it, high enough for long names
     page.sheet.add_chart(chart, "I1")
     page.notes(*t.FUNNEL_NOTES)
 
+    page.row += 1
     columns = [
-        Column("", width, TEXT),
+        Column(t.COURSE_OR_SOURCE, width, TEXT),
         *(Column(stage, 12, group=t.REACHED) for stage in stages),
         *(Column(stage, 12, SHARE, group=t.TOTAL_SHARE) for stage in stages[1:]),
     ]
+    page.header(columns)
     page.set_widths(columns)
-    for title, groups in ((t.COURSE, by_course), (t.SOURCE, by_source)):
-        page.row += 1
-        page.header([Column(title, width, TEXT), *columns[1:]])
+    page.repeat_titles()  # those of this table: the one above never gets to a second page
+    for section, groups in ((t.SHEET_COURSES, by_course), (t.SOURCES, by_source)):
+        page.section(columns, section)
         for name, reached_stages in groups:
             counts = [stage.count for stage in reached_stages]
             shares = [stage.total_share for stage in reached_stages[1:]]
@@ -500,10 +509,9 @@ def _coverage_sheet(book: Workbook, report: PeriodReport) -> None:
             for group in _unknown_last(report.district_coverage)
         ],
     }
+    shown = [name for rows in sections.values() for name, _ in rows]
     columns = [
-        Column(
-            t.SLICE, name_width([t.SLICE, *(name for rows in sections.values() for name, _ in rows)]), TEXT
-        ),
+        Column(t.COURSE_OR_DISTRICT, name_width([t.COURSE_OR_DISTRICT, *shown]), TEXT),
         Column(t.LEADS, 12),
         Column(t.IN_VOUCHER, 17),
         Column(t.COVERAGE, 14, SHARE),

@@ -12,7 +12,7 @@ import io
 import mmap
 import re
 from collections import Counter
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from functools import partial
@@ -24,6 +24,7 @@ from zipfile import ZipFile
 from defusedxml.ElementTree import iterparse  # type: ignore[import-untyped]
 from openpyxl.reader.excel import ExcelReader
 from openpyxl.styles.stylesheet import apply_stylesheet
+from openpyxl.utils.cell import column_index_from_string
 from openpyxl.worksheet._reader import COL_TAG, DATA_TAG, ROW_TAG, WorkSheetParser
 
 from app.services.importers.base import ImportFailed
@@ -46,8 +47,12 @@ _ZIP = b"PK\x03\x04"
 _OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # container of old .xls files and of encrypted .xlsx files
 _ENCRYPTED = "EncryptedPackage".encode("utf-16-le")
 _UTF16 = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+_MERGED = re.compile(rb'mergeCell [^>]*ref="([A-Z]+)(\d+):[A-Z]+(\d+)"')
 _BINARY = re.compile(rb"[\x00-\x08\x0e-\x1f]")
 _DELIMITERS = ",;\t"
+# The old Windows encoding has no қ, ғ, ҳ: Excel writes "?" for them, and "Қодиров" is lost for good.
+_LOST_LETTER = re.compile(r"(?i)[а-яё]\?|\?[а-яё]")
+MAX_LOST = 5  # a question mark may also be typed on purpose
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +61,7 @@ class Sheet:
 
     name: str
     open_rows: Callable[[], Iterator[Row]]
+    first_row: int = 1  # number of the first one of these rows in the file
 
 
 @contextmanager
@@ -111,6 +117,7 @@ class _WorkbookReader(ExcelReader):
     """
 
     def read(self) -> None:
+        self._merged: dict[str, dict[int, list[tuple[int, int]]]] = {}
         self.read_manifest()
         self.read_strings()
         self.read_workbook()
@@ -125,8 +132,31 @@ class _WorkbookReader(ExcelReader):
             if sheet.state == "visible" and "chartsheet" not in link.Type and link.target in self.valid_files
         ]
 
+    def _merged_down(self, path: str) -> dict[int, list[tuple[int, int]]]:
+        """First row -> column and last row of every cell merged over several rows.
+
+        The list stands below all rows, so it is looked up before they are read, once for every sheet.
+        """
+        if path in self._merged:
+            return self._merged[path]
+        found: set[tuple[bytes, ...]] = set()
+        rest = b""
+        with self.archive.open(path) as source:
+            while chunk := source.read(MB):
+                rest = rest[-100:] + chunk
+                found.update(_MERGED.findall(rest))
+        merged: dict[int, list[tuple[int, int]]] = {}
+        for column, first, last in found:
+            if first != last:
+                place = column_index_from_string(column.decode()), int(last)
+                merged.setdefault(int(first), []).append(place)
+        self._merged[path] = merged
+        return merged
+
     def _rows(self, path: str) -> Iterator[Row]:
         book: Any = self.wb
+        merged = self._merged_down(path)
+        above: dict[int, tuple[Any, int]] = {}  # column -> value of the merged cell and its last row
         hidden: set[int] = set()
         previous = 0
         with _broken_file(), self.archive.open(path) as source:
@@ -149,14 +179,20 @@ class _WorkbookReader(ExcelReader):
                         raise ImportFailed("file_broken")
                     yield from repeat((), number - previous - 1)  # rows that the file leaves out
                     previous = number
-                    yield _cells_in_order(cells, hidden)
+                    places = {c["column"]: c["value"] for c in cells if c["column"] <= MAX_COLUMNS}
+                    places |= {
+                        column: value
+                        for column, (value, last) in above.items()
+                        if number <= last and places.get(column) is None
+                    }
+                    above |= {column: (places.get(column), last) for column, last in merged.get(number, ())}
+                    yield _cells_in_order(places, hidden)
                 elif element.tag == DATA_TAG:
                     return
 
 
-def _cells_in_order(cells: Iterable[Mapping[str, Any]], hidden: Collection[int]) -> Row:
-    """A row from cells that name their column, counted from 1; empty cells may be missing."""
-    places = {cell["column"]: cell["value"] for cell in cells if cell["column"] <= MAX_COLUMNS}
+def _cells_in_order(places: Mapping[int, Any], hidden: Collection[int]) -> Row:
+    """A row from cells by column, counted from 1; empty cells may be missing."""
     return plain_row(
         None if column in hidden else places.get(column) for column in range(1, max(places, default=0) + 1)
     )
@@ -188,6 +224,8 @@ def _csv_sheet(path: Path, head: bytes) -> Sheet:
     encoding = _csv_encoding(path, head)
     with path.open(encoding=encoding, errors="replace", newline="") as source:
         sample = source.read(HEAD_BYTES)
+    if encoding == "cp1251" and len(_LOST_LETTER.findall(sample)) > MAX_LOST:
+        raise ImportFailed("file_letters_lost")
     marker = re.match(r"sep=([,;\t])\r?\n", sample)  # a hint that Excel writes for itself
     delimiter = marker[1] if marker else _csv_delimiter(sample)
 

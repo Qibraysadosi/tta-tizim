@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { type Column, DataTable } from "@/components/ui/DataTable";
 import { Icon } from "@/components/ui/icons";
 import { Meter } from "@/components/ui/Meter";
+import { useIsTablet } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { EMPTY, formatDay, formatNumber, formatPercent } from "@/lib/format";
 import { describeHours, describeShortage, hoursLeft, type Limits, type Student, TONES } from "./hours";
@@ -102,6 +103,7 @@ interface StudentTableProps {
 }
 
 export function StudentTable({ caption, students, limits, isByGroup = false }: StudentTableProps) {
+  const isTablet = useIsTablet();
   const all = columns(limits);
   if (isByGroup) {
     return (
@@ -121,9 +123,11 @@ export function StudentTable({ caption, students, limits, isByGroup = false }: S
   return (
     <DataTable
       caption={caption}
-      columns={all}
+      // The bar already shows the share; the reason has to be seen without scrolling sideways
+      columns={isTablet ? all.filter(({ key }) => key !== "share") : all}
       rows={students}
       rowKey={({ id }) => id}
+      isCompact={isTablet}
       initialSort={{ key: "hours", descending: false }}
     />
   );

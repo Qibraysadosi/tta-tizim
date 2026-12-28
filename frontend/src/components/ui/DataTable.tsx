@@ -86,7 +86,7 @@ interface ViewProps<Row> extends Omit<DataTableProps<Row>, "onSortChange" | "ini
 }
 
 /** The first column stays in place; while others slide under it, a hairline marks its edge. */
-const FROZEN = "sticky left-0 z-10 lg:min-w-40 group-data-[scrolled]/table:shadow-[1px_0_0_var(--rule-strong)]";
+const FROZEN = "sticky left-0 z-10 group-data-[scrolled]/table:shadow-[1px_0_0_var(--rule-strong)]";
 
 const PADDING = "px-3 first:pl-5 last:pr-5";
 const COMPACT_PADDING = "px-1.5 first:pl-4 last:pr-4 lg:px-2 lg:first:pl-5 lg:last:pr-5";
@@ -94,6 +94,7 @@ const COMPACT_PADDING = "px-1.5 first:pl-4 last:pr-4 lg:px-2 lg:first:pl-5 lg:la
 function WideTable<Row>(props: ViewProps<Row>) {
   const { caption, columns, rows, rowKey, rowLink, opensDialog = false, section, isCompact = false } = props;
   const padding = isCompact ? COMPACT_PADDING : PADDING;
+  const frozen = `${FROZEN} ${isCompact ? "lg:min-w-32" : "lg:min-w-40"}`;
   const navigate = useNavigate();
 
   const openRow = (event: MouseEvent, address: string) => {
@@ -123,7 +124,7 @@ function WideTable<Row>(props: ViewProps<Row>) {
                   "whitespace-nowrap border-b border-rule bg-sheet py-1 text-caption font-medium text-ink-3 lg:text-small",
                   padding,
                   column.align === "end" ? "text-right" : "text-left",
-                  index === 0 && FROZEN,
+                  index === 0 && frozen,
                 )}
               >
                 {column.sortValue ? <SortHeader column={column} {...props} /> : column.header}
@@ -160,7 +161,7 @@ function WideTable<Row>(props: ViewProps<Row>) {
                         padding,
                         address && "group-hover:bg-sunken",
                         column.align === "end" && "whitespace-nowrap text-right",
-                        index === 0 && `${FROZEN} font-medium`,
+                        index === 0 && `${frozen} font-medium`,
                       )}
                     >
                       {index === 0 && address ? (

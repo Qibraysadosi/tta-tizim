@@ -10,10 +10,17 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AdSpend, ImportBatch, Lead, LeadPhone, SheetEnrollment, Source
-from app.models.enums import CitizenOrigin, EventKind, ImportKind, ImportStatus, LeadStatus, SourceCode
-from app.services.dictionaries import load_dictionaries
-from app.services.recalculate import Change, advertised_course, recompute
+from app.models import AdSpend, ImportBatch, Lead, LeadPhone, Match, SheetEnrollment, Source
+from app.models.enums import (
+    CitizenOrigin,
+    EventKind,
+    ImportKind,
+    ImportStatus,
+    LeadStatus,
+    MatchRule,
+    SourceCode,
+)
+from app.services.recalculate import Change, recompute
 from tests.factories import (
     make_ad,
     make_citizen,
@@ -60,8 +67,9 @@ def card(db: Session, text: str, imported: ImportBatch, **values: Any) -> Lead:
 # --- Entries that are switched off ------------------------------------------------------------------------
 
 
-def test_old_data_keeps_a_course_that_is_switched_off(db: Session, again: Recompute) -> None:
-    """In every table; new data (here: a row without the course) does not get it."""
+def test_course_that_is_switched_off_is_still_recognised(db: Session, again: Recompute) -> None:
+    """In every table and for new data, too (here: a row without the course): old reports stay as they are,
+    whatever is uploaded or computed again."""
     imported, massage = batch(db), make_course(db, "Massaj")
     beauty = make_course(db, "Vizaj", aliases=["makiyaj"], is_active=False)
     text = "Ism: Malika\nTelefon raqami: 00 001 00 00\nkurs: makiyaj, massaj"
@@ -78,18 +86,9 @@ def test_old_data_keeps_a_course_that_is_switched_off(db: Session, again: Recomp
     again()
     assert (old.course_id, old.extra_course_ids) == (beauty.id, [massage.id])
     assert (short.raw_name, short.raw_course, short.course_id) == ("Lola", "makiyaj", beauty.id)
-    assert (new.course_id, new.extra_course_ids) == (massage.id, [])
+    assert (new.course_id, new.extra_course_ids) == (beauty.id, [massage.id])
     assert (given.course_id, row.course_id, row.extra_course_ids) == (beauty.id, massage.id, [beauty.id])
     assert (group.course_id, student.course_id, advert.course_id) == (beauty.id,) * 3
-
-
-def test_old_data_does_not_get_what_it_never_had(db: Session, again: Recompute) -> None:
-    """SMM was switched off before this lead came, Vizaj afterwards."""
-    beauty = make_course(db, "Vizaj", is_active=False)
-    make_course(db, "SMM", is_active=False)
-    lead = make_lead(db, raw_course="vizaj, smm", course_id=beauty.id)
-    again(Change.COURSES)
-    assert (lead.course_id, lead.extra_course_ids) == (beauty.id, [])
 
 
 def test_old_data_follows_a_spelling_that_was_taken_over(db: Session, again: Recompute) -> None:
@@ -113,12 +112,26 @@ def test_old_data_keeps_a_district_that_is_switched_off(db: Session, again: Reco
     former = make_district(db, "Samarqand tumani", code="samarqand-t", is_active=False)
     text = "Ism: Malika\nTelefon raqami: 00 001 00 00\ntumani: Samarqand tumani"
     old = card(db, text, imported, district_id=former.id)
-    new = card(db, text, imported, district_id=generic.id)
+    new = card(db, text, imported)
     given = make_lead(db, raw_district="Samarqand tumani", district_id=former.id)
     citizen = make_citizen(db, raw_district="Самарқанд тумани", district_id=former.id)
     again()
-    assert (old.district_id, given.district_id, citizen.district_id) == (former.id,) * 3
-    assert new.district_id == generic.id
+    assert (old.district_id, given.district_id, citizen.district_id, new.district_id) == (former.id,) * 4
+    assert generic.id != former.id
+
+
+def test_matches_of_sheet_rows_follow_their_course(db: Session, again: Recompute) -> None:
+    """No citizen has changed, only the row: by rule Q3 the course decides who Malika is."""
+    course = make_course(db, "Massaj")
+    citizen = make_citizen(db, "Собирова Малика", course_id=course.id, voucher_on=date(2026, 9, 1))
+    row = SheetEnrollment(row_key="1", raw_name="Malika", raw_course="uqalash")
+    db.add(row)
+    again()
+    assert db.scalars(select(Match.is_found)).all() == [False]
+    course.aliases = ["uqalash"]
+    again(Change.COURSES)
+    match = db.scalars(select(Match)).one()
+    assert (match.sheet_enrollment_id, match.citizen_id, match.rule) == (row.id, citizen.id, MatchRule.Q3)
 
 
 # --- What the user or a bot has said ----------------------------------------------------------------------
@@ -223,18 +236,23 @@ def test_odd_ids_are_nobody(db: Session, again: Recompute, actor_id: str) -> Non
     ("campaign", "ad_set", "course"),
     [
         ("Lid | Massaj | 2026-12", None, "Massaj"),
+        ("MASSAJ_22-45", None, "Massaj"),  # the words around it do not matter, unlike in a card
+        ("Lid - Massaj - dekabr", None, "Massaj"),
         ("Kasb kurslari", "Vizaj", "Vizaj"),
-        ("Lid | Massaj | 2026-12", "Vizaj", "Vizaj"),  # the ad set is closer to what was shown
+        ("Lid | Massaj | 2026-12", "Vizaj", "Massaj"),  # the campaign first, as in docs/IMPORT.md
         ("Lid | Massaj | 2026-12", "Toshkent 22-45", "Massaj"),
-        ("Lid | Massaj | 2026-12", "Massaj, Vizaj", "Massaj"),
         ("Massaj, Vizaj", None, None),
         ("Lid yig'ish", "Toshkent", None),
     ],
 )
-def test_course_of_an_advert(db: Session, campaign: str, ad_set: str | None, course: str | None) -> None:
+def test_course_of_an_advert(
+    db: Session, again: Recompute, campaign: str, ad_set: str | None, course: str | None
+) -> None:
+    """The rule itself is tested with the importer (tests/importers/test_ads.py); here: it is the same one."""
     names = {make_course(db, name).id: name for name in ("Massaj", "Vizaj")}
-    found = advertised_course(load_dictionaries(db).courses, campaign, ad_set)
-    assert (found and names[found]) == course
+    advert = make_ad(db, date(2026, 12, 1), "5", campaign=campaign, ad_set=ad_set)
+    again(Change.COURSES)
+    assert (advert.course_id and names[advert.course_id]) == course
 
 
 def test_adverts_follow_the_dictionary(db: Session, again: Recompute) -> None:

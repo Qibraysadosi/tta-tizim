@@ -71,11 +71,11 @@ export function describeCost(
 /** The share must not be taken for certain: how many of the found ones somebody should look at stands beside it. */
 export function describeVoucher({ leads, found, to_check }: Schema<"CoverageTile">): string {
   if (found === null) return leads === null ? "" : t("home.voucher_not_loaded");
-  return to_check ? t("home.voucher_to_check", { to_check }) : t("home.voucher_found", { found });
+  return to_check ? t("home.voucher_to_check", { found, to_check }) : t("home.voucher_found", { found });
 }
 
-/** So many names are read at a glance; the rest is one line. */
-const SHOWN = 5;
+/** So many names are read at a glance; the rest is one line until somebody asks for all. */
+export const SHOWN = 5;
 
 /**
  * The largest courses or districts, then what was not recognised, then everything else as one line. `linkTo` gives the
@@ -85,12 +85,13 @@ export function topItems(
   groups: readonly Schema<"FunnelGroup">[],
   by: "course" | "district",
   linkTo: (id: number) => string,
+  count = SHOWN,
 ): BarItem[] {
   const counted = groups.map(({ id, name, stages }) => ({ id, name, leads: stages[0]?.count ?? 0 }));
   const known = counted.filter(({ id }) => id !== null).sort((a, b) => b.leads - a.leads);
   const unknown = counted.find(({ id }) => id === null);
   // A single small group is shown under its own name instead of "everything else"
-  const shown = known.length <= SHOWN + 1 ? known : known.slice(0, SHOWN);
+  const shown = known.length <= count + 1 ? known : known.slice(0, count);
   const others = known.slice(shown.length).reduce((sum, { leads }) => sum + leads, 0);
   return [
     ...shown.map(({ id, name, leads }) => ({ key: id ?? 0, name: name ?? "", value: leads, to: linkTo(id ?? 0) })),

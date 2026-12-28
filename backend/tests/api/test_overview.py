@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.models import ImportBatch, VoucherGroup
-from app.models.enums import ImportKind, ImportStatus, ParseState
+from app.models.enums import ImportKind, ImportStatus, LeadStatus, ParseState
 from app.services.app_settings import save_section
 from tests.api.conftest import OpenPanel, Panel
 from tests.api.world import AS_OF, World, refresh
@@ -77,6 +77,13 @@ def test_tiles(rahbar: Panel, world: World) -> None:
         "none": 3,
     }
     assert overview["work"] is None
+
+
+def test_week_begins_on_monday(db: Session, rahbar: Panel) -> None:
+    for day in ("2026-12-13", "2026-12-14", "2026-12-20", "2026-12-21"):  # two Sundays, two Mondays
+        make_lead(db, received_at=tashkent(day), current_status=LeadStatus.KELADI)
+    db.commit()
+    assert rahbar.get("/overview")["tiles"]["week_keladi"] == {"value": 1, "previous": 1, "change": 0.0}
 
 
 def test_tiles_follow_the_filters(rahbar: Panel, world: World) -> None:
@@ -171,11 +178,15 @@ def test_alerts_about_leads_and_cards(db: Session, rahbar: Panel, world: World) 
     today = _alerts(rahbar, from_="2026-12-22")
     assert today[0] == ("neglected_leads", "warning", 1, {"hours": 3.0}, "leads")
     assert today[1:] == _alerts(rahbar)[1:]
-    # 1 of 20 is 5 %: not above the limit
-    for _ in range(12):
+    # 1 of 19 is more than 5 %, 1 of 20 is not
+    for number in range(12):
+        assert number < 11 or len(_alerts(rahbar)) == 3
         make_lead(db, received_at=tashkent("2026-12-22", "13:59"), course_id=world.massaj)
-    db.commit()
+        db.commit()
     assert [code for code, *_ in _alerts(rahbar)] == ["neglected_leads"]
+    save_section(db, "leads", {"neglect_hours": 5})
+    db.commit()
+    assert _alerts(rahbar) == [("neglected_leads", "warning", 2, {"hours": 5.0}, "leads")]
 
 
 def test_nothing_is_wrong(db: Session, rahbar: Panel) -> None:
@@ -219,7 +230,7 @@ def _batch(db: Session, kind: ImportKind | None, status: ImportStatus, at: datet
 def test_state_of_the_imports(db: Session, rahbar: Panel) -> None:
     done, failed = ImportStatus.DONE, ImportStatus.FAILED
     today, yesterday = tashkent("2026-12-22", "09:00"), tashkent("2026-12-21", "09:00")
-    _batch(db, ImportKind.TELEGRAM, done, tashkent("2026-12-18", "23:30"))
+    _batch(db, ImportKind.TELEGRAM, done, tashkent("2026-12-18", "00:30"))  # in UTC still the 17th
     _batch(db, ImportKind.TELEGRAM, failed, yesterday)
     _batch(db, ImportKind.TELEGRAM, failed, today)
     _batch(db, ImportKind.SHEET, failed, yesterday)

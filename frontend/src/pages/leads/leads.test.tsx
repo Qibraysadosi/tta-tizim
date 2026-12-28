@@ -219,6 +219,13 @@ describe("the list", () => {
     ]);
   });
 
+  test("an operator who opens the manager's link to the neglected leads is not told that there are none", async () => {
+    serveLeads(leadPage([]));
+    renderApp(<LeadsPage />, { at: "/lidlar?neglected=true", role: "operator" });
+    expect(await screen.findByRole("heading", { name: "Bu ro'yxat operatorlarga ko'rinmaydi" })).toBeInTheDocument();
+    expect(screen.queryByText("Qarovsiz lid yo'q")).not.toBeInTheDocument();
+  });
+
   test("neglected leads carry the moment they are counted at; none of them is good news", async () => {
     serveLeads(leadPage([neglected]));
     const { unmount } = renderApp(<LeadsPage />, { at: "/lidlar?neglected=true" });

@@ -17,6 +17,12 @@ interface SearchInputProps {
 export function SearchInput({ label, defaultValue = "", onSearch, delay = 0, className }: SearchInputProps) {
   const input = useRef<HTMLInputElement>(null);
   const timer = useRef(0);
+  // The handler of today, not that of the moment of typing: a filter may have been tapped during the pause, and an old
+  // handler would write the address without it.
+  const search = useRef(onSearch);
+  useEffect(() => {
+    search.current = onSearch;
+  }, [onSearch]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -24,17 +30,17 @@ export function SearchInput({ label, defaultValue = "", onSearch, delay = 0, cla
     if (input.current && input.current !== document.activeElement) input.current.value = defaultValue;
   }, [defaultValue]);
 
-  const search = (text: string, wait: number) => {
+  const ask = (text: string, wait: number) => {
     clearTimeout(timer.current);
     if (wait === 0) onSearch(text);
-    else timer.current = window.setTimeout(() => onSearch(text), wait);
+    else timer.current = window.setTimeout(() => search.current(text), wait);
   };
 
   const clear = () => {
     if (!input.current) return;
     input.current.value = "";
     input.current.focus();
-    search("", 0);
+    ask("", 0);
   };
 
   return (
@@ -51,9 +57,9 @@ export function SearchInput({ label, defaultValue = "", onSearch, delay = 0, cla
         placeholder={label}
         defaultValue={defaultValue}
         className="peer h-11 w-full rounded-control border border-rule-strong bg-sheet pl-10 pr-11 text-[1rem] text-ink placeholder:text-ink-3 lg:h-10 lg:text-body"
-        onChange={(event) => search(event.target.value, delay)}
+        onChange={(event) => ask(event.target.value, delay)}
         onKeyDown={(event) => {
-          if (event.key === "Enter") search(event.currentTarget.value, 0);
+          if (event.key === "Enter") ask(event.currentTarget.value, 0);
         }}
       />
       <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-ink-3" />

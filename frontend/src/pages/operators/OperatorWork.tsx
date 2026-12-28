@@ -39,7 +39,7 @@ export function OperatorWork({ operatorId }: { operatorId: number | null }) {
             <div className="flex flex-col gap-3 lg:gap-5">
               <WorkSummary work={total} note={t("operators.comments_written", { count: total.comments })} />
               {/* Side by side only from 1280 px on: next to the menu, a smaller screen has no room for two tables */}
-              <div className="grid items-start gap-3 lg:gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <WorkedLeads filters={filters} operatorId={operatorId} />
                 <div className="flex flex-col gap-3 lg:gap-5">
                   <AnswerSpeed response={total.response} />
@@ -62,7 +62,7 @@ function WorkedLeads({ filters, operatorId }: { filters: Filters; operatorId: nu
   const own: Record<string, string> = operatorId === null ? {} : { operator_id: String(operatorId) };
   return (
     <Card title={t("operators.leads")} flush>
-      <QueryView query={query}>
+      <QueryView isFlush query={query}>
         {({ items, total }) => (
           <>
             <LeadTable

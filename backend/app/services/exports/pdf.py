@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any, BinaryIO, Literal
 
 from reportlab.lib.colors import HexColor
-from reportlab.lib.utils import simpleSplit
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
@@ -33,9 +32,11 @@ MARGIN = 20.0
 RIGHT = WIDTH - MARGIN
 INNER = RIGHT - MARGIN
 ROW = 23.0  # a line of a table
-SECOND_LINE = 15.0  # how much lower a long name goes on
+NEXT_LINE = 15.0  # how much lower a long text goes on
+MAX_LINES = 3  # then it is cut
 NAME_WIDTH, HANDLED_AT, KELADI_AT = 150.0, 212.0, 262.0  # the table of the operators
-BODY, SMALL, TINY = 12.0, 10.5, 9.5  # sizes of the text
+BODY, LABEL = 12.0, 11.0  # sizes of the text; a narrow phone shrinks the page, so nothing is smaller
+VALUES = (24.0, 20.0, 16.0)  # sizes for the number of a tile
 
 FONTS = Path(__file__).parent / "fonts"
 REGULAR, BOLD = "GolosText-Regular", "GolosText-SemiBold"
@@ -66,8 +67,8 @@ def _draw(canvas: Canvas, summary: DailySummary, top: float) -> float:
     _courses(pen, summary)
     _operators(pen, summary)
     pen.skip(18)
-    pen.text(t.MADE_BY_PANEL.format(moment=moment(summary.heading.created_at)), size=SMALL, color=look.INK_3)
-    pen.skip(SMALL + MARGIN)
+    pen.text(t.MADE_BY_PANEL.format(moment=moment(summary.heading.created_at)), color=look.INK_3)
+    pen.skip(BODY + MARGIN)
     return pen.y
 
 
@@ -107,10 +108,10 @@ class _Pen:
 
     def name(self, name: str, width: float, *, bold: bool = False) -> None:
         """The first cell of a row, and the end of the row: a long name makes it higher."""
-        for line in _in_two_lines(name, width):
+        for line in _in_lines(name, width):
             self.row_text(line, width=width, bold=bold)
-            self.skip(SECOND_LINE)
-        self.skip(ROW - SECOND_LINE)
+            self.skip(NEXT_LINE)
+        self.skip(ROW - NEXT_LINE)
 
     def box(
         self, x: float, width: float, height: float, color: str, *, below: float = 0, radius: float = 0
@@ -125,7 +126,7 @@ class _Pen:
     def strip(self, text: str, *, color: str, background: str) -> None:
         """A line that must not be overlooked, from edge to edge."""
         self.box(0, WIDTH, 30, background)
-        self.text(text, size=SMALL, bold=True, color=color, below=11)
+        self.text(text, bold=True, color=color, below=11)
         self.skip(30)
 
     def rule(self, x: float = MARGIN, width: float = INNER) -> None:
@@ -158,27 +159,43 @@ def _fitted(text: str, font: str, size: float, width: float) -> str:
     return f"{text.rstrip()}…"
 
 
-def _in_two_lines(text: str, width: float) -> list[str]:
-    """A long name goes on in a second line; what does not fit even there is cut by `_Pen.text`."""
-    first, *rest = simpleSplit(_printable(text), REGULAR, BODY, width) or [""]
-    return [first, " ".join(rest)] if rest else [first]
+def _in_lines(text: str, width: float, size: float = BODY) -> list[str]:
+    """A long text goes on in the next lines; what does not fit even into the last one is cut by `_Pen.text`.
+
+    Only ordinary spaces divide it: a number stays together with its unit.
+    """
+    lines = [""]
+    for word in _printable(text).split(" "):
+        longer = f"{lines[-1]} {word}" if lines[-1] else word
+        is_full = pdfmetrics.stringWidth(longer, REGULAR, size) > width
+        if lines[-1] and is_full and len(lines) < MAX_LINES:
+            lines.append(word)
+        else:
+            lines[-1] = longer
+    return lines
+
+
+def _value_size(text: str, width: float) -> float:
+    """The largest size in which all of it fits: an amount in so'm is long and must not lose its unit."""
+    fitting = (size for size in VALUES if pdfmetrics.stringWidth(text, BOLD, size) <= width)
+    return next(fitting, VALUES[-1])
 
 
 # ----------------------------------------------------------------------------------------- parts of the page
 def _header(pen: _Pen, summary: DailySummary) -> None:
     heading, today = summary.heading, summary.heading.filters.first
-    organization = _in_two_lines(heading.organization, INNER)
-    pen.box(0, WIDTH, 103 + SECOND_LINE * len(organization), look.ACCENT)
+    organization = _in_lines(heading.organization, INNER)
+    pen.box(0, WIDTH, 103 + NEXT_LINE * len(organization), look.ACCENT)
     pen.skip(20)
     for line in organization:
         pen.text(line, color=look.ACCENT_SOFT)
-        pen.skip(SECOND_LINE)
+        pen.skip(NEXT_LINE)
     pen.skip(8)
     pen.text(period(today, today), size=26, bold=True, color=look.ON_ACCENT)
     pen.skip(32)
     pen.text(f"{t.DAILY}, {weekday(today)}", color=look.ON_ACCENT)
     pen.skip(19)
-    pen.text(t.AS_OF.format(moment=moment(heading.as_of)), size=SMALL, color=look.ACCENT_SOFT)
+    pen.text(t.AS_OF.format(moment=moment(heading.as_of)), color=look.ACCENT_SOFT)
     pen.skip(24)
     if summary.today.counts is None:
         pen.strip(t.DAY_IS_EMPTY, color=look.WARN, background=look.WARN_SOFT)
@@ -252,17 +269,27 @@ def _tiles(pen: _Pen, summary: DailySummary) -> None:
     ]
     half = WIDTH / 2
     for left, right in zip(tiles[::2], tiles[1::2], strict=True):
-        height = 70.0 + 13 * max(len(left.notes), len(right.notes))
         pen.rule(0, WIDTH)
+        lines = max(_tile(pen, left, MARGIN), _tile(pen, right, half + 16))
+        height = 70 + NEXT_LINE * lines
         pen.box(half, 0.75, height, look.RULE)
-        for x, tile in ((MARGIN, left), (half + 16, right)):
-            width = half - 16 - MARGIN
-            pen.text(tile.title, x, size=SMALL, color=look.INK_2, width=width, below=15)
-            pen.text(tile.value, x, size=24, bold=True, color=tile.color, width=width, below=32)
-            for line, note in enumerate(tile.notes):
-                pen.text(note, x, size=TINY, color=look.INK_3, width=width, below=60 + 13 * line)
         pen.skip(height)
     pen.rule(0, WIDTH)
+
+
+def _tile(pen: _Pen, tile: _Tile, x: float) -> int:
+    """Returns how many lines its notes take."""
+    width = WIDTH / 2 - 16 - MARGIN
+    size = _value_size(tile.value, width)
+    baseline = 32 + CAP_HEIGHT * VALUES[0]  # one for both tiles of a row, whatever the size of the number
+    pen.text(tile.title, x, size=LABEL, color=look.INK_2, width=width, below=15)
+    pen.text(
+        tile.value, x, size=size, bold=True, color=tile.color, width=width, below=baseline - CAP_HEIGHT * size
+    )
+    lines = [line for note in tile.notes for line in _in_lines(note, width, LABEL)]
+    for position, line in enumerate(lines):
+        pen.text(line, x, size=LABEL, color=look.INK_3, width=width, below=61 + NEXT_LINE * position)
+    return len(lines)
 
 
 def _processed_tile(summary: DailySummary) -> _Tile:
@@ -353,18 +380,19 @@ def _operators(pen: _Pen, summary: DailySummary) -> None:
         (t.RESPONSE_SHORT, RIGHT),
     )
     for title, x in titles:
-        pen.row_text(title, x, size=SMALL, color=look.INK_3, align="right")
+        pen.row_text(title, x, size=LABEL, color=look.INK_3, align="right")
     pen.skip(ROW)
     pen.rule()
     for row in table.rows:
         _operator(pen, label(summary.heading.names.operators, row.operator_id, t.UNKNOWN_OPERATOR), row.work)
     pen.box(0, WIDTH, ROW, look.ACCENT_SOFT)
     _operator(pen, t.TOTAL, table.total, is_total=True)
-    pen.skip(4)
+    pen.skip(12)
     for note in t.OPERATORS_OF_THE_DAY_NOTES:
-        pen.skip(8)
-        pen.text(note, size=TINY, color=look.INK_3)
-        pen.skip(6)
+        for line in _in_lines(note, INNER):
+            pen.text(line, color=look.INK_3)
+            pen.skip(NEXT_LINE)
+        pen.skip(4)
 
 
 def _operator(pen: _Pen, name: str, work: Work, *, is_total: bool = False) -> None:

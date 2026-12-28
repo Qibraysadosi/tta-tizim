@@ -6,7 +6,7 @@ For another language this is the only module to translate.
 
 from __future__ import annotations
 
-from app.models.enums import LeadStatus, MatchFlag
+from app.models.enums import LeadStatus, MatchFlag, MatchRule
 from app.services.metrics.ads import NoSpend
 from app.services.metrics.funnel import Stage
 
@@ -75,7 +75,7 @@ STAGES = {
     Stage.PROCESSED: "Ishlov berildi",
     Stage.KELADI: "Keladi",
     Stage.VOUCHER: "Vaucher tizimida bor",
-    Stage.STUDYING: "O'qiyapti",
+    Stage.STUDYING: "O'qiyapti yoki tugatgan",
     Stage.FINISHED: "Tugatgan",
 }
 NO_SPEND = {
@@ -85,7 +85,7 @@ NO_SPEND = {
 
 UNKNOWN_COURSE = "Tanilmagan kurs"
 UNKNOWN_DISTRICT = "Tanilmagan tuman"
-UNKNOWN_OPERATOR = "Noma'lum"
+UNKNOWN_OPERATOR = "Noma'lum operator"
 
 # ------------------------------------------------------------------------------------------------- headings
 ORGANIZATION = "Toshkent ta'lim akademiyasi"  # until the dictionaries are filled
@@ -123,7 +123,6 @@ WEEKDAY = "Hafta kuni"
 COURSE = "Kurs"
 DISTRICT = "Tuman"
 REGION = "Viloyat"
-SOURCE = "Manba"
 OPERATOR = "Operator"
 TOTAL = "Jami"
 SPEND_IN = "Reklama sarfi, {currency}"
@@ -143,11 +142,14 @@ REACHED = "Soni"
 DIRECT = "O'z soni"
 STEP_SHARE = "Qadam konversiyasi"
 TOTAL_SHARE = "Umumiy konversiya"
-SLICE = "Kurs yoki tuman"
+COURSE_OR_DISTRICT = "Kurs yoki tuman"
+COURSE_OR_SOURCE = "Kurs yoki manba"
+SOURCES = "Manbalar"
 CHART_DAYS = "Lidlar kunlar bo'yicha"
 CHART_COURSES = "Lidlar kurslar bo'yicha"
 CHART_FUNNEL = "Har bosqichga yetgan lidlar"
 
+NOT_COMPARED = "Davr hali to'liq emas, shuning uchun oldingi davr bilan solishtirilmadi."
 ADS_PARTLY = "Reklama ({period} bo'yicha)"
 ADS_NOTE = "Reklama hisobi {period} bo'yicha: davrning boshqa kunlari uchun reklama fayli yuklanmagan."
 ADS_NOTE_BEFORE = "Oldingi davrning reklama hisobi {period} bo'yicha."
@@ -178,6 +180,12 @@ ANSWER = "Bor / yo'q"
 RULE = "Qoida"
 MARK = "Belgi"
 FOUND, NOT_FOUND = "bor", "yo'q"
+COMPARED = {  # what a rule has compared, for readers who do not know its code
+    MatchRule.Q1: "ism-familiya",
+    MatchRule.Q2A: "ism va telefon",
+    MatchRule.Q2B: "yagona ism",
+    MatchRule.Q3: "ism va kurs",
+}
 MARKS = {
     MatchFlag.CHECK: "tekshirib ko'ring",
     MatchFlag.MULTIPLE: "bir nechta nomzod",
@@ -188,12 +196,12 @@ MARKS = {
 DAILY = "Kunlik xulosa"
 DAY_IS_EMPTY = "Bu kunda lid kelmagan yoki ma'lumot hali yuklanmagan."
 DAY_IS_NOT_OVER = "Kun hali to'liq emas: raqamlar o'zgaradi."
-PERSONS_COUNT = "{count} odam"
+PERSONS_COUNT = "{count} kishi"
 DAY_BEFORE = "oldingi kun {value}"
 COUNT_OF_LEADS = "{count} ta lid"
 IN_30_DAYS = "oxirgi 30 kunda {value}"
 CHECK_SOME = "{count} tasini tekshirib ko'ring"
-SPENT = "sarf {amount}"
+SPENT = "sarf\u00a0{amount}"  # on one line
 NO_SPEND_THAT_DAY = "sarf haqida ma'lumot yo'q"
 NO_ATTENDANCE = "davomat yuklanmagan"
 NO_VOUCHERS = "vaucher ro'yxati yuklanmagan"
@@ -204,7 +212,7 @@ OPERATORS_OF_THE_DAY = "Operatorlarning shu kungi ishi"
 HANDLED_SHORT = "Ishlov bergan"
 RESPONSE_SHORT = "Javob vaqti"
 OPERATORS_OF_THE_DAY_NOTES = (
-    "Ishlov berilgan lidlar ichida oldingi kunlarda kelganlari ham bor.",
+    "Ishlov berilganlar ichida oldingi kunlarda kelganlari ham bor.",
     "Ikki operator ishlagan lid «Jami» qatorida bir marta sanaladi.",
     "Javob vaqti — ish vaqtida, mediana: lidlarning yarmi bundan ko'p kutmagan.",
 )
@@ -217,6 +225,7 @@ TABEL = "Davomat tabeli"
 APPROVED = "TASDIQLAYMAN"
 APPROVAL_DATE = "«____» __________________ 20____-yil"
 TABEL_MONTH = "{month} oyi"
+TABEL_AS_OF = "{day} holatiga ko'ra"  # while the month is not over
 TABEL_DISTRICTS = "Tuman (shahar): {names}"
 ALL_DISTRICTS = "barchasi"
 WITHOUT_DISTRICT = "tumani tanilmaganlar"

@@ -1,5 +1,5 @@
 /** What stands above a list: the search field and the chips. */
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useSearchParams } from "react-router-dom";
 import { expect, test, vi } from "vitest";
@@ -34,6 +34,18 @@ test("ToggleChips: a chip that a link has switched on is brought into view", () 
   };
   expect(show(["duplicates"])).toBeGreaterThan(200);
   expect(show([])).toBe(0);
+});
+
+test("SearchInput keeps a filter that was tapped before the pause was over", () => {
+  vi.useFakeTimers();
+  const [old, current] = [vi.fn(), vi.fn()];
+  const { rerender } = render(<SearchInput label="Ism" delay={350} onSearch={old} />);
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "ali" } });
+  rerender(<SearchInput label="Ism" delay={350} onSearch={current} />);
+  vi.advanceTimersByTime(350);
+  expect(current).toHaveBeenCalledExactlyOnceWith("ali");
+  expect(old).not.toHaveBeenCalled();
+  vi.useRealTimers();
 });
 
 test("SearchInput follows the address, but never changes the text under the fingers", async () => {

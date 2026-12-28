@@ -21,11 +21,10 @@ import secrets
 import threading
 import traceback
 from collections import defaultdict
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, replace
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from functools import cache
 from typing import Any
 
 from pydantic import BaseModel
@@ -37,8 +36,6 @@ from app.core.chunks import SQL_CHUNK
 from app.core.clock import utc_now
 from app.models import (
     AdSpend,
-    Course,
-    District,
     ImportBatch,
     Lead,
     LeadEvent,
@@ -49,21 +46,15 @@ from app.models import (
 )
 from app.models.enums import CitizenOrigin, EventKind, ImportKind, SourceCode
 from app.services.app_settings import AppSettings, load_settings
-from app.services.dictionaries import GENERIC_MARK, Dictionaries, OperatorIndex, load_dictionaries
+from app.services.dictionaries import Dictionaries, OperatorIndex, load_dictionaries
 from app.services.duplicates import link_duplicates
+from app.services.importers.ads import advert_index, only_course
 from app.services.importers.service import exclude_other_processes, exclusive
 from app.services.leads_card import guess_source, parse_card, place_words
 from app.services.leads_state import refresh_leads
 from app.services.leads_writer import LeadDraft, LeadWriter
 from app.services.matching import recompute_matches
 from app.services.metrics.daily import rebuild_daily
-from app.services.normalize import (
-    COURSE_NOISE,
-    DISTRICT_NOISE,
-    DictEntry,
-    DictionaryIndex,
-    normalize_text,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -218,21 +209,21 @@ def recompute(db: Session, changes: Collection[Change]) -> None:
     The caller commits. Matches are looked up again only for the people who have changed, unless the rules or
     our citizens themselves are different: then for everybody.
     """
-    settings, lookup, changed = load_settings(db), Lookup(db), set(changes)
+    settings, known, changed = load_settings(db), load_dictionaries(db), set(changes)
     leads: set[int] = set()
     sheet_rows: list[int] = []
     citizens: list[int] = []
     if changed & {Change.COURSES, Change.DISTRICTS, Change.CARDS}:
-        leads = _read_cards(db, lookup, settings)
+        leads = _read_cards(db, known, settings)
     if changed & {Change.COURSES, Change.DISTRICTS}:
-        leads.update(_look_up_given_leads(db, lookup))
+        leads.update(_look_up_given_leads(db, known))
     if changed & {Change.COURSES, Change.DISTRICTS, Change.INSTITUTIONS}:
-        citizens = _look_up_citizens(db, lookup)
+        citizens = _look_up_citizens(db, known)
     if Change.COURSES in changed:
-        sheet_rows = _look_up_sheet_rows(db, lookup)
-        _look_up_adverts(db, lookup)
+        sheet_rows = _look_up_sheet_rows(db, known)
+        _look_up_adverts(db)
     if changed & {Change.OPERATORS, Change.STATUS_MAP}:
-        _read_events(db, lookup, settings)
+        _read_events(db, known, settings)
     if changed & {Change.OPERATORS, Change.STATUS_MAP, Change.WORK}:
         refresh_leads(db, settings)
     link_duplicates(db, leads)
@@ -243,61 +234,10 @@ def recompute(db: Session, changes: Collection[Change]) -> None:
     rebuild_daily(db, settings)
 
 
-# --- Dictionaries for rows that were recognised before ----------------------------------------------------
-
-
-def spellings(entry: Course | District) -> tuple[str, ...]:
-    """Every text that stands for an entry."""
-    cyrillic = (entry.name_cyr,) if isinstance(entry, District) and entry.name_cyr else ()
-    return (entry.name, *cyrillic, *entry.aliases)
-
-
-class Lookup:
-    """The dictionaries, for rows that may have an entry which is switched off by now.
-
-    New data knows only active entries. A row that already has another one keeps it: switching a course off
-    must not change old reports. Only when an active entry takes over the very same spelling, as when two
-    courses are put together, do the rows follow the spelling.
-    """
-
-    def __init__(self, db: Session) -> None:
-        self.current = load_dictionaries(db)
-        self._courses = db.scalars(select(Course).order_by(Course.id)).all()
-        self._districts = db.scalars(select(District).order_by(District.id)).all()
-        self.former_courses = frozenset(row.id for row in self._courses if not row.is_active)
-        self.former_districts = frozenset(row.id for row in self._districts if not row.is_active)
-        self._extended = cache(self._extend)
-
-    def knowing(
-        self, course_ids: Iterable[int | None] = (), district_ids: Iterable[int | None] = ()
-    ) -> Dictionaries:
-        """The dictionaries for a row that has these entries."""
-        courses = self.former_courses.intersection(course_ids)
-        districts = self.former_districts.intersection(district_ids)
-        return self._extended(courses, districts) if courses or districts else self.current
-
-    def _extend(self, courses: frozenset[int], districts: frozenset[int]) -> Dictionaries:
-        # The same two indexes as in `load_dictionaries`, only with more entries.
-        return replace(
-            self.current,
-            courses=DictionaryIndex(_entries(self._courses, courses), COURSE_NOISE, strict=True),
-            districts=DictionaryIndex(_entries(self._districts, districts), DISTRICT_NOISE),
-        )
-
-
-def _entries(rows: Sequence[Course] | Sequence[District], former: Collection[int]) -> Iterator[DictEntry]:
-    """Active entries, and chosen former ones without the spellings that belong to an active entry now."""
-    taken = {normalize_text(text) for row in rows if row.is_active for text in spellings(row)}
-    for row in rows:
-        if row.is_active or row.id in former:
-            own = [text for text in spellings(row) if row.is_active or normalize_text(text) not in taken]
-            yield DictEntry(row.id, "", tuple(own), is_fallback=GENERIC_MARK in row.name)
-
-
 # --- Leads ------------------------------------------------------------------------------------------------
 
 
-def _read_cards(db: Session, lookup: Lookup, settings: AppSettings) -> set[int]:
+def _read_cards(db: Session, known: Dictionaries, settings: AppSettings) -> set[int]:
     """Read the card of every imported lead again, as an import would. Returns the leads that have changed.
 
     The course text found at that time is not enough: in "Malika, 00 111 22 33, massaj" only the dictionary
@@ -308,7 +248,7 @@ def _read_cards(db: Session, lookup: Lookup, settings: AppSettings) -> set[int]:
     """
     batches = select(ImportBatch.id, ImportBatch.options).where(ImportBatch.kind == ImportKind.TELEGRAM)
     source_given = {batch_id for batch_id, options in db.execute(batches) if options.get("source")}
-    sources = {source_id: code for code, source_id in lookup.current.sources.items()}
+    sources = {source_id: code for code, source_id in known.sources.items()}
     query = select(
         Lead.id,
         Lead.external_id,
@@ -323,15 +263,14 @@ def _read_cards(db: Session, lookup: Lookup, settings: AppSettings) -> set[int]:
     ).where(Lead.import_batch_id.is_not(None))
     changed: set[int] = set()
     for rows in _in_chunks(db, query, Lead):
-        writers: dict[tuple[int, int], LeadWriter] = {}  # by import and by what the lead knows
-        drafts: defaultdict[tuple[int, int], list[LeadDraft]] = defaultdict(list)
+        writers: dict[int, LeadWriter] = {}  # by import
+        drafts: defaultdict[int, list[LeadDraft]] = defaultdict(list)
         for row in rows:
-            known = lookup.knowing((row.course_id, *row.extra_course_ids), (row.district_id,))
             source = sources[row.source_id]
             if source == SourceCode.OTHER and row.import_batch_id not in source_given:
                 source = guess_source(row.raw_text, formats=settings.cards)
             card = place_words(parse_card(row.raw_text, settings.cards), known.courses, known.districts)
-            key = row.import_batch_id, id(known)
+            key = row.import_batch_id
             if key not in writers:
                 writers[key] = LeadWriter(db, known, settings, row.import_batch_id)
             drafts[key].append(
@@ -350,7 +289,7 @@ def _read_cards(db: Session, lookup: Lookup, settings: AppSettings) -> set[int]:
     return changed
 
 
-def _look_up_given_leads(db: Session, lookup: Lookup) -> list[int]:
+def _look_up_given_leads(db: Session, known: Dictionaries) -> list[int]:
     """Leads that did not come from a file. Their fields may have been given ready-made by a bot, which knows
     better than the text of the card, so the stored course and district are only looked up again."""
     query = select(
@@ -363,16 +302,15 @@ def _look_up_given_leads(db: Session, lookup: Lookup) -> list[int]:
     )
 
     def values(row: Row[Any]) -> Values:
-        known = lookup.knowing((row.course_id, *row.extra_course_ids), (row.district_id,))
         district_id = known.districts.find(row.raw_district) if row.raw_district else row.district_id
         return {**_courses_of(row, known), "district_id": district_id}
 
     return _rewrite(db, Lead, query.where(Lead.import_batch_id.is_(None)), values)
 
 
-def _read_events(db: Session, lookup: Lookup, settings: AppSettings) -> None:
+def _read_events(db: Session, known: Dictionaries, settings: AppSettings) -> None:
     """Who set every reaction or wrote every comment, and which status a reaction stands for."""
-    writer = LeadWriter(db, lookup.current, settings)
+    writer = LeadWriter(db, known, settings)
     query = select(
         LeadEvent.id,
         LeadEvent.kind,
@@ -387,7 +325,7 @@ def _read_events(db: Session, lookup: Lookup, settings: AppSettings) -> None:
         actor = Actor(row.raw_actor, row.raw_actor_id)
         return {
             "status_code": writer.status_of(row.emoji) if row.kind == EventKind.REACTION else None,
-            "operator_id": actor.find(lookup.current.operators) if actor.is_known else row.operator_id,
+            "operator_id": actor.find(known.operators) if actor.is_known else row.operator_id,
         }
 
     _rewrite(db, LeadEvent, query, values)
@@ -429,7 +367,7 @@ class Actor:
 Values = dict[str, Any]
 
 
-def _look_up_sheet_rows(db: Session, lookup: Lookup) -> list[int]:
+def _look_up_sheet_rows(db: Session, known: Dictionaries) -> list[int]:
     query = select(
         SheetEnrollment.id,
         SheetEnrollment.raw_course,
@@ -438,7 +376,7 @@ def _look_up_sheet_rows(db: Session, lookup: Lookup) -> list[int]:
     )
 
     def values(row: Row[Any]) -> Values:
-        return _courses_of(row, lookup.knowing((row.course_id, *row.extra_course_ids)))
+        return _courses_of(row, known)
 
     return _rewrite(db, SheetEnrollment, query, values)
 
@@ -451,21 +389,21 @@ def _courses_of(row: Row[Any], known: Dictionaries) -> Values:
     return {"course_id": ids[0] if ids else None, "extra_course_ids": list(ids[1:])}
 
 
-def _look_up_citizens(db: Session, lookup: Lookup) -> list[int]:
+def _look_up_citizens(db: Session, known: Dictionaries) -> list[int]:
     """Course, district and institution of everybody in the voucher system, and the courses of the groups.
 
     The importers fill a group from its students, and students known only from attendance from their group.
     Hence the order.
     """
-    changed = _look_up_origin(db, lookup, CitizenOrigin.VOUCHER, {})
-    return changed + _look_up_origin(db, lookup, CitizenOrigin.ATTENDANCE, _look_up_groups(db, lookup))
+    changed = _look_up_origin(db, known, CitizenOrigin.VOUCHER, {})
+    return changed + _look_up_origin(db, known, CitizenOrigin.ATTENDANCE, _look_up_groups(db, known))
 
 
 # (group, course it had before) -> course it has now
 Moves = Mapping[tuple[int | None, int | None], int | None]
 
 
-def _look_up_origin(db: Session, lookup: Lookup, origin: CitizenOrigin, moves: Moves) -> list[int]:
+def _look_up_origin(db: Session, known: Dictionaries, origin: CitizenOrigin, moves: Moves) -> list[int]:
     batches = select(ImportBatch.id, ImportBatch.summary).where(ImportBatch.kind == ImportKind.VOUCHER)
     # The user has said about these files that they hold nobody but our own citizens.
     all_ours = {batch_id for batch_id, summary in db.execute(batches) if summary.get("all_ours")}
@@ -482,7 +420,6 @@ def _look_up_origin(db: Session, lookup: Lookup, origin: CitizenOrigin, moves: M
     )
 
     def values(row: Row[Any]) -> Values:
-        known = lookup.knowing((row.course_id,), (row.district_id,))
         course_id, district_id, is_ours = row.course_id, row.district_id, row.is_ours
         if row.raw_direction:
             course_id = known.courses.find(row.raw_direction) or moves.get((row.group_id, row.course_id))
@@ -495,7 +432,7 @@ def _look_up_origin(db: Session, lookup: Lookup, origin: CitizenOrigin, moves: M
     return _rewrite(db, VoucherCitizen, query.where(VoucherCitizen.origin == origin), values)
 
 
-def _look_up_groups(db: Session, lookup: Lookup) -> Moves:
+def _look_up_groups(db: Session, known: Dictionaries) -> Moves:
     """The course of a group: from its own direction or, when nobody knows that text, from its students."""
     studied: defaultdict[int | None, list[int]] = defaultdict(list)
     students = select(VoucherCitizen.group_id, VoucherCitizen.course_id).where(
@@ -509,30 +446,20 @@ def _look_up_groups(db: Session, lookup: Lookup) -> Moves:
     moves: dict[tuple[int | None, int | None], int | None] = {}
     for group in db.scalars(select(VoucherGroup).where(VoucherGroup.raw_direction.is_not(None))):
         before, courses = group.course_id, studied[group.id]
-        found = lookup.knowing((before,)).courses.find(group.raw_direction)
+        found = known.courses.find(group.raw_direction)
         group.course_id = found or (before if before in courses else next(iter(courses), None))
         moves[group.id, before] = group.course_id
     db.flush()
     return moves
 
 
-def _look_up_adverts(db: Session, lookup: Lookup) -> None:
-    query = select(AdSpend.id, AdSpend.campaign, AdSpend.ad_set, AdSpend.course_id)
+def _look_up_adverts(db: Session) -> None:
+    names, query = advert_index(db), select(AdSpend.id, AdSpend.campaign, AdSpend.ad_set, AdSpend.course_id)
 
     def values(row: Row[Any]) -> Values:
-        courses = lookup.knowing((row.course_id,)).courses
-        return {"course_id": advertised_course(courses, row.campaign, row.ad_set)}
+        return {"course_id": only_course(names, row.campaign, row.ad_set)}
 
     _rewrite(db, AdSpend, query, values)
-
-
-def advertised_course(courses: DictionaryIndex, campaign: str, ad_set: str | None) -> int | None:
-    """The course in the name of an ad set or else of its campaign; None when a name holds several."""
-    for name in (ad_set, campaign):
-        ids = courses.find_all(name).ids
-        if len(ids) == 1:
-            return ids[0]
-    return None
 
 
 # --- Reading and writing in portions ----------------------------------------------------------------------

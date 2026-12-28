@@ -6,6 +6,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from io import BytesIO
+from typing import NamedTuple
 
 import pytest
 from pypdf import PageObject, PdfReader
@@ -49,7 +50,7 @@ def test_a_day(db: Session, world: World) -> None:
         "Ma'lumot holati: 14.12.2026 09:00",
         "Lidlar oldingi kun 1",
         "↑ 200%",
-        "3 2 odam",
+        "3 2 kishi",
         "Keladi 2 Rad etdi 0",
         "O'ylayapti 0 Raqam yo'q 0",
         "Ko'tarmadi 1 Holatsiz 0",
@@ -73,9 +74,10 @@ def test_a_day(db: Session, world: World) -> None:
         "Aziza 2 2 15 daqiqa",
         "Malika 1 0 40 daqiqa",
         "Jami 3 2 20 daqiqa",
-        "Ishlov berilgan lidlar ichida oldingi kunlarda kelganlari ham bor.",
+        "Ishlov berilganlar ichida oldingi kunlarda kelganlari ham bor.",
         "Ikki operator ishlagan lid «Jami» qatorida bir marta sanaladi.",
-        "Javob vaqti — ish vaqtida, mediana: lidlarning yarmi bundan ko'p kutmagan.",
+        "Javob vaqti — ish vaqtida, mediana: lidlarning yarmi bundan",
+        "ko'p kutmagan.",
     ]
     assert text[-1].startswith("TTA nazorat paneli · ")
 
@@ -122,10 +124,10 @@ def test_an_unfinished_day_is_not_compared(db: Session, world: World) -> None:
     make_lead(db, "Saidov Said", received_at=december(13, "11:00"))
     refresh(db)
     text = lines(daily(db, date(2026, 12, 14)))
-    assert text[4:7] == ["Kun hali to'liq emas: raqamlar o'zgaradi.", "Lidlar oldingi kun 2", "1 1 odam"]
+    assert text[4:7] == ["Kun hali to'liq emas: raqamlar o'zgaradi.", "Lidlar oldingi kun 2", "1 1 kishi"]
     assert not any("↓" in line for line in text)
     finished = lines(daily(db, date(2026, 12, 8)))
-    assert finished[4:7] == ["Lidlar oldingi kun 3", "↓ 66,7%", "1 1 odam"]
+    assert finished[4:7] == ["Lidlar oldingi kun 3", "↓ 66,7%", "1 1 kishi"]
 
 
 def test_empty_database(db: Session) -> None:
@@ -171,29 +173,73 @@ def test_the_apostrophe_of_uzbek_keyboards(db: Session, world: World) -> None:
     assert "O\u2018tkir G\u2018aniyev 2 2 15 daqiqa" in lines(daily(db))
 
 
-def test_two_currencies(db: Session, world: World) -> None:
-    summary = daily(db)
+def with_costs(summary: DailySummary, *costs: AdCosts) -> DailySummary:
+    """The same day with other adverts."""
     day = summary.heading.filters.first
-    costs = (
-        AdCosts("USD", Decimal(10), Decimal("3.333"), None, None),
-        AdCosts("UZS", Decimal(120000), Decimal(40000), None, None),
-    )
-    text = lines(replace(summary, today=replace(summary.today, ads=AdSummary(costs, None, day, day))))
+    return replace(summary, today=replace(summary.today, ads=AdSummary(costs, None, day, day)))
+
+
+def test_two_currencies(db: Session, world: World) -> None:
+    dollars = AdCosts("USD", Decimal(10), Decimal("3.333"), None, None)
+    soums = AdCosts("UZS", Decimal(120000), Decimal(40000), None, None)
+    text = lines(with_costs(daily(db), dollars, soums))
     assert "100% 3,33 $" in text
     assert "3 ta lid sarf 10 $" in text
-    assert "oxirgi 30 kunda 66,7% 40 000 so'm, sarf 120 000 so'm" in text
+    # Too long for one line of a tile, and no number is parted from its unit.
+    assert text[text.index("oxirgi 30 kunda 66,7% 40 000 so'm,") + 1] == "sarf 120 000 so'm"
 
 
-def positions(page: PageObject) -> list[tuple[float, float]]:
-    """Where every piece of text begins."""
-    found: list[tuple[float, float]] = []
+class Piece(NamedTuple):
+    """One piece of text on the page."""
 
-    def visit(text: str, _cm: list[float], matrix: list[float], _font: object, _size: float) -> None:
+    text: str
+    x: float
+    y: float
+    size: float
+
+
+def pieces(page: PageObject) -> list[Piece]:
+    found = []
+
+    def visit(text: str, _cm: list[float], matrix: list[float], _font: object, size: float) -> None:
         if text.strip():
-            found.append((matrix[4], matrix[5]))
+            found.append(Piece(text.strip(), matrix[4], matrix[5], size))
 
     page.extract_text(visitor_text=visit)
     return found
+
+
+@pytest.mark.parametrize(
+    ("price", "shown", "size"),
+    [
+        ("125000", "125 000 so'm", 24),
+        ("1250000", "1 250 000 so'm", 20),
+        ("125000000", "125 000 000 so'm", 16),
+    ],
+)
+def test_a_long_price_keeps_its_unit(db: Session, world: World, price: str, shown: str, size: int) -> None:
+    """A smaller size, and the same line as the number in the tile beside it."""
+    summary = with_costs(daily(db), AdCosts("UZS", Decimal("99000000"), Decimal(price), None, None))
+    found = {piece.text.replace("\u00a0", " "): piece for piece in pieces(read(summary).pages[0])}
+    assert found[shown].size == size
+    assert found["sarf 99 000 000 so'm"].size == 11
+    coverage = [piece for piece in found.values() if piece.text == "100%"][-1]
+    assert found[shown].y == pytest.approx(coverage.y)
+
+
+def test_nothing_is_too_small_for_a_phone(db: Session, world: World) -> None:
+    """The page is 400 points wide and a phone 360: labels have 11 points, all other texts at least 12."""
+    shown = [piece for day in (7, 14) for piece in pieces(read(daily(db, date(2026, 12, day))).pages[0])]
+    assert {piece.text.replace("\u00a0", " ") for piece in shown if piece.size < 12} == {
+        *("Ishlov berilgan ulush", "3 ta lid", "0 ta lid", "oldingi kun 0%", "oldingi kun —"),
+        *("Qarovsiz lidlar", "3 ish soatidan beri javobsiz", "oxirgi 30 kunda 1", "oxirgi 30 kunda 2"),
+        *("Vaucher qamrovi", "oxirgi 30 kunda 66,7%", "oxirgi 30 kunda 50%"),
+        *("Bitta lid narxi", "sarf 10 $", "sarf haqida ma'lumot yo'q"),
+        *("Imtihonga qo'yilmaydiganlar", "guruhi tugagan,", "soati yetmaydi"),
+        *("Xavf ostidagilar", "imkonsiz: 1", "shu sur'atda yetmaydi: 1"),
+        *("Ishlov bergan", "Keladi", "Javob vaqti"),
+    }
+    assert min(piece.size for piece in shown) == 11
 
 
 def test_long_names_and_many_operators_stay_on_one_page(db: Session, world: World) -> None:
@@ -217,18 +263,27 @@ def test_long_names_and_many_operators_stay_on_one_page(db: Session, world: Worl
         "cheklangan jamiyat",
     ]
     assert sum(line.startswith("Abdurahmonova") for line in text) == 12
-    assert text.count("Muhabbatxon Abdulaziz…") == 12  # what does not fit into two lines is cut
+    assert (text.count("Muhabbatxon"), text.count("Abdulazizjon qizi")) == (12, 12)
     assert "Aziza Каримова 2 2 15 daqiqa" in text  # the font has no emoji
     assert "— 1 0 40 daqiqa" in text
     assert any(line.startswith("Judauzunuzun") and line.endswith("… 2") for line in text)
 
     page = read(summary).pages[0]
     height = float(page.mediabox.height)
-    assert all(20 <= x < WIDTH - 20 and 10 < y < height for x, y in positions(page))
+    assert all(20 <= piece.x < WIDTH - 20 and 10 < piece.y < height for piece in pieces(page))
+
+
+def test_a_name_is_cut_after_three_lines(db: Session, world: World) -> None:
+    name = "Abdurahmonova Muhabbatxon Abdulazizjon qizi, qabul bo'limi, ikkinchi navbat"
+    db.get_one(Operator, world.aziza).display_name = name
+    db.commit()
+    text = lines(daily(db))
+    first = text.index("Abdurahmonova 2 2 15 daqiqa")
+    assert text[first + 1 : first + 4] == ["Muhabbatxon", "Abdulazizjon qizi, qabul…", "Malika 1 0 40 daqiqa"]
 
 
 @pytest.mark.parametrize("day", [7, 9, 11, 13, 14])
 def test_the_page_is_as_high_as_its_text(db: Session, world: World, day: int) -> None:
     page = read(daily(db, date(2026, 12, day))).pages[0]
-    lowest = min(y for _x, y in positions(page))
+    lowest = min(piece.y for piece in pieces(page))
     assert 15 < lowest < 40

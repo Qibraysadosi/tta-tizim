@@ -36,6 +36,8 @@ from app.models import ImportMapping
 from app.models.enums import ImportKind
 from app.services.importers.base import ColumnMapping, ImportContext, ImportFailed
 from app.services.importers.tabular import (
+    ABOVE,
+    SHEET_NAME,
     Cell,
     Header,
     Record,
@@ -45,8 +47,8 @@ from app.services.importers.tabular import (
     open_sheets,
     parse_date,
     parse_number,
-    read_table,
 )
+from app.services.importers.tabular import read_tables as tables_of
 from app.services.normalize import normalize_text, split_phones
 
 FieldKind = Literal["text", "date", "number", "phone", "status"]
@@ -65,6 +67,7 @@ class FieldSpec:
     kind: FieldKind = "text"
     required: bool = False
     shared: bool = False  # may read a column that another field already uses
+    in_title: str = ""  # finds the value in a line above the table that speaks for all its rows
     # For "status" fields: code -> patterns of the normalised text that mean it.
     codes: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
@@ -116,6 +119,8 @@ def suggest(
 
 def _score(spec: FieldSpec, key: str, samples: Sequence[Cell]) -> float:
     """0 when the column cannot be the field. Earlier patterns weigh more than anything the values say."""
+    if key in (ABOVE, SHEET_NAME):  # only when no column of the file is the field
+        return (2 if key == ABOVE else 1) if spec.in_title else 0
     rank = next((rank for rank, pattern in enumerate(spec.patterns) if re.search(pattern, key)), None)
     if rank is None:
         return _phone_share(samples) if spec.kind == "phone" else 0
@@ -209,10 +214,12 @@ def columns_for(table: Table, chosen: Mapping[str, str], specs: Sequence[FieldSp
 def read_tables(sheets: Iterable[Sheet], specs: Sequence[FieldSpec]) -> FileTables:
     """Find the header of every sheet with the help of the wanted fields."""
     hints = [spec.patterns for spec in specs]
-    tables, unreadable = [], []
+    in_title = next((spec.in_title for spec in specs if spec.in_title), "")
+    tables: list[Table] = []
+    unreadable = []
     for sheet in sheets:
-        if table := read_table(sheet, hints):
-            tables.append(table)
+        if found := tables_of(sheet, hints, in_title):
+            tables += found
         elif any(sheet.open_rows()):
             unreadable.append(sheet.name)
     return FileTables(tables, unreadable, specs)
@@ -241,7 +248,7 @@ def signature(headers: Iterable[Header]) -> str:
 
     Day columns are left out: an attendance sheet has new ones every month.
     """
-    names = sorted(header.key for header in headers if not header.is_day)
+    names = sorted(h.key for h in headers if not h.is_day and h.key not in (ABOVE, SHEET_NAME))
     return hashlib.sha256("\n".join(names).encode()).hexdigest()
 
 

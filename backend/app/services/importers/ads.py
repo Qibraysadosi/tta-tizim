@@ -24,11 +24,12 @@ from sqlalchemy.orm import Session
 from app.core.chunks import chunked
 from app.models import AdSpend, Course
 from app.models.enums import ImportKind
+from app.services.dictionaries import entries
 from app.services.importers.base import ImportContext, ImportFailed, ImportReport
 from app.services.importers.mapping import FieldSpec, MappedTable, TabularImporter, open_mapped
 from app.services.importers.snapshot import Values, upsert
 from app.services.importers.tabular import Cell, Record, Row, parse_date, parse_number
-from app.services.normalize import COURSE_NOISE, DictEntry, DictionaryIndex, normalize_text
+from app.services.normalize import COURSE_NOISE, DictionaryIndex, normalize_text
 
 # Titles of columns in English, in Russian and, for tables made by hand, in Uzbek.
 _DAY = r"^(day|den|kun|sana|date|data)$"
@@ -403,13 +404,16 @@ def _courses_of(db: Session, ads: Iterable[_Ad]) -> dict[tuple[str, str | None],
     The dictionary of the lead cards ignores a course that stands next to other words, and the names of
     campaigns consist of such words: "Massaj_Toshkent_22-45". Hence an index of its own.
     """
-    courses = db.scalars(select(Course).where(Course.is_active).order_by(Course.id))
-    entries = (DictEntry(course.id, course.name, tuple(course.aliases)) for course in courses)
-    names = DictionaryIndex(entries, noise=COURSE_NOISE | _FORMAT_WORDS)
-    return {place: _only_course(names, *place) for place in {ad.place for ad in ads}}
+    names = advert_index(db)
+    return {place: only_course(names, *place) for place in {ad.place for ad in ads}}
 
 
-def _only_course(names: DictionaryIndex, campaign: str, ad_set: str | None) -> int | None:
+def advert_index(db: Session) -> DictionaryIndex:
+    courses = db.scalars(select(Course).order_by(Course.id)).all()
+    return DictionaryIndex(entries(courses), noise=COURSE_NOISE | _FORMAT_WORDS)
+
+
+def only_course(names: DictionaryIndex, campaign: str, ad_set: str | None) -> int | None:
     """The one course in the name of the campaign, or else of the ad set. How several share is not known."""
     for name in (campaign, ad_set):
         ids = names.find_all(name).ids

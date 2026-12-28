@@ -49,13 +49,20 @@ def test_everybody_of_the_week(db: Session, world: World) -> None:
             "+998 00 000 00 05",
             "SMM",
             "bor",
-            "Q3",
+            "Q3 ism va kurs",
             "tekshirib ko'ring, bir nechta nomzod",
         ),
         ("Olimov Jasur", "—", "Massaj", "yo'q", None, None),
-        ("Karimova Dilnoza", "+998 00 000 00 01", "SMM, Massaj", "bor", "Q1", None),
-        ("Aliyev Vali", "+998 00 000 00 02", "SMM", "bor", "Q2a", None),
-        ("Karimova Dilnoza", "+998 00 000 00 01, +998 00 000 00 09", "Massaj", "bor", "Q1", None),
+        ("Karimova Dilnoza", "+998 00 000 00 01", "SMM, Massaj", "bor", "Q1 ism-familiya", None),
+        ("Aliyev Vali", "+998 00 000 00 02", "SMM", "bor", "Q2a ism va telefon", None),
+        (
+            "Karimova Dilnoza",
+            "+998 00 000 00 01, +998 00 000 00 09",
+            "Massaj",
+            "bor",
+            "Q1 ism-familiya",
+            None,
+        ),
     ]
 
 
@@ -82,7 +89,7 @@ def test_look(db: Session, world: World) -> None:
     assert (sheet.freeze_panes, sheet.auto_filter.ref, sheet.print_title_rows) == ("B2", "A1:F7", "$1:$1")
     assert (sheet.page_setup.orientation, sheet.page_setup.paperSize) == ("landscape", 9)
     widths = [sheet.column_dimensions[letter].width for letter in "ABCDEF"]
-    assert widths == [42, 40, 36, 14, 11, 38]
+    assert widths == [42, 40, 36, 14, 22, 38]
     assert {cell.number_format for row in sheet.iter_rows() for cell in row} == {"@"}
     colors = [cell.font.color.rgb for cell in sheet["D"][1:4]]  # yo'q, bor, yo'q
     assert colors == ["00AC281B", "0003663E", "00AC281B"]

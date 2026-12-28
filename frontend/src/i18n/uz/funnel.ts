@@ -10,7 +10,7 @@ export const funnel = {
 
   // The step where most leads stopped, as the title of the chart
   "funnel.loss.processed": "{from} ta liddan {lost} tasiga hali ishlov berilmagan",
-  "funnel.loss.keladi": "Ishlov berilgan {from} ta liddan {lost} tasi «keladi» bosqichiga yetmagan",
+  "funnel.loss.keladi": "«Ishlov berildi» bosqichiga yetgan {from} ta liddan {lost} tasi «keladi» bosqichiga yetmagan",
   "funnel.loss.voucher": "«Keladi» bosqichiga yetgan {from} ta liddan {lost} tasi vaucher tizimida yo'q",
   "funnel.loss.studying": "Vaucher tizimidagi {from} ta liddan {lost} tasi hali o'qishni boshlamagan",
   "funnel.loss.note": "Eng ko'p lid shu joyda to'xtab qolgan.",
@@ -26,9 +26,9 @@ export const funnel = {
   // Comparison
   "funnel.compare": "Taqqoslash",
   "funnel.compare.by": "Nimani taqqoslash",
-  "funnel.compare.note.course": "Har bosqichga yetgan lidlar foizi. Qatorni bossangiz, kurs voronkasi ochiladi.",
-  "funnel.compare.note.district": "Har bosqichga yetgan lidlar foizi. Qatorni bossangiz, tuman voronkasi ochiladi.",
-  "funnel.compare.note.source": "Har bosqichga yetgan lidlar foizi. Qatorni bossangiz, manba voronkasi ochiladi.",
+  "funnel.compare.note.course": "Ishlov berilgan, «keladi» degan va keyingi bosqichlarga yetgan lidlar foizi. Qatorni bossangiz, kurs voronkasi ochiladi.",
+  "funnel.compare.note.district": "Ishlov berilgan, «keladi» degan va keyingi bosqichlarga yetgan lidlar foizi. Qatorni bossangiz, tuman voronkasi ochiladi.",
+  "funnel.compare.note.source": "Ishlov berilgan, «keladi» degan va keyingi bosqichlarga yetgan lidlar foizi. Qatorni bossangiz, manba voronkasi ochiladi.",
   "funnel.compare.rest.course": "Yana {count} ta kurs",
   "funnel.compare.rest.district": "Yana {count} ta tuman",
   "funnel.compare.rest.source": "Yana {count} ta manba",

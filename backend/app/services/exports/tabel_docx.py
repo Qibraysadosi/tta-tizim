@@ -7,6 +7,7 @@ cell through python-docx, three hundred students would take minutes.
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
+from datetime import date
 from decimal import Decimal
 from typing import BinaryIO
 from xml.sax.saxutils import escape
@@ -26,7 +27,7 @@ from app.core.clock import utc_now
 from app.schemas.indicators import NamedDistrict
 from app.services.app_settings import TabelSettings
 from app.services.exports import texts as t
-from app.services.exports.formats import NBSP, month, number
+from app.services.exports.formats import NBSP, month, number, period
 from app.services.metrics.filters import UNKNOWN
 from app.services.metrics.tabel import TabelData, TabelRow
 
@@ -45,19 +46,26 @@ CELL, NAME, HEAD = "Tabel", "TabelName", "TabelHead"
 
 
 def write_tabel(
-    data: TabelData, districts: str, signers: TabelSettings, organization: str, stream: BinaryIO
+    data: TabelData,
+    as_of: date | None,
+    districts: str,
+    signers: TabelSettings,
+    organization: str,
+    stream: BinaryIO,
 ) -> None:
-    signers = signers.model_copy(update={name: _visible(text) for name, text in signers})
-    organization, districts = _visible(organization), _visible(districts)
+    """`as_of`: up to which day the sheet is filled in while the month is not over; None afterwards."""
+    organization, its_month = _visible(organization), month(data.year, data.month)
     document = Document()
-    _set_up(document, organization, f"{t.TABEL}, {month(data.year, data.month)}")
+    _set_up(document, organization, f"{t.TABEL}, {its_month}")
     _approval(document, signers)
-    _heading(document, organization, month(data.year, data.month), districts)
+    _heading(document, organization, its_month, as_of, _visible(districts))
     document.element.body.insert_element_before(_table(data), "w:sectPr")
     _signature(document.tables[0].rows[-1].cells[0].paragraphs[0], signers)
-    # A document has to end with a paragraph; this one is too small to open another page.
-    end = document.add_paragraph().paragraph_format
-    end.line_spacing_rule, end.line_spacing = WD_LINE_SPACING.EXACTLY, Pt(1)
+    # A document has to end with a paragraph; a small and hidden one opens no empty page behind a full one.
+    end = document.add_paragraph()
+    end.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+    end.paragraph_format.line_spacing = Pt(1)
+    end._p.get_or_add_pPr().append(parse_xml(f"<w:rPr {nsdecls('w')}><w:vanish/></w:rPr>"))
     document.save(stream)
 
 
@@ -91,7 +99,7 @@ def _set_up(document: WordDocument, organization: str, title: str) -> None:
     defaults[0].set(qn("w:val"), "uz-Latn-UZ")
     normal = document.styles["Normal"]
     normal.font.name, normal.font.size, normal.font.no_proof = FONT, Pt(12), True
-    normal.paragraph_format.space_after = Pt(0)
+    normal.paragraph_format.space_after, normal.paragraph_format.line_spacing = Pt(0), 1.0
     for name, size, is_bold, alignment in (
         (CELL, 9, False, WD_ALIGN_PARAGRAPH.CENTER),
         (NAME, 10, False, WD_ALIGN_PARAGRAPH.LEFT),
@@ -137,19 +145,24 @@ def _approval(document: WordDocument, signers: TabelSettings) -> None:
     line(t.APPROVAL_DATE).paragraph_format.space_before = Pt(6)
 
 
-def _heading(document: WordDocument, organization: str, its_month: str, districts: str) -> None:
-    for text, size, is_bold in (
+def _heading(
+    document: WordDocument, organization: str, its_month: str, as_of: date | None, districts: str
+) -> None:
+    lines = [
         (organization, 12, False),
         (t.TABEL.upper(), 14, True),
         (t.TABEL_MONTH.format(month=its_month), 12, True),
         (t.TABEL_DISTRICTS.format(names=districts), 12, False),
-    ):
-        paragraph = document.add_paragraph()
+    ]
+    if as_of:  # nobody should sign half a month for a whole one
+        lines.insert(3, (t.TABEL_AS_OF.format(day=period(as_of, as_of)), 12, False))
+    paragraphs = [document.add_paragraph() for _ in lines]
+    for paragraph, (text, size, is_bold) in zip(paragraphs, lines, strict=True):
         paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
         run = paragraph.add_run(text)
         run.bold, run.font.size = is_bold, Pt(size)
-    document.paragraphs[-4].paragraph_format.space_before = Pt(8)
-    paragraph.paragraph_format.space_after = Pt(6)
+    paragraphs[0].paragraph_format.space_before = Pt(8)
+    paragraphs[-1].paragraph_format.space_after = Pt(6)
 
 
 def _signature(paragraph: Paragraph, signers: TabelSettings) -> None:
@@ -288,5 +301,5 @@ def _cell(
 
 
 def _visible(text: str) -> str:
-    """Control characters, from an imported file or pasted into the settings, are not allowed in XML."""
+    """Control characters, for example from an imported file, are not allowed in XML."""
     return "".join(char for char in text if char.isprintable() or char == NBSP)

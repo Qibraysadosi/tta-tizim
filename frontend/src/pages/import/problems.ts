@@ -21,10 +21,12 @@ export interface ProblemGroup {
 const REFUSED = new Set([
   "no_name_and_phone",
   "no_name",
+  "name_shortened",
   "no_group",
   "student_ambiguous",
   "student_repeated",
   "month_unknown",
+  "days_missing",
   "telegram_bad_message",
   "campaign_missing",
   "day_invalid",

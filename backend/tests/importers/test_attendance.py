@@ -7,6 +7,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from datetime import date, time, timedelta
 from decimal import Decimal
+from itertools import product
 from pathlib import Path
 from typing import Any
 
@@ -52,7 +53,11 @@ def world() -> World:
 def load(imports: Imports, content: bytes, **options: bool | int) -> ImportBatch:
     """Import a file through the wizard, agreeing with its suggestions except for `options`."""
     batch = imports.upload(content, kind=ImportKind.ATTENDANCE, remap=True).batch
-    return imports.run(imports.agree(batch, options=AttendanceImporter.options | options))
+    answer = AttendanceImporter.options | options
+    batch = imports.run(imports.agree(batch, options=answer))
+    if batch.status == ImportStatus.NEEDS_MAPPING:  # much would disappear: it asks before that happens
+        batch = imports.run(imports.agree(batch, options=answer))
+    return batch
 
 
 def wide(*rows: Sequence[Any], days: Sequence[Any] = DAYS, sheet: str = "Davomat") -> bytes:
@@ -288,9 +293,8 @@ def test_kind_is_recognised(tmp_path: Path, sheets: dict[str, Rows], kind: Impor
         (1.333333, "1.33"),
         (time(3, 30), "3.5"),
         (timedelta(hours=4), "4"),
-        (24, "24"),
+        (12, "12"),
         ("+", "6"),
-        ("К", "6"),
         ("keldi", "6"),
         ("Келди", "6"),
         ("✓", "6"),
@@ -312,7 +316,7 @@ def test_meaning_of_a_cell(imports: Imports, db: Session, cell: object, hours: s
     assert (batch.errors, stored(db)) == ([], {("M-1", DILNOZA): {"01.12": hours, "02.12": "4"}})
 
 
-@pytest.mark.parametrize("cell", [-4, 24.5, 998001234567, "kasal", "4/2", "?", excel_time(2026, 12, 1)])
+@pytest.mark.parametrize("cell", [-4, 12.5, 998001234567, "К", "kasal", "4/2", "?", excel_time(2026, 12, 1)])
 def test_cell_that_means_no_hours_is_refused(imports: Imports, db: Session, cell: object) -> None:
     batch = load(imports, wide(("M-1", DILNOZA, 4, cell), ("M-1", VALI, 4, 4)))
     assert counts(batch) == (2, 0, 0, 0)
@@ -665,9 +669,9 @@ def test_exact_spelling_tells_namesakes_apart(imports: Imports, db: Session) -> 
 
 def test_two_lessons_of_one_day_are_added_up(imports: Imports, db: Session) -> None:
     rows = [("M-1", DILNOZA, DAYS[0], hours) for hours in (2, "2")]
-    batch = load(imports, long(*rows, ("M-1", VALI, DAYS[0], 20), ("M-1", VALI, DAYS[0], 5)))
+    batch = load(imports, long(*rows, ("M-1", VALI, DAYS[0], 10), ("M-1", VALI, DAYS[0], 5)))
     assert stored(db) == {("M-1", DILNOZA): {"01.12": "4"}}
-    assert errors(batch) == [(5, "hours_invalid", "01.12.2026")]  # a day has 24 hours
+    assert errors(batch) == [(5, "hours_invalid", "01.12.2026")]  # nobody learns 15 hours a day
 
 
 # --- Uploading again --------------------------------------------------------------------------------------
@@ -805,8 +809,12 @@ def test_after_any_corrections_the_last_files_are_right(imports: Imports, db: Se
             for group in rng.sample(("M-1", "M-2", "S-1"), 2)
             for name in rng.sample(names, 3)
         }
-        groups, months = {group for group, _, _ in given}, {day.month for _, _, day in given}
-        others = [key for key in known if key[0] not in groups or key[2].month not in months]
+        # A table with a column per day speaks about every group in it, a list only about what it names.
+        is_wide = rng.random() < 0.5
+        covered = {(group, day.month) for group, _, day in given}
+        if is_wide:
+            covered = set(product({group for group, _ in covered}, {month for _, month in covered}))
+        others = [key for key in known if (key[0], key[2].month) not in covered]
         known = {key: known[key] for key in others} | given
         days = sorted({day for _, _, day in given})
         rows = [
@@ -814,7 +822,7 @@ def test_after_any_corrections_the_last_files_are_right(imports: Imports, db: Se
             for group, name in sorted({(group, name) for group, name, _ in given})
         ]
         in_long_shape = [(*key, hours) for key, hours in given.items()]
-        batch = load(imports, wide(*rows, days=days) if rng.random() < 0.5 else long(*in_long_shape))
+        batch = load(imports, wide(*rows, days=days) if is_wide else long(*in_long_shape))
         assert batch.errors == []
         expected: Hours = defaultdict(dict)
         for (group, name, day), hours in sorted(known.items()):
@@ -1009,7 +1017,7 @@ def test_lines_around_the_students_are_nobody(imports: Imports, db: Session) -> 
         (None, "O'quv bo'limi boshlig'i:", "Rahimov B.", None, None, None, None),
     ]
     batch = load(imports, workbook({"Davomat": rows}))
-    assert (counts(batch), batch.errors) == ((2, 0, 5, 0), [])
+    assert (counts(batch), batch.errors) == ((2, 0, 4, 0), [])
     assert students(db) == {DILNOZA: ("M-1", True), VALI: ("M-1", True)}
     assert held(db) == {"M-1": Decimal(12)}
 
@@ -1099,7 +1107,7 @@ def test_file_in_which_everything_is_wrong_changes_nothing(imports: Imports, db:
 
 def test_file_without_attendance(imports: Imports, db: Session) -> None:
     batch = load(imports, xlsx(("Guruh", "F.I.Sh.", "Izoh"), ("M-1", DILNOZA, "x")))
-    assert (batch.status, batch.summary["code"]) == (ImportStatus.FAILED, "no_rows")
+    assert (batch.status, batch.summary["code"]) == (ImportStatus.FAILED, "days_missing")
     assert db.scalars(select(VoucherGroup)).all() == []
 
 
@@ -1158,3 +1166,171 @@ def test_option_of_the_wrong_type_is_refused(answer: dict[str, bool | int]) -> N
 def test_lesson_longer_than_a_day_counts_for_nobody(imports: Imports) -> None:
     batch = load(imports, wide(("M-1", DILNOZA, "+", 4)), lesson_hours=25)
     assert errors(batch) == [(2, "hours_invalid", "01.12.2026")]
+
+
+# --- Files that were read wrongly without a word ----------------------------------------------------------
+
+
+def test_months_of_one_group_are_not_those_of_another(imports: Imports, db: Session) -> None:
+    """A workbook with a sheet per group: each one is complete for its own months only."""
+    days = ("27.11.2026", "01.12.2026")
+    load(imports, wide(("M-1", DILNOZA, 4, 4), ("M-2", VALI, 4, 4), days=days))
+    header = ("Guruh", "F.I.Sh.")
+    sheets: dict[str, Rows] = {
+        "M-1": [(*header, days[0]), ("M-1", DILNOZA, 2)],
+        "M-2": [(*header, days[1]), ("M-2", VALI, 2)],
+    }
+    batch = load(imports, workbook(sheets))
+    assert batch.summary["days_removed"] == 0
+    assert stored(db) == {
+        ("M-1", DILNOZA): {"27.11": "2", "01.12": "4"},
+        ("M-2", VALI): {"27.11": "4", "01.12": "2"},
+    }
+
+
+def test_second_table_of_a_sheet_has_other_days(imports: Imports, db: Session) -> None:
+    rows: Rows = [
+        ("Guruh", "F.I.Sh.", "01.12.2026", "03.12.2026"),
+        ("M-1", DILNOZA, 4, 4),
+        (),
+        ("Guruh", "F.I.Sh.", "02.12.2026", "04.12.2026"),
+        ("M-2", VALI, 4, 4),
+    ]
+    batch = load(imports, workbook({"Dekabr": rows}))
+    assert (counts(batch), batch.errors) == ((2, 0, 0, 0), [])
+    assert stored(db) == {
+        ("M-1", DILNOZA): {"01.12": "4", "03.12": "4"},
+        ("M-2", VALI): {"02.12": "4", "04.12": "4"},
+    }
+
+
+def test_month_without_a_year_is_the_last_one_of_that_name(tmp_path: Path) -> None:
+    """The journal of December is often uploaded in January."""
+    rows = [("Guruh", "F.I.Sh.", 5, 6, 7), STUDENT]
+    with open_sheets(save(tmp_path, workbook({"Dekabr": rows}))) as [opened]:
+        table = read_table(opened, [spec.patterns for spec in AttendanceImporter.fields])
+        assert table
+        assert day_columns(table, date(2027, 1, 5))[0][1] == date(2026, 12, 5)
+
+
+@pytest.mark.parametrize("above", [(1, 2, 3), ("Se", "Ch", "Pa"), ("С", "Ч", "П")])
+def test_dates_below_lesson_numbers_or_weekdays(tmp_path: Path, above: Sequence[Any]) -> None:
+    rows = [("T/r", "Guruh", "F.I.Sh.", *above), (None, None, None, "01.12.2026", "03.12.2026", "05.12.2026")]
+    days = days_of(tmp_path, "Dekabr", *rows, (1, "M-1", DILNOZA, 4, 4, 0), (2, "M-1", VALI, 4, 0, 4))
+    assert days == [date(2026, 12, 1), date(2026, 12, 3), date(2026, 12, 5)]
+
+
+def test_hours_below_the_days_are_not_days(tmp_path: Path) -> None:
+    rows = [("T/r", "Guruh", "F.I.Sh.", 1, 2, 3), (None, None, None, 4, 4, 6), (1, "M-1", DILNOZA, 4, 4, 0)]
+    assert days_of(tmp_path, "Dekabr", *rows) == [date(2026, 12, day) for day in (1, 2, 3)]
+
+
+def test_shortened_names_are_refused(imports: Imports, db: Session) -> None:
+    """Dilnoza and Malika Karimova would become one student with 8 hours a day."""
+    names = ("Karimova D.A.", "Karimova M A", "Sh. Umarov", "O'ktam", VALI)
+    batch = load(imports, long(*(("M-1", name, DAYS[0], 4) for name in names)))
+    assert errors(batch) == [(row, "name_shortened", None) for row in (2, 3, 4)]
+    assert stored(db) == {("M-1", "O'ktam"): {"01.12": "4"}, ("M-1", VALI): {"01.12": "4"}}
+
+
+def test_arrival_and_departure_are_no_hours(imports: Imports, db: Session) -> None:
+    rows: Rows = [
+        ("Guruh", "F.I.Sh.", "01.12.2026", None),
+        (None, None, "Keldi", "Ketdi"),
+        ("M-1", DILNOZA, time(9), time(13)),
+    ]
+    batch = load(imports, workbook({"Dekabr": rows}))
+    assert (batch.status, stored(db)) == (ImportStatus.FAILED, {})
+
+
+def test_totals_of_students_are_not_a_list_of_groups(imports: Imports, db: Session) -> None:
+    header = ("Guruh", "F.I.Sh.", "Yo'nalish", "O'tilgan soat", "Qatnashgan soati")
+    batch = load(imports, xlsx(header, ("M-1", DILNOZA, "Massaj", 120, 58)))
+    assert (batch.status, errors(batch)) == (ImportStatus.FAILED, [(1, "days_missing", None)])
+
+
+def test_weekdays_below_the_days_are_no_mistake(imports: Imports) -> None:
+    rows: Rows = [
+        ("Guruh", "F.I.Sh.", "20.12.2026", "21.12.2026", "23.12.2026"),
+        (None, None, "Y", "D", "Ch"),
+        ("M-1", DILNOZA, None, 4, None),
+    ]
+    assert load(imports, workbook({"Dekabr": rows})).errors == []
+
+
+# --- The group stands outside the table -------------------------------------------------------------------
+
+HEAD = ("T/r", "F.I.Sh.")
+BOTH: Hours = {("M-1", DILNOZA): {"01.12": "4"}, ("M-2", VALI): {"02.12": "4"}}
+
+
+@pytest.mark.parametrize(
+    "sheets",
+    [
+        pytest.param(
+            {"M-1": [(*HEAD, DAYS[0]), (1, DILNOZA, 4)], "M-2": [(*HEAD, DAYS[1]), (1, VALI, 4)]},
+            id="name of the sheet",
+        ),
+        pytest.param(
+            {"M-1 dekabr": [(*HEAD, 1), (1, DILNOZA, 4)], "M-2 (12.2026)": [(*HEAD, 2), (1, VALI, 4)]},
+            id="name of the sheet with a month",
+        ),
+        pytest.param(
+            {
+                "Varaq1": [("Guruh: M-1",), (*HEAD, DAYS[0]), (1, DILNOZA, 4), (None, "O'qituvchi: Rahimov")],
+                "Varaq2": [("Guruh: M-2",), (*HEAD, DAYS[1]), (1, VALI, 4)],
+            },
+            id="title above the table",
+        ),
+        pytest.param(
+            {
+                "Dekabr": [
+                    ("M-1 guruhi",), (*HEAD, DAYS[0]), (1, DILNOZA, 4), (),
+                    ("M-2 guruhi",), (*HEAD, DAYS[1]), (1, VALI, 4),
+                ]
+            },
+            id="blocks below each other",
+        ),
+        pytest.param(
+            {
+                "Dekabr": [
+                    (*HEAD, *DAYS[:2]), ("M-1 guruhi",), (1, DILNOZA, 4, None),
+                    ("M-2 guruhi",), (1, VALI, None, 4),
+                ]
+            },
+            id="lines between the students",
+        ),
+    ],
+)  # fmt: skip
+def test_group_outside_the_table(imports: Imports, db: Session, sheets: dict[str, Rows]) -> None:
+    assert load(imports, workbook(sheets)).errors == []
+    assert stored(db) == BOTH
+    assert len(students(db)) == 2
+
+
+def test_merged_group_cell_counts_for_all_its_rows(imports: Imports, db: Session) -> None:
+    rows: Rows = [("Guruh", "F.I.Sh.", DAYS[0]), ("M-1", DILNOZA, 4), (None, VALI, 4), (None, SAID, 4)]
+    batch = load(imports, workbook({"Dekabr": rows}, adjust=lambda sheet: sheet.merge_cells("A2:A3")))
+    assert list(stored(db)) == [("M-1", DILNOZA), ("M-1", VALI)]
+    assert errors(batch) == [(4, "no_group", None)]  # an empty cell that is not merged says nothing
+
+
+def test_remembered_sheet_name_is_no_group_when_it_says_nothing(imports: Imports, db: Session) -> None:
+    def journal(sheet: str, day: str) -> bytes:
+        return workbook({sheet: [(*HEAD, day), (1, DILNOZA, 4)]})
+
+    load(imports, journal("M-1 noyabr", "27.11.2026"))
+    december = imports.upload(journal("M-1 dekabr", DAYS[0]), kind=ImportKind.ATTENDANCE).batch
+    assert december.status == ImportStatus.RUNNING
+    imports.run(december)
+    assert stored(db) == {("M-1", DILNOZA): {"27.11": "4", "01.12": "4"}}
+    unnamed = imports.upload(journal("Varaq1", DAYS[1]), kind=ImportKind.ATTENDANCE).batch
+    assert unnamed.status == ImportStatus.NEEDS_MAPPING
+
+
+def test_sheet_without_any_group_still_needs_one(imports: Imports) -> None:
+    content = workbook({"Dekabr": [(*HEAD, *DAYS), (1, DILNOZA, 4, 4, 4)]})
+    batch = imports.upload(content, kind=ImportKind.ATTENDANCE).batch
+    with pytest.raises(ApiError) as caught:
+        imports.agree(batch)
+    assert (caught.value.code, caught.value.params) == ("mapping_field_required", {"field": "group"})

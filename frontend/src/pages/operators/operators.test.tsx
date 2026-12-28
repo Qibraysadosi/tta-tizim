@@ -45,7 +45,7 @@ test.each([
   ["one day is shown with the week before it", "2026-12-22", "2026-12-22", "2026-12-16"],
   ["a week is a week", "2026-12-16", "2026-12-22", "2026-12-16"],
   ["thirty days are thirty bars", "2026-11-23", "2026-12-22", "2026-11-23"],
-  ["of a quarter the last month is shown", "2026-10-01", "2026-12-22", "2026-11-22"],
+  ["a quarter is shown as a whole, by weeks", "2026-10-01", "2026-12-22", "2026-10-01"],
 ])("the chart: %s", (_, from, to, first) => {
   expect(chartDays({ from, to })).toEqual({ from: first, to });
 });
@@ -58,7 +58,7 @@ describe("everybody", () => {
     renderApp(<OperatorsPage />, { at: "/operatorlar?period=30d&course_id=3" });
     const total = await screen.findByRole("heading", { name: /ta lidga ishlov berildi/ });
     expect(total).toHaveTextContent("140 ta lidga ishlov berildi");
-    expect(plain(total.nextElementSibling?.textContent)).toBe("83 ta izoh, o'rtacha javob vaqti 42 daqiqa");
+    expect(plain(total.nextElementSibling?.textContent)).toBe("83 ta izoh, o'rtacha javob vaqti 42 daqiqa (ish vaqti hisobida)");
 
     expect(rows().map((row) => plain(row.textContent))).toEqual([
       expect.stringMatching(/^Barno94.*Keladi 20.*O'rtacha javob 10 daqiqa$/),

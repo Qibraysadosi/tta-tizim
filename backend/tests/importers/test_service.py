@@ -228,9 +228,22 @@ def test_a_shorter_list_can_be_the_full_one(imports: Imports, db: Session) -> No
 
 
 def test_small_lists_shrink_without_a_question(imports: Imports, db: Session) -> None:
-    imports.load(people(25))
-    assert imports.run(imports.upload(people(5)).batch).status == ImportStatus.DONE  # 20 people
+    imports.load(people(10))
+    assert imports.run(imports.upload(people(5)).batch).status == ImportStatus.DONE  # 5 people
     assert active(db) == 5
+
+
+@pytest.mark.parametrize("remap", [False, True], ids=["known columns", "through the wizard"])
+def test_another_part_of_a_small_list_raises_the_question(imports: Imports, db: Session, remap: bool) -> None:
+    """The wizard asks whether the list is complete, but only now it is known that everybody would go."""
+    imports.load(people(15))
+    others = xlsx(
+        HEADER, *((n, f"Aliyev {chr(65 + n) * 3}", f"00 555 00 {n:02d}", "Massaj", "") for n in range(15))
+    )
+    batch = imports.upload(others, remap=remap).batch
+    batch = imports.run(imports.agree(batch) if remap else batch)
+    assert (batch.status, batch.summary["code"]) == (ImportStatus.NEEDS_MAPPING, "looks_partial")
+    assert active(db) == 15
 
 
 def test_failed_import_does_not_count_as_imported(imports: Imports) -> None:

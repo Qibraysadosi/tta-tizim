@@ -26,26 +26,46 @@ from app.core.chunks import chunked
 from app.core.clock import local_today
 from app.models import Attendance, VoucherCitizen, VoucherGroup
 from app.models.enums import CitizenOrigin, ImportKind, VoucherStatus
-from app.services.importers.base import CONFIRMED, ImportContext, ImportQuestion
+from app.services.importers.base import CONFIRMED, ImportContext, ImportFailed, ImportQuestion
 from app.services.importers.mapping import FieldSpec, MappedTable, TabularImporter, open_mapped, value_key
 from app.services.importers.snapshot import FULL_SNAPSHOT, MAX_LOSS, SMALL_LOSS
-from app.services.importers.tabular import Cell, Header, Record, Table, as_text, parse_date, parse_number
+from app.services.importers.tabular import (
+    SHEET_NAME,
+    Cell,
+    Header,
+    Record,
+    Table,
+    as_text,
+    parse_date,
+    parse_number,
+)
 from app.services.normalize import ParsedName, name_similarity, normalize_text, parse_name
 
 # Question of the column wizard: how many hours is a mark such as "+" worth?
 LESSON_HOURS = "lesson_hours"
 
-MAX_HOURS = 24  # of one day
+MAX_HOURS = 12  # of one day; arrival and departure times would add up to more
 MAX_GROUP_HOURS = 9999  # as much as the column holds
 
-_PRESENT = {"+", "k", "keldi", "kelgan", "bor", "ha", "da", "v", "✓", "✔", "√", "true"}
+# "K" is missing on purpose: in school journals it means "kasal" (ill), not "keldi".
+_PRESENT = {"+", "keldi", "kelgan", "bor", "ha", "da", "v", "✓", "✔", "√", "true"}
 _ABSENT = {"-", "–", "—", "−", "y", "yoq", "n", "nb", "n b", "kelmadi", "kelmagan", "net", "false"}
 _CLOCK = re.compile(r"(\d{1,2}):([0-5]\d)")
+# "Karimova D.A.": two sisters of one group would become one student with twice the hours.
+_INITIAL = re.compile(r"(?<!\w)(?:[^\W\d_](?=[.\s]|$)|(?:Sh|Ch|Yu|Ya|Yo)\.)", re.IGNORECASE)
 # Stands in place of a name in a line of totals. As a student it would multiply the hours of the group.
 _TOTAL = re.compile(r"\b(jami|umumiy|itogo|vsego|total|soni|ortacha|foiz\w*|kel(ma)?ganlar)\b")
 
 _GROUP_DATES = ("starts_on", "ends_on")
 _GROUP_HOURS = ("planned_hours", "held_hours")
+
+
+# "Guruh: MAS-01", "Группа № 5", "MAS-01 guruhi", "1-guruh": a title above the table of one group.
+_GROUP = r"(?:guruh|гуру[ҳх]|групп|group)\w*"
+GROUP_IN_TITLE = (
+    rf"(?i){_GROUP}[^:,;\d]*:\s*([^,;]+)|{_GROUP}\s*(?:raqami|рақами|nomi|номи)?\s*№?\s*(\S*\d\S*)"
+    rf"|(\S*\d\S*?)[\s-]*{_GROUP}"
+)
 
 
 class AttendanceImporter(TabularImporter):
@@ -55,6 +75,7 @@ class AttendanceImporter(TabularImporter):
             "group",
             (r"guruh.*(raqam|kod|nom)|(nomer|kod|nazvani\w*) grup", r"^guruh|^grup|^group"),
             required=True,
+            in_title=GROUP_IN_TITLE,
         ),
         FieldSpec(
             "name",
@@ -107,6 +128,8 @@ class AttendanceImporter(TabularImporter):
         with open_mapped(ctx, self.fields) as source:
             for table in source.tables:
                 reader.read(table)
+        if not (reader.sheets or ctx.report.failed):
+            raise ImportFailed("days_missing")
         reader.finish()
         _Writer(ctx, reader).write()
         ctx.report.summary |= {
@@ -169,7 +192,10 @@ def _stated_month(text: str) -> Month | None:
 
 def _sheet_month(table: Table) -> Month | None:
     """The month named by the sheet and the titles above the table, unless they contradict each other."""
-    stated = [month for text in (table.name, *table.titles) if (month := _stated_month(text))]
+    # "MAS-01 noyabr" is not about the first of November: the group goes before the month is looked for.
+    label = table.stated.get(SHEET_NAME)
+    name = table.name.replace(label, " ") if label else table.name
+    stated = [month for text in (name, *table.titles) if (month := _stated_month(text))]
     years, months = {year for year, _ in stated if year}, {month for _, month in stated}
     if len(months) != 1 or len(years) > 1:
         return None
@@ -216,6 +242,12 @@ def _day_of(header: Header, table: Table, month: Month | None, today: date) -> d
 
 # --- Reading ----------------------------------------------------------------------------------------------
 
+YearMonth = tuple[int, int]
+
+
+def _months_of(days: Iterable[date]) -> frozenset[YearMonth]:
+    return frozenset((day.year, day.month) for day in days)
+
 
 @dataclass(frozen=True, slots=True, eq=False)
 class _Row:
@@ -227,6 +259,7 @@ class _Row:
     name: ParsedName
     application_no: str
     days: Collection[date]  # the days it speaks for, with a lesson or without
+    months: Collection[YearMonth]  # of which the file has all lessons of the group
     hours: Mapping[date, Hours]
     is_only: bool  # the student cannot have another row in this sheet
 
@@ -283,8 +316,7 @@ class _Reader:
         self._lesson = Decimal(ctx.options[LESSON_HOURS])
         self.groups = _Groups(ctx)
         self.rows: list[_Row] = []
-        self._without_hours: list[tuple[str, Record, Collection[date], bool]] = []
-        self.months: set[tuple[int, int]] = set()
+        self._without_hours: list[tuple[str, Record, Collection[date], Collection[YearMonth], bool]] = []
         self.held_hours_given: set[VoucherGroup] = set()
         self._described: set[VoucherGroup] = set()  # groups with a row of their own
         # Whom refused rows may have been about: anybody of these names, or anybody in these groups.
@@ -308,6 +340,9 @@ class _Reader:
                 self._report.fail(table.table.first_row - 1, "month_unknown", "day", sheet=table.name)
                 return False
             self._read_wide(table, columns)
+        elif table.has("group", "name", "hours"):  # totals of the students: the days are what counts here
+            self._report.fail(table.table.first_row - 1, "days_missing", "day", sheet=table.name)
+            return False
         elif table.has("group") and any(map(table.has, ("direction", *_GROUP_DATES, *_GROUP_HOURS))):
             self._read_groups(table)
         else:
@@ -320,26 +355,27 @@ class _Reader:
         days = {header.key: day for header, day in columns if day and day <= self._today}
         useless = {header.key: (header.title, day) for header, day in columns if header.key not in days}
         covered = frozenset(days.values())
+        months = _months_of(covered)
         if _has_gap(table.table):
             self._report.note(header_row, "hidden_columns", "day", sheet=table.name)
-        else:
-            self.months |= {(day.year, day.month) for day in covered}
+            months = frozenset()
         cells = {key: key for key in (*days, *useless)}
         for record in table.table.records(table.columns | cells):
-            for key in [key for key in useless if self._claims_hours(record.get(key))]:
+            is_student = bool(record.text("name"))  # not the weekdays below the days
+            for key in [key for key in useless if is_student and self._claims_hours(record.get(key))]:
                 title, day = useless.pop(key)  # once is enough, not in every row
                 code = "day_in_future" if day else "date_invalid"
                 self._report.note(header_row, code, "day", sheet=table.name, day=title)
             values = [(day, cell) for key, day in days.items() if (cell := record.get(key)) is not None]
-            self._take(table, record, covered, values, is_only=True)
+            self._take(table, record, covered, months, values, is_only=True)
 
     def _read_long(self, table: MappedTable) -> None:
         """A row per student and day; two rows of one day are two lessons."""
         for record in table.records():
             day, cell = parse_date(record.get("day")), record.get("hours")
             if day and day <= self._today:
-                self.months.add((day.year, day.month))
-                self._take(table, record, (day,), [] if cell is None else [(day, cell)], is_only=False)
+                cells = [] if cell is None else [(day, cell)]
+                self._take(table, record, (day,), _months_of((day,)), cells, is_only=False)
             elif self._claims_hours(cell):
                 self._refuse(table, record, "day_in_future" if day else "date_invalid", "day")
             else:
@@ -354,6 +390,7 @@ class _Reader:
         table: MappedTable,
         record: Record,
         days: Collection[date],
+        months: Collection[YearMonth],
         cells: Collection[tuple[date, Cell]],
         *,
         is_only: bool,
@@ -364,21 +401,23 @@ class _Reader:
         for day, cell in cells:
             value = _hours(cell, self._lesson)
             hours[day] = _together(hours[day], value) if day in hours else value
-        is_nobody = not (record.text("group") or name.key) and all(value is None for value in hours.values())
+        is_nobody = not (record.text("name") or any(hours.values()))
         if is_nobody or _TOTAL.search(normalize_text(record.text("name"))):
             self._report.skipped += 1  # weekdays below the days, a line of totals
         elif not cells:
-            self._without_hours.append((table.name, record, days, is_only))
+            self._without_hours.append((table.name, record, days, months, is_only))
         elif not name.key:
             self._refuse(table, record, "no_name", "name")
-            if group := self.groups.find(record, may_be_new=False):
-                self.unnamed_in.add(group)
+            self._doubt_group(record)
+        elif _is_shortened(name) and not record.text("application_no"):
+            self._refuse(table, record, "name_shortened", "name")
+            self._doubt_group(record)
         elif (group := self.groups.find(record)) is None:
             self._refuse(table, record, "no_group", "group")
         else:
             for day in (day for day, value in hours.items() if value is None):
                 self._report.note(record.row, "hours_invalid", "hours", sheet=table.name, day=as_text(day))
-            self._add(table.name, record, group, days, hours, is_only)
+            self._add(table.name, record, group, days, months, hours, is_only)
 
     def _add(
         self,
@@ -386,11 +425,12 @@ class _Reader:
         record: Record,
         group: VoucherGroup,
         days: Collection[date],
+        months: Collection[YearMonth],
         hours: Mapping[date, Hours],
         is_only: bool,
     ) -> None:
         name, number = _full_name(record), record.text("application_no")
-        self.rows.append(_Row(sheet, record.row, group, name, number, days, hours, is_only))
+        self.rows.append(_Row(sheet, record.row, group, name, number, days, months, hours, is_only))
 
     def finish(self) -> None:
         """Take the students without any hours: whoever never came is in the group all the same.
@@ -398,10 +438,11 @@ class _Reader:
         Only groups known from other rows count here. Otherwise a signature below the table, "Direktor" and a
         name, would become a group with one student.
         """
-        for sheet, record, days, is_only in self._without_hours:
+        for sheet, record, days, months, is_only in self._without_hours:
             group = self.groups.find(record, may_be_new=False)
-            if group and _full_name(record).key:
-                self._add(sheet, record, group, days, {}, is_only)
+            name = _full_name(record)
+            if group and name.key and not _is_shortened(name):  # "Karimova D." is a signature
+                self._add(sheet, record, group, days, months, {}, is_only)
             else:
                 self._report.skipped += 1
         self.groups.save()
@@ -409,6 +450,11 @@ class _Reader:
     def _refuse(self, table: MappedTable, record: Record, code: str, column: str) -> None:
         self._report.fail(record.row, code, column, sheet=table.name)
         self.refused_names.add(_full_name(record).key)
+
+    def _doubt_group(self, record: Record) -> None:
+        """A refused row may have been about anybody in its group."""
+        if group := self.groups.find(record, may_be_new=False):
+            self.unnamed_in.add(group)
 
     def _read_groups(self, table: MappedTable) -> None:
         """A row per group. If a group has several, the first one counts."""
@@ -445,6 +491,10 @@ class _Reader:
                 setattr(group, field, value)
                 if field == "held_hours":
                     self.held_hours_given.add(group)
+
+
+def _is_shortened(name: ParsedName) -> bool:
+    return not name.has_surname and _INITIAL.search(name.raw) is not None
 
 
 def _group_hours(cell: Cell) -> Decimal | None:
@@ -620,6 +670,7 @@ class _Writer:
         self._is_full: bool = ctx.options[FULL_SNAPSHOT]
         self._is_confirmed: bool = ctx.options.get(CONFIRMED, False)
         self._groups = {row.group.id: row.group for row in reader.rows}
+        self._complete = {(row.group.id, *month) for row in reader.rows for month in row.months}
         self._stored = self._load()  # as it was before this import
         self._students = _Students(ctx, self._stored)
         self._rows: list[tuple[_Row, _Student]] = []
@@ -757,7 +808,7 @@ class _Writer:
         """Does the file say that these hours do not exist, or does it only not mention them?"""
         if any(day in days for days in self._listed.get(pair, ())):
             return True
-        is_full = self._is_full and (day.year, day.month) in self._reader.months
+        is_full = self._is_full and (pair[1], day.year, day.month) in self._complete
         return is_full and not self._is_in_doubt(pair)
 
     def _is_in_doubt(self, pair: Pair) -> bool:

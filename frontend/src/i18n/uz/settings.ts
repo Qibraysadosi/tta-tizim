@@ -107,7 +107,7 @@ export const settings = {
   "settings.courses.words": "Boshqa yozilishlari",
   "settings.courses.words.hint": "Qisqartma, ruscha va kirillcha yozilishi ham bo'lsin. Katta-kichik harf farq qilmaydi.",
   "settings.courses.active": "Kurs ochiq",
-  "settings.courses.active.hint": "O'chirsangiz, yangi lidlarga bu kurs qo'yilmaydi. Eski lidlar va hisobotlar o'zgarmaydi.",
+  "settings.courses.active.hint": "O'chirsangiz, kurs filtrlarda ko'rinmaydi. Lidda yozilgan bo'lsa, baribir taniladi, hisobotlar o'zgarmaydi.",
   "settings.courses.saved": "«{name}» saqlandi.",
 
   // Districts
@@ -122,7 +122,7 @@ export const settings = {
   "settings.districts.name_cyr": "Kirillcha nomi",
   "settings.districts.generic": "Tumani yozilmagan lidlar uchun umumiy qator. Shuning uchun nomini o'zgartirib bo'lmaydi.",
   "settings.districts.active": "Tuman ishlatiladi",
-  "settings.districts.active.hint": "O'chirsangiz, yangi lidlarga bu tuman qo'yilmaydi. Eski ma'lumot o'zgarmaydi.",
+  "settings.districts.active.hint": "O'chirsangiz, tuman filtrlarda ko'rinmaydi. Lidda yozilgan bo'lsa, baribir taniladi, hisobotlar o'zgarmaydi.",
   "settings.districts.none": "«{text}» bo'yicha tuman topilmadi",
   "settings.districts.none.text": "Yozuvni qisqartirib ko'ring yoki hududni «Hamma hududlar» qiling.",
   "settings.districts.count": "{count} ta",

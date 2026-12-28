@@ -294,7 +294,9 @@ def submit_mapping(
         options=mapping.check_options(answer.options, importer.options),
         user_id=user.id if user else None,
     )
-    batch.options = {**batch.mapping.options, CONFIRMED: True}
+    # "Is it the whole list?" is answered only by somebody who was told how many people are missing.
+    is_answer = batch.summary.get("code") == "looks_partial"
+    batch.options = {**batch.mapping.options, CONFIRMED: is_answer}
     batch.status = ImportStatus.RUNNING
     batch.summary = {}
     options = batch.mapping.options

@@ -9,14 +9,14 @@ from __future__ import annotations
 import hashlib
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from functools import cache
 from itertools import pairwise
 from typing import Any
 
-from sqlalchemy import Row, exists, select, update
+from sqlalchemy import ColumnElement, Row, delete, exists, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.chunks import chunked
@@ -197,6 +197,7 @@ class VoucherImporter(TabularImporter):
         missing = upsert(ctx, VoucherCitizen, rows)
         # Students known only from attendance never were in the list, so they cannot be gone from it.
         listed = VoucherCitizen.origin == CitizenOrigin.VOUCHER
+        with_hours = _count_attended(ctx.db, missing, listed) if ctx.options.get(FULL_SNAPSHOT, True) else 0
         ctx.report.summary |= {
             "sheets": sheets,
             "skipped_sheets": skipped,
@@ -206,6 +207,7 @@ class VoucherImporter(TabularImporter):
             **reader.summary(),
             "joined": joined,
             "left_out": leave_out(ctx, VoucherCitizen, missing, replaces=listed),
+            "left_out_with_hours": with_hours,
         }
 
 
@@ -432,8 +434,11 @@ def _join_stored(db: Session, rows: Mapping[str, Values]) -> int:
     a column with application numbers. Attendance belongs to the stored row, so a second one would show an
     absent student. In doubt nothing is joined: two rows must fit each other and nobody else.
     """
-    names = ("id", "row_key", "is_ours", "name_key", "raw_name", *_FACTS)
-    query = select(*(getattr(VoucherCitizen, name) for name in names))
+    names = ("id", "row_key", "is_ours", "name_key", "raw_name", "origin", *_FACTS)
+    columns = {name: getattr(VoucherCitizen, name) for name in names}
+    # The course of a group may have become known after its students were added.
+    columns["course_id"] = func.coalesce(VoucherCitizen.course_id, VoucherGroup.course_id).label("course_id")
+    query = select(*columns.values()).outerjoin(VoucherGroup, VoucherGroup.id == VoucherCitizen.group_id)
     stored = {row.row_key: row for row in db.execute(query)}
     listed: defaultdict[str, list[str]] = defaultdict(list)
     for key, values in rows.items():
@@ -458,7 +463,32 @@ def _join_stored(db: Session, rows: Mapping[str, Values]) -> int:
     changes = [{"id": citizen_id, "row_key": key} for key, citizen_id in joined.items() if key not in stored]
     for chunk in chunked(changes):
         db.execute(update(VoucherCitizen), chunk)
-    return len(changes)
+    only_attended = {row.id: row for row in stored.values() if row.origin == CitizenOrigin.ATTENDANCE}
+    doubles = [
+        (only_attended[citizen_id], stored[key].id)
+        for key, citizen_id in joined.items()
+        if key in stored and citizen_id in only_attended
+    ]
+    return len(changes) + _merge(db, doubles)
+
+
+def _merge(db: Session, doubles: Sequence[tuple[Row[Any], int]]) -> int:
+    """Students who once got a second row because their list row did not show who they are.
+
+    Their lessons go to the row of the list. If both have lessons in one group, they are two people.
+    """
+    if not doubles:
+        return 0
+    groups: defaultdict[int, set[int]] = defaultdict(set)
+    for citizen_id, group_id in db.execute(select(Attendance.citizen_id, Attendance.group_id).distinct()):
+        groups[citizen_id].add(group_id)
+    merged = [(row, id_) for row, id_ in doubles if groups[row.id].isdisjoint(groups[id_])]
+    for row, id_ in merged:
+        db.execute(update(Attendance).where(Attendance.citizen_id == row.id).values(citizen_id=id_))
+        without_group = VoucherCitizen.id == id_, VoucherCitizen.group_id.is_(None)
+        db.execute(update(VoucherCitizen).where(*without_group).values(group_id=row.group_id))
+        db.execute(delete(VoucherCitizen).where(VoucherCitizen.id == row.id))
+    return len(merged)
 
 
 def _likeness(row: Row[Any], values: Values) -> int:
@@ -470,14 +500,23 @@ def _likeness(row: Row[Any], values: Values) -> int:
     old, new = parse_name(row.raw_name), parse_name(values["raw_name"])
     facts = {name: (getattr(row, name), values.get(name)) for name in _FACTS}
     same = {name: a == b for name, (a, b) in facts.items() if a is not None and b is not None}
-    if name_similarity(old, new) < 1 or not (same.get("application_no", True) and same.get("added_on", True)):
+    if name_similarity(old, new) < 1 or not same.get("application_no", True):
         return UNSURE
     if same.get("group_id"):
-        return SAME_GROUP
+        return SAME_GROUP  # also when the day of the application has been corrected
+    if not same.get("added_on", True):
+        return UNSURE
     same_father = bool(old.middle_key and new.middle_key)
     same_course = same.get("course_id", False) and "group_id" not in same
     is_proven = same_father or same.get("added_on", False) or same_course
     return SAME_PERSON if is_proven and same.get("course_id", True) else UNSURE
+
+
+def _count_attended(db: Session, missing: Iterable[int], listed: ColumnElement[bool]) -> int:
+    """How many of the people who leave the list have lessons: perhaps only their name was corrected."""
+    attended = exists().where(Attendance.citizen_id == VoucherCitizen.id)
+    query = select(func.count(VoucherCitizen.id)).where(VoucherCitizen.is_active, listed, attended)
+    return sum(db.scalar(query.where(VoucherCitizen.id.in_(ids))) or 0 for ids in chunked(missing))
 
 
 def _keep_attended_groups(db: Session, rows: Mapping[str, Values]) -> None:

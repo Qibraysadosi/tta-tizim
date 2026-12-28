@@ -2,7 +2,9 @@ import { marksOf, ruleLabel } from "@/components/match/explain";
 import { AnswerBadge, MarkBadges } from "@/components/match/MatchBadges";
 import { type Column, DataTable } from "@/components/ui/DataTable";
 import { PhoneText } from "@/components/ui/PhoneLink";
+import { useIsTablet } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
+import { cx } from "@/lib/cx";
 import { EMPTY } from "@/lib/format";
 import { coursesOf, type MatchRow, nameOf } from "./person";
 
@@ -17,7 +19,7 @@ const COLUMNS: Column<MatchRow>[] = [
       phones.length === 0
         ? EMPTY
         : phones.map((phone, index) => (
-            <span key={index} className={index === 0 ? "block" : "hidden lg:block"}>
+            <span key={index} className={cx("lg:text-small xl:text-body", index === 0 ? "block" : "hidden lg:block")}>
               <PhoneText number={phone} />
             </span>
           )),
@@ -44,7 +46,8 @@ const COLUMNS: Column<MatchRow>[] = [
     cell: ({ match }) =>
       match?.rule ? (
         <span className="whitespace-nowrap">
-          {ruleLabel(match.rule)} <span className="ml-1 text-small text-ink-3">{t(`match.by.${match.rule}`)}</span>
+          {ruleLabel(match.rule)}{" "}
+          <span className="ml-1 hidden text-small text-ink-3 xl:inline">{t(`match.by.${match.rule}`)}</span>
         </span>
       ) : null,
     phone: "hidden",
@@ -75,6 +78,7 @@ export function MatchTable({ caption, rows, linkTo }: MatchTableProps) {
       rows={rows}
       rowKey={({ id }) => id}
       rowLink={linkTo}
+      isCompact={useIsTablet()}
       opensDialog
     />
   );

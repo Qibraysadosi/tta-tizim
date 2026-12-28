@@ -58,7 +58,7 @@ from app.services import audit, recalculate, users
 from app.services.dictionaries import GENERIC_MARK, clean_username, load_dictionaries
 from app.services.lead_queries import hide_phones
 from app.services.normalize import normalize_text
-from app.services.recalculate import Actor, Change, Lookup
+from app.services.recalculate import Actor, Change
 
 Values = dict[str, Any]
 Entry = Course | District | Operator | Organization
@@ -398,8 +398,7 @@ Written = tuple[str, int, date]  # a text, the number of rows that have it, the 
 
 def _unknown_courses(db: Session) -> Iterator[_Sighting]:
     """One field may name several courses, so its unknown parts are counted one by one."""
-    lookup = Lookup(db)
-    courses = lookup.knowing(course_ids=lookup.former_courses).courses
+    courses = load_dictionaries(db).courses
     citizens = VoucherCitizen.is_ours, VoucherCitizen.is_active
     for text, number, day in chain(
         _of_leads(db, Lead.raw_course),
@@ -415,8 +414,7 @@ def _unknown_courses(db: Session) -> Iterator[_Sighting]:
 
 def _unknown_districts(db: Session) -> Iterator[_Sighting]:
     """A field names one district; when it names two, nobody can tell which one is meant."""
-    lookup = Lookup(db)
-    districts = lookup.knowing(district_ids=lookup.former_districts).districts
+    districts = load_dictionaries(db).districts
     citizens = VoucherCitizen.is_ours, VoucherCitizen.is_active
     for text, number, day in chain(
         _of_leads(db, Lead.raw_district),

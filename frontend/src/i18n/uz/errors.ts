@@ -39,6 +39,11 @@ export const errors = {
   "error.too_many_rows": "Bitta varaqda juda ko'p qator bor: ko'pi bilan {max} ta bo'lishi mumkin. Faylni bo'laklarga ajratib yuklang.",
   "error.header_not_found": "Ustun nomlari yozilgan qator topilmadi. Birinchi qatorga ustun nomlarini yozib, qayta yuklang.",
   "error.no_rows": "Jadvalda ustun nomlaridan boshqa narsa yo'q.",
+  "error.second_table":
+    "«{sheet}» varag'ining {row}-qatorida ikkinchi jadval boshlanadi. Har jadvalni alohida varaqqa ko'chirib, qayta yuklang.",
+  "error.file_letters_lost":
+    "Bu CSV faylda q, g' va h harflarining kirillchasi yo'qolgan, o'rnida «?» turibdi. Ro'yxatni Excel'da «CSV UTF-8» yoki «Excel Workbook (.xlsx)» qilib saqlang va qayta yuklang.",
+  "error.days_missing": "Faylda dars kunlari topilmadi. Har kungi soat yozilgan jadval kerak, jami soatning o'zi yetarli emas.",
   "error.all_rows_failed": "Hech bir qatorni o'qib bo'lmadi. Ko'pincha noto'g'ri ustun tanlangani uchun shunday bo'ladi: faylni qayta yuklab, ustunlarni tekshiring.",
   "error.ads_not_daily":
     "Hisobot kunlarga bo'linmagan: qaysi kuni qancha sarflangani faylda yo'q. Ads Manager'da «By time → Day» ni qo'shib, qaytadan yuklab oling.",

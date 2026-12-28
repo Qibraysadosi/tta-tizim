@@ -23,7 +23,15 @@ from tests.factories import make_ad, make_course, make_event, make_lead, make_op
 
 SHEETS = ["Xulosa", "Kunlar", "Operatorlar", "Kurslar", "Tumanlar", "Voronka", "Vaucher qamrovi"]
 STATUSES = ["Keladi", "O'ylayapti", "Ko'tarmadi", "Rad etdi", "Raqam yo'q", "Holatsiz"]
-STAGES = ["Lid", "Ishlov berildi", "Keladi", "Vaucher tizimida bor", "O'qiyapti", "Tugatgan"]
+STAGES = [
+    "Lid",
+    "Ishlov berildi",
+    "Keladi",
+    "Vaucher tizimida bor",
+    "O'qiyapti yoki tugatgan",
+    "Tugatgan",
+]
+NOT_COMPARED = "Davr hali to'liq emas, shuning uchun oldingi davr bilan solishtirilmadi."
 
 
 def weekly(db: Session, filters: Filters = WEEK) -> Workbook:
@@ -139,7 +147,7 @@ def test_operators(db: Session, world: World) -> None:
     assert table[2:6] == [
         ("Aziza", 3, 2, 0, 0, 0, 0, 1, 1, 3, *aziza, *aziza),
         ("Malika", 2, 0, 0, 1, 1, 0, 0, 0, 2, *malika, minutes(530), minutes(530), minutes(922)),
-        ("Noma'lum", 1, 0, 0, 0, 0, 0, 1, 1, 0, *["—"] * 6),
+        ("Noma'lum operator", 1, 0, 0, 0, 0, 0, 1, 1, 0, *["—"] * 6),
         # The lead of Aziza and the stranger is one lead.
         ("Jami", 5, 2, 0, 1, 1, 0, 1, 2, 5, minutes(50), minutes(40), minutes(96), *_total_calendar()),
     ]
@@ -182,17 +190,17 @@ def test_funnel(db: Session, world: World) -> None:
         about("Ishlov berildi", 5, 2, 1.5, 5, 5 / 6, 5 / 6),
         about("Keladi", 4, 1, 3, 2, 0.8, 2 / 3),
         about("Vaucher tizimida bor", 4, 1, 3, 4, 1, 2 / 3),
-        ("O'qiyapti", 3, 1, 2, 3, 0.75, 0.5),
+        ("O'qiyapti yoki tugatgan", 3, 1, 2, 3, 0.75, 0.5),
         about("Tugatgan", 1, 0, "—", 1, 1 / 3, 1 / 6),
     ]
-    assert table[9:18] == [
+    assert table[9:] == [
         (None, "Soni", None, None, None, None, None, "Umumiy konversiya"),
-        ("Kurs", *STAGES, *STAGES[1:]),
+        ("Kurs yoki manba", *STAGES, *STAGES[1:]),
+        ("Kurslar",),
         about("SMM", 3, 3, 3, 3, 2, 1, 1, 1, 1, 2 / 3, 1 / 3),
         ("Massaj", 2, 2, 1, 1, 1, 0, 1, 0.5, 0.5, 0.5, 0),
         ("Tanilmagan kurs", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-        (None, "Soni", None, None, None, None, None, "Umumiy konversiya"),
-        ("Manba", *STAGES, *STAGES[1:]),
+        ("Manbalar",),
         ("meta_form", 4, 3, 2, 2, 2, 0, 0.75, 0.5, 0.5, 0.5, 0),
         ("site", 2, 2, 2, 2, 1, 1, 1, 1, 1, 0.5, 0.5),
     ]
@@ -260,8 +268,23 @@ def test_look(db: Session, world: World) -> None:
         assert sheet.oddHeader.left.text == f"Haftalik hisobot, 2026-yil 7–13-dekabr · {sheet.title}"
         letters = map(get_column_letter, range(1, sheet.max_column + 1))
         assert all(sheet.column_dimensions[letter].width >= 9 for letter in letters)
-    assert days.print_title_rows == "$1:$2"
-    assert operators.column_dimensions["A"].width == pytest.approx(len("Noma'lum") * 1.1 + 4)
+    assert operators.column_dimensions["A"].width == pytest.approx(len("Noma'lum operator") * 1.1 + 4)
+
+
+def test_titles_stand_on_every_printed_page(db: Session, world: World) -> None:
+    """Forty courses take two pages, and without titles the second one would be nothing but numbers."""
+    book = weekly(db)
+    assert {sheet.title: sheet.print_title_rows for sheet in book.worksheets} == {
+        "Xulosa": None,  # always a single page
+        "Kunlar": "$1:$2",
+        "Operatorlar": "$1:$2",
+        "Kurslar": "$1:$2",
+        "Tumanlar": "$1:$2",
+        "Voronka": "$12:$13",  # the titles above belong to the short table of the six stages
+        "Vaucher qamrovi": "$1:$1",
+    }
+    titles = [cell.value for cell in book["Voronka"][13]]
+    assert titles == ["Kurs yoki manba", *STAGES, *STAGES[1:]]
 
 
 def test_charts_hold_their_numbers(db: Session, world: World) -> None:
@@ -287,6 +310,46 @@ def test_charts_hold_their_numbers(db: Session, world: World) -> None:
     courses = ["SMM", "Massaj", "Vizaj", "Tanilmagan kurs"]
     assert series("Xulosa", 1) == [("Lidlar", "'Kurslar'!$B$3:$B$6", courses, [3, 2, 0, 1])]
     assert series("Voronka", 0) == [("Soni", "'Voronka'!$B$2:$B$7", STAGES, [6, 5, 4, 4, 3, 1])]
+    # "O'qiyapti yoki tugatgan" takes two lines; the names beside it must not be left out for that.
+    assert [charts(book, name)[-1].x_axis.tickLblSkip for name in ("Xulosa", "Voronka")] == [1, 1]
+
+
+def test_an_unfinished_period_is_not_compared(db: Session, world: World) -> None:
+    """By 9 o'clock on the 14th most of the last day is still missing. The previous numbers stay."""
+    book = weekly(db, Filters(date(2026, 12, 8), date(2026, 12, 14)))
+    summary = rows(book["Xulosa"])
+    titles, *numbers = [row for row in summary if len(row) == 4]
+    assert titles[3] == "O'zgarish"
+    assert len(numbers) == 23
+    assert {row[3] for row in numbers} == {"—"}
+    assert ("Lidlar", 4, 6, "—") in numbers
+    assert about("Ishlov berilgan ulush", 0.5, 5 / 6, "—") in numbers
+    assert ("Vaucher tizimida bor", 1, 4, "—") in numbers
+    assert summary[summary.index(numbers[-1]) + 5] == (NOT_COMPARED,)  # the first note, after the students
+    assert [row[:4] for row in rows(book["Kurslar"])[1:7]] == [
+        ("Kurs", "Lidlar", "Oldingi davr", "O'zgarish"),
+        ("Massaj", 2, 3, "—"),
+        ("SMM", 1, 2, "—"),
+        ("Vizaj", 0, 1, "—"),
+        ("Tanilmagan kurs", 1, 0, "—"),
+        ("Jami", 4, 6, "—"),
+    ]
+    assert [(row[0], *row[2:5]) for row in rows(book["Tumanlar"])[1:6]] == [
+        ("Tuman", "Lidlar", "Oldingi davr", "O'zgarish"),
+        ("Yunusobod", 3, 4, "—"),
+        ("Chilonzor", 0, 2, "—"),
+        ("Tanilmagan tuman", 1, 0, "—"),
+        ("Jami", 4, 6, "—"),
+    ]
+    assert [row[:4] for row in rows(book["Voronka"])[:7]] == [
+        ("Bosqich", "Soni", "Oldingi davr", "O'zgarish"),
+        ("Lid", 4, 6, "—"),
+        ("Ishlov berildi", 2, 5, "—"),
+        ("Keladi", 1, 4, "—"),
+        ("Vaucher tizimida bor", 1, 4, "—"),
+        ("O'qiyapti yoki tugatgan", 0, 4, "—"),
+        ("Tugatgan", 0, 1, "—"),
+    ]
 
 
 def test_filters_are_named(db: Session, world: World) -> None:
@@ -324,6 +387,8 @@ def test_operator_filter(db: Session, world: World) -> None:
     ) in summary
     assert {row[5] for row in rows(book["Kunlar"])[2:10]} == {"—"}
     assert [row[0] for row in rows(book["Operatorlar"])[2:4]] == ["Malika", "Jami"]
+    unknown = rows(weekly(db, Filters(WEEK.first, WEEK.last, operator_ids=(UNKNOWN,)))["Xulosa"])
+    assert ("Filtrlar: operator — Noma'lum operator",) in unknown
 
 
 def test_filter_that_nobody_fits(db: Session, world: World) -> None:
@@ -414,6 +479,7 @@ def test_empty_database(db: Session) -> None:
     assert numbers == [("—", "—", "—")] * 23
     assert ("Imtihonga qo'yilmaydiganlar", "—") in summary
     assert ("Bu davrdagi reklama sarfi haqida ma'lumot yo'q.",) in summary
+    assert (NOT_COMPARED,) not in summary  # there is nothing that could be compared
     empty = ("Bu davrda lid kelmagan yoki ma'lumot hali yuklanmagan.",)
     nothing_done = ("Bu davrda operatorlar ishi haqida ma'lumot yo'q.",)
     assert [rows(book[name]) for name in SHEETS[1:]] == [
@@ -465,7 +531,8 @@ def test_many_operators_with_long_names(db: Session, world: World) -> None:
     refresh(db)
     sheet = weekly(db)["Operatorlar"]
     names = [row[0] for row in rows(sheet)[2:-3]]
-    assert sorted(names[:-1]) == sorted(["Aziza", "Malika", "Noma'lum", *(name.format(n) for n in range(12))])
+    others = ["Aziza", "Malika", "Noma'lum operator"]
+    assert sorted(names[:-1]) == sorted([*others, *(name.format(n) for n in range(12))])
     assert names[-1] == "Jami"
     assert sheet.column_dimensions["A"].width == 48  # longer names go on in a second line
     assert sheet["A5"].alignment.wrap_text

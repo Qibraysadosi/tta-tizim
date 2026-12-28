@@ -8,7 +8,7 @@ export const operators = {
 
   // The number stands before these words
   "operators.handled_leads": "ta lidga ishlov berildi",
-  "operators.total_note": "{comments} ta izoh, o'rtacha javob vaqti {time}",
+  "operators.total_note": "{comments} ta izoh, o'rtacha javob vaqti {time} (ish vaqti hisobida)",
   "operators.comments_written": "{count} ta izoh yozilgan",
   "operators.chart": "Kunlik ish",
 

@@ -13,7 +13,8 @@ export const leads = {
   "leads.by.arrival": "Kelgan kuni bo'yicha",
   "leads.by.work": "Ishlangan kuni bo'yicha",
   "leads.none.neglected": "Qarovsiz lid yo'q",
-  "leads.none.neglected.text": "Bu davrda kelgan lidlarning hammasiga vaqtida javob berilgan.",
+  "leads.none.neglected.text": "Bu davrda kelgan lidlar orasida uzoq javobsiz turgani yo'q.",
+  "leads.none.closed": "Bu ro'yxat operatorlarga ko'rinmaydi",
   "leads.none.unrecognized": "Tanilmagan kartochka yo'q",
   "leads.none.unrecognized.text": "Bu davrda kelgan kartochkalarning hammasini panel o'qiy olgan.",
 

@@ -59,7 +59,7 @@ Davr bir haftadan qisqa bo'lsa, bir hafta oldingi xuddi shu hafta kunlari olinad
 o'zgarish = (hozirgi − oldingi) ÷ oldingi
 ```
 
-100 tadan 125 taga o'sish — +25%. Oldingi davrda 0 yoki «—» bo'lsa, o'zgarish ham «—». Ulushlar foiz punktida solishtiriladi: 80% dan 85% ga — +5 punkt.
+100 tadan 125 taga o'sish — +25%. Oldingi davrda 0 yoki «—» bo'lsa, o'zgarish ham «—». Davr ma'lumoti hali to'liq bo'lmasa, Excel hisobot o'zgarishni hisoblamaydi va «—» qo'yadi: aks holda yarim kun butun kun bilan solishtirilib qolardi. Ulushlar foiz punktida solishtiriladi: 80% dan 85% ga — +5 punkt.
 
 ## Lidlar va odamlar soni
 

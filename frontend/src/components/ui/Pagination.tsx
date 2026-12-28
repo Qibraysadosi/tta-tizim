@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { t } from "@/i18n";
 import { cx } from "@/lib/cx";
 import { formatNumber } from "@/lib/format";
@@ -14,9 +15,21 @@ interface PaginationProps {
   onPageChange: (page: number) => void;
 }
 
-/** Nothing is drawn when everything fits on one page. */
+/**
+ * Nothing is drawn when everything fits on one page. An address with a page after the last one (a saved link, fewer rows
+ * since) leads to the last one: an empty list would say that there is nothing.
+ */
 export function Pagination({ page, pageSize, total, onPageChange }: PaginationProps) {
   const pages = Math.ceil(total / pageSize);
+  const isBeyond = pages > 0 && page > pages;
+  const change = useRef(onPageChange);
+  useEffect(() => {
+    change.current = onPageChange;
+  }, [onPageChange]);
+  // Once: until the answer for the last page is there, this one is drawn again and again
+  useEffect(() => {
+    if (isBeyond) change.current(pages);
+  }, [isBeyond, pages]);
   if (pages <= 1) return null;
 
   return (

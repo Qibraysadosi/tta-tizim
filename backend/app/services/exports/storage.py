@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 import re
 import secrets
+import stat
+import tempfile
 from contextlib import suppress
 from datetime import timedelta
 from pathlib import Path
@@ -28,6 +30,7 @@ from app.services.exports.documents import Document
 
 LEFTOVER_AGE = timedelta(days=1)
 _STORED_NAME = re.compile(r"[0-9a-f]{32}")
+_SHEET_NAME = re.compile(r"openpyxl\.[a-z0-9_]{8}")  # what openpyxl calls a sheet that it is writing
 
 
 def store(
@@ -90,14 +93,27 @@ def delete(db: Session, report_id: int, *, user: User, request: Request | None =
 
 
 def remove_leftovers(db: Session) -> None:
-    """Files without a row: the server stopped or the database failed between the one and the other."""
+    """Files without a row: the server stopped or the database failed between the one and the other.
+
+    A workbook that could not be finished, for instance on a full disk, leaves its sheets in the folder for
+    temporary files, with names and phone numbers in them. Other programs use that folder, too: whatever does
+    not have such a name or belongs to another user stays.
+    """
     known = set(db.scalars(select(ReportFile.stored_name)))
-    limit = (utc_now() - LEFTOVER_AGE).timestamp()
     for path in get_settings().reports_dir.glob("*"):
-        is_ours = _STORED_NAME.fullmatch(path.name) and path.name not in known
-        with suppress(FileNotFoundError):  # another request may be removing it at the same moment
-            if is_ours and path.stat().st_mtime < limit:
-                path.unlink()
+        if _STORED_NAME.fullmatch(path.name) and path.name not in known:
+            _remove_old(path)
+    for path in Path(tempfile.gettempdir()).glob("openpyxl.*"):
+        if _SHEET_NAME.fullmatch(path.name):
+            _remove_old(path, owner=os.geteuid())
+
+
+def _remove_old(path: Path, owner: int | None = None) -> None:
+    with suppress(FileNotFoundError):  # another request may be removing it at the same moment
+        found = path.lstat()
+        is_ours = stat.S_ISREG(found.st_mode) and owner in (None, found.st_uid)
+        if is_ours and found.st_mtime < (utc_now() - LEFTOVER_AGE).timestamp():
+            path.unlink()
 
 
 def _get(db: Session, report_id: int) -> ReportFile:

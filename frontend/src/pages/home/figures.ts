@@ -24,6 +24,13 @@ export function firstFigure(today: number | null, days: readonly DayCount[], now
   return latest ? { ...latest, isToday: latest.day === now } : { day: now, count: null, isToday: true };
 }
 
+/**
+ * Leads of today. The server gives null for a day without a single card, because the file may end before it. When the
+ * data reaches into today (somebody was called today), there really was none: that is the news of the day.
+ */
+export const leadsToday = (count: number | null, asOf: string | null, now: Day): number | null =>
+  count ?? (asOf !== null && toTashkent(new Date(asOf)).day >= now ? 0 : null);
+
 /** The days after the first figure are unknown, not empty: a chart must not draw them as zero. */
 export function knownDays<Item extends { day: Day }>(series: readonly Item[], figure: FirstFigure): Item[] {
   return figure.count === null ? [] : series.filter(({ day }) => day <= figure.day);

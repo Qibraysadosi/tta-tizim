@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
+from functools import partial
 from itertools import islice, pairwise
 from typing import Any
 
@@ -37,6 +38,10 @@ __all__ = [
 MAX_ROWS = 200_000
 PEEK_ROWS = 60  # the header is searched here; the data rows among them serve as samples
 MAX_TITLE = 200
+# Two columns that no file has: what the line nearest above a row and the sheet's name say about all its rows.
+# A normalised title contains no "@".
+ABOVE, SHEET_NAME = "@above", "@sheet"
+_STATED_TITLES = {ABOVE: "Jadval ustidagi yozuv", SHEET_NAME: "Varaq nomi"}  # shown in the wizard
 
 # Per wanted column: patterns that recognise its normalised header.
 Hints = Sequence[Sequence[str]]
@@ -45,15 +50,30 @@ Hints = Sequence[Sequence[str]]
 _PRIVATE = re.compile(
     r"pas+port|\bseriya|\bjsh|pinfl|shaxsiy (raqam|kod|identifik)|personal\w* (nomer|kod|identifik)"
     r"|tasdiqlovchi hujjat|lichnost|tugil|\brojd|\bbirth|\b(inn|stir|inps|id karta\w*|id card)\b"
+    r"|\b(tug|d r|g r|t y|dob)\b"
 )
-# The form of a JShShIR, for a column with another title: sex and century, birth date as ddmmyy, 7 digits.
-_PERSONAL_NUMBER = re.compile(r"[1-6](0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])\d{9}")
+# For columns with another title, the form of a passport number (two letters, 7 digits) and of a JShShIR:
+# sex and century, birth date as ddmmyy, 7 digits.
+_PERSONAL_NUMBER = re.compile(
+    r"\b[a-z]{2} ?\d{7}\b|\b[1-6] ?(0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])(\d ?){8}\d\b"
+)
 _TOTAL = re.compile(
     r"\W*(jami|umumiy|жами|умумий|итого|всего|total)(\s+(soni|сони|summa|сумма))?"
     r"\W*\d*\W*(ta|та|nafar|нафар)?\W*",
     re.IGNORECASE,
 )
 MAX_TOTAL = 40  # characters; also keeps the pattern from trying forever on a long text
+_FULL_NAME = re.compile(r"\bf ?i ?(sh|o)\b")
+_SAYS_NOTHING = re.compile(
+    r"(?i)(лист|sheet|varaq|варақ|davomat\w*|давомат\w*|jadval|жадвал|guruh\w*|гуру[ҳх]\w*|групп\w*"
+    r"|jami|жами|umumiy|умумий|итого|свод)?\d*|(\d\d?[./])?20\d\d([./]\d\d?)?|yil\w*|йил\w*"
+)
+_NAME_PARTS = ("Familiyasi", "Ismi", "Otasining ismi")
+_DAY_MONTH = re.compile(r"\d{1,2}[./-](0[1-9]|1[0-2])")
+_WEEKDAY = re.compile(
+    r"dush\w*|sesh\w*|chor\w*|pay\w*|juma|shan\w*|yak\w*"
+    r"|du|se|chr?|cho|pa?|ju?|sha?|yak?|[dsjy]|pn|vt|sr|cht|pt|sb|vs"
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +118,8 @@ class Table:
     first_row: int  # number of the first row after the header
     header_rows: tuple[Row, ...] = field(repr=False)
     peeked: tuple[Row, ...] = field(repr=False)
+    stated: Mapping[str, str] = field(default_factory=dict)  # values of ABOVE and SHEET_NAME, if any
+    in_title: str = ""  # pattern of a line above the rows that holds a value for all of them
 
     @property
     def name(self) -> str:
@@ -111,15 +133,21 @@ class Table:
         """Header key -> the first different values below it."""
         result: dict[str, list[Cell]] = {}
         for header in self.headers:
-            cells = (row[header.index] for row in self.peeked if header.index < len(row))
+            cells = (row[header.index] for row in self.peeked if -1 < header.index < len(row))
             different = dict.fromkeys(cell for cell in cells if cell is not None)
             result[header.key] = list(islice(different, limit))
-        return result
+        return result | {key: [value] for key, value in self.stated.items()}
 
     def rows(self) -> Iterator[tuple[int, Row]]:
         """Data rows with their numbers. Empty rows, repeated headers and totals are left out."""
         count = 0
-        for number, row in enumerate(self.sheet.open_rows(), start=1):
+        labels = {cell for row in self.header_rows for cell in row if _is_label(cell)}
+        header = self.first_row - len(self.header_rows)
+        for number, row in enumerate(self.sheet.open_rows(), start=self.sheet.first_row):
+            if row not in self.header_rows and sum(cell in labels for cell in row if cell) > 1:
+                if number < header or self.is_other_header(row, labels):
+                    raise ImportFailed("second_table", sheet=self.name, row=max(header, number))
+                continue  # the same header, with a word written in another way
             if number < self.first_row or not _is_data(row, self.header_rows):
                 continue
             count += 1
@@ -127,18 +155,35 @@ class Table:
                 raise ImportFailed("too_many_rows", max=MAX_ROWS)
             yield number, row
 
+    def is_other_header(self, row: Row, labels: Collection[Cell]) -> bool:
+        """Below this header the columns mean something else: they stand in other places or for other days."""
+        places = {place for header in self.header_rows for place in enumerate(header)}
+        days = {header.index: header.value for header in self.headers if header.is_day}
+        return any(
+            (cell in labels and (index, cell) not in places) or days.get(index, cell) != cell
+            for index, cell in enumerate(row)
+            if cell is not None
+        )
+
     def records(self, columns: Mapping[str, str]) -> Iterator[Record]:
         """Data rows as field values, for a mapping "field -> header key".
 
         Rows with nothing in the mapped columns are left out: many sheets are numbered far beyond the data.
         """
         index = {header.key: header.index for header in self.headers}
-        places = [(name, index[key]) for name, key in columns.items() if key in index]
+        places = [(name, index[key]) for name, key in columns.items() if index.get(key, -1) >= 0]
+        stated = dict(self.stated)
         for number, row in self.rows():
             width = len(row)
+            if self.in_title and _filled(row) == 1 and (value := stated_in(self.in_title, row)):
+                stated[ABOVE] = value  # "2-guruh" in a line of its own between the students
+                continue
+            if stated and _filled(row) == 1:
+                continue  # the signature of the teacher, not a student of the stated group
             values = {name: row[place] for name, place in places if place < width}
             if any(value is not None for value in values.values()):
-                yield Record(number, values)
+                same = {name: stated[key] for name, key in columns.items() if key in stated}
+                yield Record(number, values | same)
 
 
 def _is_data(row: Row, header_rows: Sequence[Row]) -> bool:
@@ -149,7 +194,50 @@ def _is_data(row: Row, header_rows: Sequence[Row]) -> bool:
     return not (isinstance(first, str) and len(first) <= MAX_TOTAL and _TOTAL.fullmatch(first))
 
 
-def read_table(sheet: Sheet, hints: Hints = ()) -> Table | None:
+def stated_in(pattern: str, cells: Iterable[Cell]) -> str | None:
+    """The value that the last of these texts states: "MAS-01" in "Guruh: MAS-01"."""
+    found = [match for cell in cells if isinstance(cell, str) and (match := re.search(pattern, cell))]
+    return next((part for part in found[-1].groups() if part), "").strip(" -–.,") if found else None
+
+
+def _sheet_label(name: str) -> str | None:
+    """The name of a sheet without its month: "MAS-01" for "MAS-01 dekabr", None for "Dekabr" or "Sheet1"."""
+    words = [word for word in re.split(r"[\s()_,]+", name) if word and not _SAYS_NOTHING.fullmatch(word)]
+    label = " ".join(word for word in words if parse_date(f"1 {word} 2000") is None)
+    return label if any(map(str.isalnum, label)) and not label.isdecimal() else None
+
+
+def read_tables(sheet: Sheet, hints: Hints = (), in_title: str = "") -> list[Table]:
+    """The tables of a sheet: one, or with `in_title` all that stand below each other under other headers."""
+    table = read_table(sheet, hints, in_title)
+    if table is None:
+        return []
+    # Without a column per day another header cannot name other days, and long lists are not read twice.
+    if not in_title or not any(header.is_day for header in table.headers):
+        return [table]
+    labels = {cell for row in table.header_rows for cell in row if _is_label(cell)}
+
+    def is_header(row: Row) -> bool:
+        return row in table.header_rows or sum(cell in labels for cell in row if cell) > 1
+
+    if not any(is_header(row) and table.is_other_header(row, labels) for row in sheet.open_rows()):
+        return [table]
+    rows = list(sheet.open_rows())
+    starts = [i for i, row in enumerate(rows) if is_header(row)]
+    starts = [i for i in starts if i - 1 not in starts]  # the first line of a header
+    cuts = [0, *(_title_above(rows, start) for start in starts[1:]), len(rows)]
+    parts = [Sheet(sheet.name, partial(iter, rows[a:b]), first_row=a + 1) for a, b in pairwise(cuts)]
+    return [found for part in parts if (found := read_table(part, hints, in_title))]
+
+
+def _title_above(rows: Sequence[Row], start: int) -> int:
+    """Where the titles of the table begin whose header stands at `start`: narrow lines right above it."""
+    while start and _filled(rows[start - 1]) < 3:
+        start -= 1
+    return start
+
+
+def read_table(sheet: Sheet, hints: Hints = (), in_title: str = "") -> Table | None:
     """Find the header of a sheet. None when nothing among its first rows looks like one."""
     rows = list(islice(sheet.open_rows(), PEEK_ROWS))
     head = _find_head(rows, hints)
@@ -158,19 +246,55 @@ def read_table(sheet: Sheet, hints: Hints = ()) -> Table | None:
     above = (cell for row in rows[: head.start] for cell in row)
     header_rows = tuple(rows[head.start : head.end])
     peeked = tuple(row for row in rows[head.end :] if _is_data(row, header_rows))
+    headers = [
+        h for h in _headers(_name_parts(head.cells, peeked)) if not _holds_personal_numbers(peeked, h.index)
+    ]
+    titles = tuple(cell[:MAX_TITLE] for cell in above if isinstance(cell, str))
+    stated = {}
+    if in_title:
+        first = next((row for row in rows[head.end :] if _filled(row)), ())
+        nearest = [*titles, *(first if _filled(first) == 1 else ())]
+        found = {ABOVE: stated_in(in_title, nearest), SHEET_NAME: _sheet_label(sheet.name)}
+        stated = {key: value for key, value in found.items() if value}
+        headers += [Header(key, _STATED_TITLES[key], -1, _STATED_TITLES[key]) for key in stated]
     return Table(
         sheet=sheet,
-        headers=tuple(h for h in _headers(head.cells) if not _holds_personal_numbers(peeked, h.index)),
-        titles=tuple(cell[:MAX_TITLE] for cell in above if isinstance(cell, str)),
-        first_row=head.end + 1,
+        headers=tuple(headers),
+        titles=titles,
+        first_row=sheet.first_row + head.end,
         header_rows=header_rows,
         peeked=peeked,
+        stated=stated,
+        in_title=in_title,
     )
 
 
+def _name_parts(cells: Row, rows: Sequence[Row]) -> Row:
+    """Titles for a name in three columns that has one title: "F.I.Sh." says itself what stands in them."""
+    for start, title in enumerate(cells):
+        if not (isinstance(title, str) and _FULL_NAME.search(normalize_text(title))):
+            continue
+        if not _have_words(rows, start, at_most=1):
+            continue  # the whole name is there, so the column beside it is something else
+        end = start + 1
+        while end < start + 3 and (end >= len(cells) or cells[end] is None) and _have_words(rows, end, 2):
+            end += 1
+        if end > start + 1:
+            return (*cells[:start], *_NAME_PARTS[: end - start], *cells[end:])
+    return cells
+
+
+def _have_words(rows: Sequence[Row], column: int, at_most: int) -> bool:
+    """True when most rows have a word in the column, or as many as this."""
+    cells = [row[column] for row in rows if column < len(row)]
+    return sum(_is_label(cell) and len(as_text(cell).split()) <= at_most for cell in cells) * 2 > len(rows)
+
+
 def _holds_personal_numbers(rows: Sequence[Row], column: int) -> bool:
-    cells = [as_text(row[column]) for row in rows if column < len(row) and row[column] is not None]
-    return sum(_PERSONAL_NUMBER.fullmatch(cell) is not None for cell in cells) * 2 > len(cells)
+    cells = [
+        normalize_text(as_text(row[column])) for row in rows if column < len(row) and row[column] is not None
+    ]
+    return sum(_PERSONAL_NUMBER.search(cell) is not None for cell in cells) * 2 > len(cells)
 
 
 def _headers(cells: Row) -> tuple[Header, ...]:
@@ -233,7 +357,7 @@ def _as_head(rows: Sequence[Row], start: int, hints: Hints) -> _Head:
 
 
 def _is_label(cell: Cell) -> bool:
-    return isinstance(cell, str) and any(char.isalpha() for char in cell)
+    return isinstance(cell, str) and any(char.isalpha() or char in "№#" for char in cell)
 
 
 def _is_value(cell: Cell) -> bool:
@@ -289,6 +413,7 @@ def _two_lines(top: Row, below: Row) -> Row | None:
 
     The first line has a gap to the right of each group title and the second line is filled only under the
     groups. One ordinary column must stand beside them, otherwise the first line is a title of the table.
+    Lesson numbers and weekdays above the days are no groups; the days count.
     """
     width = max(len(top), len(below))
     upper = [*top, *[None] * (width - len(top)), "end"]
@@ -300,16 +425,32 @@ def _two_lines(top: Row, below: Row) -> Row | None:
         title, label = upper[column], lower[column]
         if title is not None:
             group = title
-        if label is None:
+        if label is None or label == title:
             has_ordinary = has_ordinary or title is not None
             cells.append(title)
+            continue
+        if title is not None and _is_above_day(title, label):
+            has_groups = True
+            cells.append(label)
             continue
         opens_group = upper[column + 1] is None and lower[column + 1] is not None
         if group is None or (title is not None and not opens_group):
             return None
         has_groups = True
-        cells.append(f"{as_text(group)} {label}" if _is_label(label) else label)
+        is_name_part = _FULL_NAME.search(normalize_text(as_text(group)))
+        cells.append(f"{as_text(group)} {label}" if _is_label(label) and not is_name_part else label)
     return tuple(cells) if has_ordinary and has_groups else None
+
+
+def _is_above_day(title: Cell, label: Cell) -> bool:
+    """A lesson number above a date, or a weekday above a date or a day of the month.
+
+    A number below a number is no date: it may be the hours of that day.
+    """
+    if as_text(title).isdecimal():
+        text = as_text(label)
+        return isinstance(label, date) or bool(_DAY_MONTH.fullmatch(text)) or parse_date(text) is not None
+    return _is_value(label) and _WEEKDAY.fullmatch(normalize_text(as_text(title))) is not None
 
 
 def _is_numbering(row: Row) -> bool:

@@ -42,7 +42,7 @@ Panel ma'lumotni faqat siz yuklagan fayllardan oladi. U Telegram, Google Sheets,
 | Talab | Qiymati |
 |---|---|
 | Turlari | Excel (`.xlsx`) va CSV; Telegram uchun JSON |
-| CSV yozuvi | UTF-8, UTF-16 yoki eski kirill Windows (cp1251); ajratgich — vergul, nuqtali vergul yoki tab, panel o'zi topadi |
+| CSV yozuvi | UTF-8, UTF-16 yoki eski kirill Windows (cp1251); ajratgich — vergul, nuqtali vergul yoki tab, panel o'zi topadi. Kirill yozuvli ro'yxatni Excel'da «CSV UTF-8» qilib saqlang: oddiy «CSV» da қ, ғ, ҳ harflari «?» ga aylanadi va bunday fayl qaytariladi |
 | Fayl hajmi | 200 MB gacha (`MAX_UPLOAD_MB`) |
 | Qatorlar | bitta varaqda 200 000 gacha |
 | Ustunlar | birinchi 512 tasi |
@@ -52,13 +52,17 @@ Eski `.xls`, `.ods` va parol qo'yilgan fayl ochilmaydi. Uni Excel'da ochib, «Sa
 
 ### Sarlavha qatori
 
-Panel sarlavhani o'zi topadi. Unga jadval nomi, birlashtirilgan kataklar, bo'sh qatorlar, sarlavha ostidagi «1, 2, 3…» raqamlari va ikki qatorli sarlavha xalaqit bermaydi. Lotin, kirill, ruscha va inglizcha nomlar tushuniladi.
+Panel sarlavhani o'zi topadi. Unga jadval nomi, birlashtirilgan kataklar, bo'sh qatorlar, sarlavha ostidagi «1, 2, 3…» raqamlari va ikki qatorli sarlavha xalaqit bermaydi. Bitta «F.I.Sh.» yozuvi familiya, ism va otasining ismi turgan uch ustun ustida bo'lishi ham mumkin. Lotin, kirill, ruscha va inglizcha nomlar tushuniladi.
+
+Bitta varaqda bitta jadval bo'lsin. Pastroqda ustunlari boshqa yana bir jadval boshlansa, fayl qaytariladi: aks holda uning ma'lumoti birinchi jadvalning ustunlariga yozilib ketardi. Davomatda esa bir varaqda bir nechta guruhning jadvali ketma-ket turishi mumkin, har biri o'z kunlari bilan o'qiladi.
+
+Bir nechta qatorga cho'zilgan birlashtirilgan katakning qiymati shu qatorlarning hammasiga tegishli.
 
 Faylda bir nechta varaq bo'lsa, hammasi ko'riladi. Kerakli ustunlari topilmagan varaq o'qilmaydi va natijada nomi bilan aytiladi.
 
 ### Nimalar o'qilmaydi
 
-- **Pasport, JShShIR, STIR, tug'ilgan sana** va shunga o'xshash ustunlar. Ular hatto ustada ham ko'rinmaydi.
+- **Pasport, JShShIR, STIR, tug'ilgan sana** va shunga o'xshash ustunlar. Ular hatto ustada ham ko'rinmaydi. Pasport raqami va JShShIR boshqa nom ostida tursa ham, ko'rinishidan taniladi.
 - Yashirilgan ustun va varaqlar, sarlavhasi bo'sh ustunlar.
 - «Jami», «Itogo» kabi yakun qatorlari, bo'sh qatorlar, takrorlangan sarlavhalar.
 - Formulalar: panel ularni hisoblamaydi, faylda saqlangan tayyor natijani oladi.
@@ -96,7 +100,7 @@ Usta bitta savol beradi: faylning qaysi ustuni panelning qaysi maydoniga to'g'ri
 - **Ha** (odatda shunday) — fayl ro'yxatning hammasi. Unda yo'q odamlar «ro'yxatda yo'q» deb belgilanadi va hisobdan chiqadi. Ular o'chirilmaydi: keyingi faylda yana ko'rinsa, qaytadi.
 - **Yo'q** — faylda faqat bir qismi bor. Panel yangilarini qo'shadi va o'zgarganlarini yangilaydi, qolganlariga tegmaydi.
 
-Javob eslab qolinadi. «Ha» deb turib, keyin bir qismi (masalan, bitta tuman) yuklansa, panel buni sezadi: bazadagilarning beshdan biridan ko'pi (va kamida 21 kishi) faylda bo'lmasa, import to'xtab, savol qayta beriladi. Javob berilguncha bazada hech narsa o'zgarmaydi.
+Javob eslab qolinadi. «Ha» deb turib, keyin bir qismi (masalan, bitta tuman) yuklansa, panel buni sezadi: bazadagilarning beshdan biridan ko'pi (va kamida 6 kishi) faylda bo'lmasa, import to'xtab, savol qayta beriladi. Ustadagi javob buning o'rnini bosmaydi: nechta odam yetishmasligi shundagina ma'lum bo'ladi. Javob berilguncha bazada hech narsa o'zgarmaydi.
 
 ## Kursga yozilganlar
 
@@ -147,8 +151,6 @@ Qator **ism, birinchi telefon va kurs** bo'yicha tanib olinadi.
 - CSV da bitta varaq bo'ladi, shuning uchun u Excel fayldan kelgan boshqa varaqlardagi odamlarga tegmaydi.
 
 O'qilgan va o'qilmagan varaqlar nomi natijada aytiladi.
-
-**Cheklov:** bir nechta qatorga cho'zilgan birlashtirilgan katakning qiymati faqat birinchi qatorga tegishli bo'ladi. Kurs nomini har qatorga yozing.
 
 ### Natijadagi qo'shimcha sonlar
 
@@ -211,7 +213,7 @@ Ariza raqami bo'lsa — shu raqam bo'yicha. Bo'lmasa — F.I.Sh. (otasining ismi
 | Faylda nima bo'ldi | Panelda nima bo'ladi |
 |---|---|
 | Holat, telefon, tuman, vaucher sanasi yoki guruh o'zgardi | Qator yangilanadi |
-| Ism, yo'nalish yoki qo'shilgan sana tuzatildi | Ariza raqami bo'lsa, qator yangilanadi. Bo'lmasa, yangi qator ochiladi, eskisi to'liq ro'yxatda hisobdan chiqadi |
+| Ism, yo'nalish yoki qo'shilgan sana tuzatildi | Ariza raqami bo'lsa, qator yangilanadi. Bo'lmasa, yangi qator ochiladi, eskisi to'liq ro'yxatda hisobdan chiqadi. Faqat sanasi tuzatilgan, guruhi esa o'sha bo'lsa, qator yangilanadi |
 | Bitta ariza ikki marta yozilgan | Bitta qator qoladi, holati ilgarilagani: «Рад этилган» emas, «Ўқимоқда» |
 | Ariza raqami ustuni endi paydo bo'ldi | Odamlar tanib olinadi, takrorlanmaydi |
 | Biror ustun bu faylda yo'q | Avvalgi ma'lumot o'zgarmaydi |
@@ -228,6 +230,8 @@ Adashib ariza raqami o'rniga «Т/р» tanlansa yoki bitta raqam turli arizalard
 ### Davomat bilan bog'lanishi
 
 Vaucher ro'yxati va davomatni qaysi tartibda yuklash farq qilmaydi. Davomatdan ma'lum o'quvchi ro'yxatda topilsa, yangi qator ochilmaydi: o'sha qator to'ldiriladi, soatlari saqlanadi. Buning uchun familiya va ismi bir xil, yana guruhi, otasining ismi yoki kursi ham mos bo'lishi kerak. Bir nechta odam mos kelsa, panel taxmin qilmaydi va ularni qo'shmaydi.
+
+Kimligini aniqlab bo'lmagani uchun ikki qator bo'lib qolgan o'quvchi keyingi ro'yxatda ma'lumot yetarli bo'lsa, bitta qatorga birlashadi, soatlari saqlanadi.
 
 Faqat davomatdan ma'lum, ro'yxatda hali uchramagan o'quvchi hisobdan chiqarilmaydi.
 
@@ -247,6 +251,7 @@ Adashib yuklab qo'ygan bo'lsangiz, to'liq ro'yxatni qayta yuklang, hammasi joyig
 | `all_ours` | Muassasa ustuni yo'q, hamma qator bizniki deb olindi |
 | `joined` | Bazadagi eski qatoriga ulangan fuqarolar, masalan davomatdan ma'lum bo'lganlar |
 | `new_groups` | Yangi ochilgan guruhlar |
+| `left_out_with_hours` | Hisobdan chiqqanlardan davomati borlari. Ism yoki familiya tuzatilgan bo'lsa, soatlar eski qatorda qolgan: davomat faylini qayta yuklang |
 | `unused_numbers` | Ariza raqami kalitga yaramagan qatorlar |
 | `invalid_dates` | Noto'g'ri yozilgan sanalar |
 | `unknown_courses`, `unknown_districts` | Yo'nalishi yoki tumani lug'atda yo'q bizning fuqarolar |
@@ -288,7 +293,12 @@ Haqiqiy faylning ko'rinishi hali ma'lum emas ([SAVOLLAR.md](../SAVOLLAR.md), 2-s
 | Yo'nalish | Йўналиш, Kasb nomi, Профессия | 3; 1 va 2 da ham bo'lishi mumkin |
 | Sanalar, rejadagi va o'tilgan soat | yuqoridagidek, Дата начала, Проведено часов | 3 |
 
-Har qatorda guruh raqami bo'lsin: birlashtirilgan katakning qiymati faqat birinchi qatorga tegishli. Guruh nomi faqat jadval tepasida yozilgan fayl hozircha o'qilmaydi.
+Guruh ustuni bo'lmasa, usta «Guruh» uchun yana ikki joyni taklif qiladi:
+
+- **Jadval ustidagi yozuv** — «Guruh: MAS-01», «MAS-01 guruhi», «Группа № 5». O'quvchilar orasida alohida qatorda tursa ham bo'ladi: undan pastdagilar shu guruhniki.
+- **Varaq nomi** — har guruh o'z varag'ida bo'lsa. Oy va yil olib tashlanadi: «MAS-01 noyabr» va «MAS-01 dekabr» — bitta guruh.
+
+Guruh hech qayerda yozilmagan bo'lsa, fayl olinmaydi. Ustun bor-u, katak bo'sh bo'lsa (birlashtirilmagan bo'lsa), shu qator xatoga tushadi.
 
 ### Kun ustunlari
 
@@ -303,10 +313,10 @@ Har qatorda guruh raqami bo'lsin: birlashtirilgan katakning qiymati faqat birinc
 | Katakda | Ma'nosi |
 |---|---|
 | Son: `4`, `2,5`, `4 soat`, `3:30` | Shuncha soat qatnashgan |
-| `+`, `к`, `keldi`, `bor`, `✓` | Qatnashgan. Bir dars necha soatligini usta so'raydi (odatda 4) |
+| `+`, `keldi`, `bor`, `✓` | Qatnashgan. Bir dars necha soatligini usta so'raydi (odatda 4) |
 | `0`, `-`, `й`, `н`, `yo'q`, `kelmadi` | Dars bo'lgan, o'quvchi kelmagan: 0 soat |
 | Bo'sh | O'sha kuni dars bo'lmagan |
-| Boshqa yozuv (`kasal`, `?`), 24 dan katta son | Xato: katak olinmaydi, bazada soat bo'lsa, o'zgarmaydi |
+| Boshqa yozuv (`к`, `kasal`, `?`), 12 dan katta son | Xato: katak olinmaydi, bazada soat bo'lsa, o'zgarmaydi. «К» jurnallarda «касал» degani, «келди» emas |
 
 Bir kunda ikki dars bo'lsa (ikki ustun, ikki qator yoki ikki varaq), soatlar qo'shiladi. Faylda varaqning nusxasi qolib ketgan bo'lsa ham shunday bo'ladi, shuning uchun bir xil kunlar ikki varaqda uchrasa, panel ogohlantiradi.
 
@@ -318,6 +328,8 @@ Bir kunda ikki dars bo'lsa (ikki ustun, ikki qator yoki ikki varaq), soatlar qo'
 2. Shu guruhdagi shu ismli fuqaro. Otasining ismi ikki joyda ham yozilgan bo'lsa, u ham mos kelishi kerak.
 3. Guruhda bo'lmasa — shu kursdagi shu ismli fuqaro. Kurs noma'lum yoki odam boshqa guruhda bo'lsa, otasining ismi bir xil bo'lishi shart.
 4. Hech kim topilmasa, o'quvchi bazaga qo'shiladi. Vaucher ro'yxati keyin yuklansa, o'sha qator to'ldiriladi.
+
+Ism qisqartirilgan bo'lsa (`Karimova D.A.`), qator olinmaydi: bir guruhdagi ikki Karimova bitta odam bo'lib qolardi.
 
 Bir nechta odam mos kelsa, panel taxmin qilmaydi, qator xatoga tushadi. Faylda ariza raqami ustuni bo'lsa, bunday odamlar ham ajraladi.
 
@@ -333,7 +345,7 @@ Fayl o'zidagi guruhlar va oylar bo'yicha bazadagi davomatni almashtiradi:
 | Kun ustuni olib tashlandi yoki bo'shatildi | O'sha kungi soatlar o'chadi. Aks holda jami soat ko'p chiqib, o'quvchi imtihonga adashib qo'yilardi |
 | O'quvchining qatori olib tashlandi | Shu oylardagi soatlari o'chadi; boshqa darsi qolmasa, guruhdan chiqadi |
 | Ism tuzatildi | Soatlar to'g'ri ismga o'tadi, eskisi hisobdan chiqadi |
-| Guruh yoki oy faylda yo'q | O'zgarmaydi |
+| Guruh yoki guruhning shu oyi faylda yo'q | O'zgarmaydi |
 | Qatorda xato bor | Shu ismli o'quvchining bazadagi soatlari qoladi |
 
 **«Bu to'liq ro'yxatmi?»** Davomatda bu savol shuni bildiradi: faylda shu guruhlarning shu oylardagi hamma darslari bormi?
@@ -370,7 +382,9 @@ Eng qulayi — har safar oy boshidan bugungacha bo'lgan davrni yuklab, «Ha» de
 | `no_name` | Ism yo'q yoki uni o'qib bo'lmaydi | qator |
 | `student_ambiguous` | Shu ismli bir nechta odam bor, qaysi biri ekani noma'lum | qator |
 | `student_repeated` | O'quvchi shu varaqda yana bir marta yoki boshqacha yozilgan | qator; birinchisi olinadi |
-| `hours_invalid` `{day}` | Yozuv soatga o'xshamaydi yoki bir kunda 24 soatdan oshgan | katak |
+| `name_shortened` | Ism qisqartirilgan: `Karimova D.A.` | qator |
+| `days_missing` | Varaqda kunlar yo'q, faqat jami soatlar yozilgan | varaq |
+| `hours_invalid` `{day}` | Yozuv soatga o'xshamaydi yoki bir kunda 12 soatdan oshgan | katak |
 | `date_invalid` `{day}` | Sanani o'qib bo'lmadi yoki oyda bunday kun yo'q | ustun; ro'yxatda qator; guruhning sanasi |
 | `day_in_future` `{day}` | Hali kelmagan kunga soat yozilgan | ustun; ro'yxatda qator |
 | `month_unknown` | Kunlarning oyi yozilmagan yoki ikki xil yozilgan | varaq |
@@ -504,6 +518,9 @@ Server kod qaytaradi, matnini interfeys lug'ati beradi. `{…}` — kod bilan bi
 | `too_many_rows` `{max}` | Bitta varaqda juda ko'p qator. Faylni bo'laklarga ajrating |
 | `header_not_found` | Sarlavha qatori topilmadi. Birinchi qatorga ustun nomlarini yozing |
 | `no_rows` | Jadvalda sarlavhadan boshqa narsa yo'q |
+| `second_table` `{sheet}`, `{row}` | Varaqda ikkinchi jadval bor. Har jadvalni alohida varaqqa ko'chiring |
+| `file_letters_lost` | CSV faylda қ, ғ, ҳ harflari yo'qolgan. «CSV UTF-8» yoki `.xlsx` qilib qayta saqlang |
+| `days_missing` | Davomat faylida kunlar topilmadi. Har kungi soat kerak, jami soatning o'zi yetarli emas |
 | `all_rows_failed` | Hamma qatorda xato. Ko'pincha noto'g'ri ustun tanlangani uchun; bazadagi ro'yxat o'zgarmadi |
 | `ads_not_daily` `{first}`, `{last}` | Reklama hisoboti kunlarga bo'linmagan. Ads Manager'da **By time → Day** ni qo'shib, qaytadan eksport qiling |
 | `kind_not_supported` `{kind}` | Bu turdagi fayl hali qo'llab-quvvatlanmaydi |

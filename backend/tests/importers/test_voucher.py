@@ -175,6 +175,7 @@ def test_every_citizen_of_the_world_is_stored_exactly(
         "new_groups": 6,
         "joined": 0,
         "left_out": 0,
+        "left_out_with_hours": 0,
     }
     again = imports.load(content)
     assert (counts(again), again.summary["new_groups"]) == ((0, 0, 120, 0), 0)
@@ -370,13 +371,59 @@ def test_identity_documents_and_birth_dates_never_reach_the_wizard(imports: Impo
     ]
 
 
-def test_passport_number_is_not_stored_even_when_its_column_is_chosen(imports: Imports, db: Session) -> None:
-    header = ("Ҳужжат", "Ф.И.Ш.", "Муассаса")
-    content = xlsx(header, ("AA 0000000", "Алиев Вали", OURS), (None, "Умаров Али", OURS))
-    columns = {"name": "f i sh", "institution": "muassasa", "application_no": "hujjat"}
-    batch = imports.load(content, columns=columns)
-    assert (counts(batch), batch.summary["unused_numbers"]) == ((2, 0, 0, 0), 1)
-    assert [row.application_no for row in citizens(db)] == [None, None]
+@pytest.mark.parametrize("number", ["AA 0000000", "АА0000000", "30101990000000", "3 010199 000 0000"])
+def test_number_of_a_document_is_known_by_its_form(imports: Imports, db: Session, number: str) -> None:
+    content = xlsx(("Ҳужжат рақами", "Ф.И.Ш.", "Муассаса"), (number, "Алиев Вали", OURS))
+    page = service.preview(db, imports.upload(content, kind=ImportKind.VOUCHER).batch.id)
+    assert [header.title for header in page.headers] == ["Ф.И.Ш.", "Муассаса"]
+
+
+@pytest.mark.parametrize("below", [("Фамилияси", "Исми", "Отасининг исми"), None])
+def test_one_title_over_a_name_in_three_columns(
+    imports: Imports, db: Session, below: tuple[str, ...] | None
+) -> None:
+    rows: Rows = [
+        ("№", "Ф.И.Ш.", None, None, "Муассаса", "Йўналиш"),
+        *([(None, *below, None, None)] if below else []),
+        (1, "Каримова", "Дилноза", "Алишер қизи", OURS, "Массаж"),
+        (2, "Алиев", "Вали", "Анвар ўғли", OURS, "Массаж"),
+    ]
+    imports.load(xlsx(*rows), kind=ImportKind.VOUCHER)
+    assert [row.raw_name for row in citizens(db)] == ["Каримова Дилноза Алишер қизи", "Алиев Вали Анвар ўғли"]
+
+
+@pytest.mark.parametrize("first_table", [1, 15], ids=["short first table", "long first table"])
+def test_second_table_with_its_columns_in_another_order(imports: Imports, first_table: int) -> None:
+    """One of the tables was left out before, or read with the columns of the other one."""
+    header = ("Ф.И.Ш.", "Телефон", "Йўналиш", "Муассаса")
+    people = [
+        (f"Алиев Вали {chr(1040 + i) * 3}", "+998 00 111-11-11", "Массаж", OURS) for i in range(first_table)
+    ]
+    swapped = [
+        ("Ф.И.Ш.", "Йўналиш", "Телефон", "Муассаса"),
+        ("Умаров Саид", "Массаж", "+998 00 222-22-22", OURS),
+    ]
+    batch = imports.load(xlsx(header, *people, (), *swapped))
+    assert (batch.status, batch.summary["code"]) == (ImportStatus.FAILED, "second_table")
+
+
+def test_same_header_with_another_word_goes_on(imports: Imports, db: Session) -> None:
+    rows: Rows = [
+        ("Т/р", "Ф.И.Ш.", "Телефон", "Муассаса"),
+        (1, "Каримова Дилноза", "+998 00 111-11-11", OURS),
+        ("Т/р", "Ф.И.Ш.", "Телефон рақами", "Муассаса"),
+        (2, "Алиев Вали", "+998 00 222-22-22", OURS),
+    ]
+    batch = imports.load(xlsx(*rows))
+    assert (counts(batch), batch.errors) == ((2, 0, 0, 0), [])
+    assert [row.phones for row in citizens(db)] == [["+998001111111"], ["+998002222222"]]
+
+
+def test_letters_lost_in_the_old_encoding(imports: Imports) -> None:
+    """Excel saves "Қодиров" as "?одиров" when a CSV file is not UTF-8."""
+    text = csv_file(*table([person(), VALI]), delimiter=";").decode().encode("cp1251", errors="replace")
+    failed = imports.upload(text, kind=ImportKind.VOUCHER).batch
+    assert (failed.status, failed.summary["code"]) == (ImportStatus.FAILED, "file_letters_lost")
 
 
 # --- Statuses ---------------------------------------------------------------------------------------------
@@ -829,6 +876,38 @@ def test_two_students_and_one_application_are_not_joined(imports: Imports, db: S
         student(db, "Каримова Дилноза Алишер қизи", group)
     batch = imports.load(export(person()))
     assert (counts(batch), batch.summary["joined"]) == ((1, 0, 0, 0), 0)
+
+
+def test_doubled_student_becomes_one_again(imports: Imports, db: Session) -> None:
+    """The journal could not tell who it is as long as the list did not name the group."""
+    double = student(db, "Каримова Дилноза", "MAS-01").id
+    imports.load(export(person()))
+    assert len(citizens(db)) == 2
+    batch = imports.load(export(person(group="MAS-01")))
+    assert (counts(batch), batch.summary["joined"]) == ((0, 0, 1, 0), 1)
+    [citizen] = citizens(db)
+    assert (citizen.origin, citizen.id != double) == (CitizenOrigin.VOUCHER, True)
+    assert db.scalars(select(Attendance.citizen_id)).all() == [citizen.id]
+
+
+def test_two_people_with_lessons_in_one_group_are_not_merged(imports: Imports, db: Session) -> None:
+    imports.load(export(person(group="MAS-01")))
+    attend(db, citizens(db)[0], groups(db)[0], 2)
+    student(db, "Каримова Дилноза", "MAS-01")
+    batch = imports.load(export(person(group="MAS-01")))
+    assert (counts(batch), batch.summary["joined"], len(citizens(db))) == ((0, 0, 1, 0), 0, 2)
+
+
+def test_corrected_day_of_the_application_keeps_the_lessons(imports: Imports, db: Session) -> None:
+    imports.load(export(person(group="A"), VALI | {"group": "A"}))
+    [before, vali] = citizens(db)
+    attend(db, before, groups(db)[0], 2)
+    attend(db, vali, groups(db)[0], 2)
+    batch = imports.load(export(person(group="A", added_on="02.10.2026"), VALI | {"group": "A"}))
+    assert (counts(batch), batch.summary["joined"]) == ((0, 1, 1, 0), 1)
+    # A new surname cannot be recognised, but the result says that hours are left behind.
+    batch = imports.load(export(person(group="A", added_on="02.10.2026"), person("Алиева Вали", group="A")))
+    assert (batch.summary["left_out"], batch.summary["left_out_with_hours"]) == (1, 1)
 
 
 # --- Full list or addition --------------------------------------------------------------------------------

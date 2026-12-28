@@ -32,7 +32,15 @@ from app.services.dictionary_admin import create_operator, update_course, update
 from app.services.importers import attendance
 from tests.factories import make_user
 from tests.importers.conftest import Imports
-from tests.settings.centre import ATTENDANCE, SHEET, VOUCHERS, everything, fill_dictionaries, telegram_files
+from tests.settings.centre import (
+    ADS,
+    ATTENDANCE,
+    SHEET,
+    VOUCHERS,
+    everything,
+    fill_dictionaries,
+    telegram_files,
+)
 from tests.settings.conftest import Page
 
 Snapshot = dict[str, list[dict[str, Any]]]
@@ -103,7 +111,7 @@ def panel(
     return Installation(engine, session_factory, client, imports, fill_dictionaries)
 
 
-FILES = [*telegram_files(), SHEET, VOUCHERS, ATTENDANCE]
+FILES = [*telegram_files(), SHEET, VOUCHERS, ATTENDANCE, ADS]
 
 
 def column(snapshot: Snapshot, table: str, *names: str) -> list[Any]:
@@ -164,6 +172,8 @@ def test_courses(panel: Installation) -> None:
     assert column(after, "voucher_citizens", "course_id") == [None, 1, 1, 3, 1, 1]
     assert column(before, "voucher_groups", "code", "course_id") == [("G-1", None), ("G-2", 1), ("G-3", None)]
     assert column(after, "voucher_groups", "code", "course_id") == [("G-1", 1), ("G-2", 1), ("G-3", 1)]
+    assert column(before, "ad_spend", "course_id") == [1, 2, None]
+    assert column(after, "ad_spend", "course_id") == [1, 2, 3]
 
 
 def test_districts(panel: Installation) -> None:
@@ -186,6 +196,27 @@ def test_districts(panel: Installation) -> None:
     ]
     assert column(before, "voucher_citizens", "district_id") == [None, None, 1, 1, 2, None]
     assert column(after, "voucher_citizens", "district_id") == [2, 2, 1, 1, 2, None]
+
+
+def test_reports_stay_when_a_course_is_switched_off(panel: Installation) -> None:
+    """Not only after the recalculation: every new export of the channel holds the old cards, too."""
+
+    def places() -> dict[str, list[Any]]:
+        results = panel.results()
+        own = {"leads": "district_id", "voucher_citizens": "district_id"}
+        tables = ("leads", "sheet_enrollments", "voucher_citizens", "voucher_groups", "ad_spend")
+        return {name: column(results, name, "course_id", own.get(name, "id")) for name in tables} | {
+            "kpi_daily": results["kpi_daily"]
+        }
+
+    page = panel.start()
+    panel.load(FILES)
+    before = places()
+    page.send("PATCH", "/courses/1", {"is_active": False})
+    page.send("PATCH", "/districts/1", {"is_active": False})
+    assert places() == before
+    panel.load(FILES)
+    assert places() == before
 
 
 def test_operators(panel: Installation) -> None:

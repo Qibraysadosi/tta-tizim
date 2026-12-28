@@ -47,6 +47,7 @@ def ranking_chart(title: str, table: Worksheet, rows: Sequence[int], column: str
     chart = _bar_chart(title, table, rows, {column: look.ACCENT})
     chart.type, chart.gapWidth, chart.legend = "bar", 40, None
     chart.x_axis.scaling.orientation = "maxMin"  # the first row on top
+    chart.x_axis.tickLblSkip = 1  # every name is shown, also when one of them takes two lines
     chart.y_axis.delete, chart.y_axis.majorGridlines = True, None
     longest = max(int(point.v) for point in chart.series[0].val.numRef.numCache.pt)
     chart.y_axis.scaling.max = max(longest, 1) * 1.15  # room for the number at the end of the longest bar

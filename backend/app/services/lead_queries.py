@@ -176,7 +176,8 @@ def _text_conditions(
     """
     if not text:
         return []
-    words = [word for word in text.split() if any(char.isalpha() for char in word)]
+    # Read in Latin first: a lonely "ь" has no Latin form, and an empty word would be a part of every name.
+    words = [word for word in to_latin(text).split() if any(char.isalpha() for char in word)]
     digits = re.sub(r"[^0-9]", "", text)
     conditions = [_name_has(word, person) for word in words]
     if digits:
@@ -187,7 +188,7 @@ def _text_conditions(
 
 
 def _name_has(word: str, person: type[Lead] | type[SheetEnrollment]) -> ColumnElement[bool]:
-    shown = func.lower(person.full_name).contains(to_latin(word).lower(), autoescape=True)
+    shown = func.lower(person.full_name).contains(word.lower(), autoescape=True)
     folded = fold_word(word)
     return or_(shown, person.name_key.contains(folded)) if folded else shown
 
@@ -544,15 +545,15 @@ def _citizen(citizen: VoucherCitizen, view: View) -> Citizen:
     group = citizen.group
     return Citizen(
         full_name=citizen.full_name,
-        raw_name=citizen.raw_name,
+        raw_name=view.text(citizen.raw_name),
         phones=[view.phone(number) for number in citizen.phones],
         district=view.districts.get(citizen.district_id),
-        raw_district=citizen.raw_district,
-        institution=citizen.institution,
+        raw_district=citizen.raw_district and view.text(citizen.raw_district),
+        institution=citizen.institution and view.text(citizen.institution),
         course=view.courses.get(citizen.course_id),
-        raw_direction=citizen.raw_direction,
+        raw_direction=citizen.raw_direction and view.text(citizen.raw_direction),
         status=citizen.status_code,
-        raw_status=citizen.raw_status,
+        raw_status=citizen.raw_status and view.text(citizen.raw_status),
         added_on=citizen.added_on,
         voucher_on=citizen.voucher_on,
         group=CitizenGroup(id=group.id, code=group.code) if group else None,

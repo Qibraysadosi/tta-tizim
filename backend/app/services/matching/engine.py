@@ -23,7 +23,13 @@ from typing import Any
 
 from app.models.enums import MatchFlag, MatchRule, NameLevel
 from app.services.app_settings import MatchingSettings
-from app.services.normalize import ParsedName, name_similarity
+from app.services.normalize import (
+    SAME_FATHER_BONUS,
+    NameWords,
+    ParsedName,
+    father_similarity,
+    words_similarity,
+)
 
 # Raise it when a change here or in name cleaning can change answers: stored matches carry it.
 ENGINE_VERSION = "1"
@@ -90,7 +96,7 @@ def rules_version(settings: MatchingSettings) -> str:
     return f"{ENGINE_VERSION}-{hashlib.sha256(canonical.encode()).hexdigest()[:8]}"
 
 
-_NameKey = tuple[str, str, str]
+_NameKey = tuple[NameWords, str]  # surname and first name; the father's name
 _CONSONANTS = str.maketrans("hq", "gk", "aeiou")
 
 
@@ -103,25 +109,33 @@ class Matcher:
         self._person = _group_people(scope)
         self._phones = {phone for c in scope for phone in c.phones}
         self._first_names = {c.name.first_key for c in scope}
-        # Q1: everybody with one full name; the full names behind a form that alike names share.
-        self._namesakes: defaultdict[_NameKey, list[Candidate]] = defaultdict(list)
-        self._near: defaultdict[tuple[str, str], set[_NameKey]] = defaultdict(set)
+        # Q1: everybody with these two words in the name, by father; the words behind a form that alike names
+        # share. There are far fewer pairs of words than people, so likeness is worked out once per pair.
+        self._namesakes: defaultdict[NameWords, defaultdict[str, list[Candidate]]] = defaultdict(
+            lambda: defaultdict(list)
+        )
+        self._near: defaultdict[tuple[str, str], set[NameWords]] = defaultdict(set)
+        self._alike_cache: dict[NameWords, list[tuple[float, NameWords]]] = {}
         self._closest_cache: dict[_NameKey, tuple[float, list[Candidate]]] = {}
-        # Q2: added since D1, by first name. Q3: vouchers since D2, by first name and course.
+        # Q2: added since D1, by first name (and phone). Q3: vouchers since D2, by first name and course.
         self._recent: defaultdict[str, list[Candidate]] = defaultdict(list)
+        self._recent_by_phone: defaultdict[tuple[str, str], list[Candidate]] = defaultdict(list)
+        self._recent_people: dict[str, int] = {}
         self._vouchers: defaultdict[tuple[str, int], list[Candidate]] = defaultdict(list)
         for c in scope:
             first = c.name.first_key
             if c.added_on and c.added_on >= settings.added_since:
                 self._recent[first].append(c)
+                for phone in c.phones:
+                    self._recent_by_phone[first, phone].append(c)
             if c.voucher_on and c.voucher_on >= settings.voucher_since and c.course_id is not None:
                 self._vouchers[first, c.course_id].append(c)
             if c.name.has_surname:
-                key = _name_key(c.name)
-                if key not in self._namesakes:
-                    for form in _near_forms(c.name):
-                        self._near[form].add(key)
-                self._namesakes[key].append(c)
+                words = _words(c.name)
+                if words not in self._namesakes:
+                    for form in _near_forms(words):
+                        self._near[form].add(words)
+                self._namesakes[words][c.name.middle_key].append(c)
 
     def match(self, subject: Subject) -> MatchResult:
         """The answer of the first rule that fits."""
@@ -151,17 +165,22 @@ class Matcher:
 
     def _q2a(self, subject: Subject) -> MatchResult | None:
         """Only a first name, but a recently added citizen has both the name and the phone."""
+        first = subject.name.first_key
         if subject.name.has_surname:
             return None
-        fitting = [c for c in self._recent.get(subject.name.first_key, ()) if _shares_phone(subject, c)]
+        fitting = [c for phone in subject.phones for c in self._recent_by_phone.get((first, phone), ())]
         return self._found(MatchRule.Q2A, subject, fitting, limit="added_since") if fitting else None
 
     def _q2b(self, subject: Subject) -> MatchResult | None:
         """Only a first name, and a single person among the recently added citizens has it."""
-        fitting = self._recent.get(subject.name.first_key, ())
-        if subject.name.has_surname or self._count_people(fitting) != 1:
+        first = subject.name.first_key
+        if subject.name.has_surname or first not in self._recent:
             return None
-        return self._found(MatchRule.Q2B, subject, fitting, limit="added_since")
+        if first not in self._recent_people:
+            self._recent_people[first] = self._count_people(self._recent[first])
+        if self._recent_people[first] != 1:
+            return None
+        return self._found(MatchRule.Q2B, subject, self._recent[first], limit="added_since")
 
     def _q3(self, subject: Subject) -> MatchResult | None:
         """A fresh voucher for one of the chosen courses under the same first name.
@@ -222,26 +241,38 @@ class Matcher:
 
     def _closest(self, name: ParsedName) -> tuple[float, list[Candidate]]:
         """The best similarity to this full name and everybody who reaches it; 0 when nobody comes near."""
-        key = _name_key(name)
+        key = _words(name), name.middle_key
         if key not in self._closest_cache:
-            near = {other for form in _near_forms(name) for other in self._near.get(form, ())}
-            scores = {
-                other: round(name_similarity(name, self._namesakes[other][0].name), 4) for other in near
-            }
-            best = max(scores.values(), default=0.0)
-            closest = [c for other, score in scores.items() if score == best for c in self._namesakes[other]]
+            best, closest = 0.0, list[Candidate]()
+            for likeness, words in self._alike(key[0]):
+                if round(likeness + SAME_FATHER_BONUS, 4) < best:
+                    break  # the rest is less alike, and a common father does not make up for that
+                for father, people in self._namesakes[words].items():
+                    score = round(father_similarity(likeness, name.middle_key, father), 4)
+                    if score > best:
+                        best, closest = score, []
+                    if score == best:
+                        closest += people
             self._closest_cache[key] = best, closest
         return self._closest_cache[key]
+
+    def _alike(self, words: NameWords) -> list[tuple[float, NameWords]]:
+        """The words of other names that may be close to these, the most alike first."""
+        if words not in self._alike_cache:
+            near = {other for form in _near_forms(words) for other in self._near.get(form, ())}
+            scored = [(words_similarity(words, other), other) for other in near]
+            self._alike_cache[words] = sorted(scored, reverse=True)
+        return self._alike_cache[words]
 
     def _count_people(self, candidates: Iterable[Candidate]) -> int:
         return len({self._person[c.id] for c in candidates})
 
 
-def _name_key(name: ParsedName) -> _NameKey:
-    return name.last_key, name.first_key, name.middle_key
+def _words(name: ParsedName) -> NameWords:
+    return name.last_key, name.first_key
 
 
-def _near_forms(name: ParsedName) -> Iterator[tuple[str, str]]:
+def _near_forms(words: NameWords) -> Iterator[tuple[str, str]]:
     """Alike names have at least one of these forms in common (see `name_similarity`).
 
     They lead to the few names worth comparing without a look at every namesake. Mostly one word is equal and
@@ -249,12 +280,13 @@ def _near_forms(name: ParsedName) -> Iterator[tuple[str, str]]:
     letter is left out of each word, an added ending ("Dilnozaxon") keeps the first three letters. Russian
     spelling may change both words ("Gasanov Akram"), but not their consonants apart from h/g and q/k.
     """
-    for word, other in ((name.last_key, name.first_key), (name.first_key, name.last_key)):
+    last, first = words
+    for word, other in ((last, first), (first, last)):
         yield word, other
         yield word, other[:3] + "*"
         for i in range(len(other)):
             yield word, other[:i] + other[i + 1 :]
-    low, high = sorted((name.last_key.translate(_CONSONANTS), name.first_key.translate(_CONSONANTS)))
+    low, high = sorted((last.translate(_CONSONANTS), first.translate(_CONSONANTS)))
     yield low, high
 
 

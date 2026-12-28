@@ -111,7 +111,7 @@ def test_filters_and_pages_of_the_groups(rahbar: Panel, groups: Groups) -> None:
     assert codes(progress="active") == ["SMM-03", "SMM-02"]
     assert codes(course_id=groups.massaj) == ["MAS-01"]
     assert codes(course_id=[0, groups.massaj], progress="finished") == ["MAS-01", "MAS-00"]
-    assert codes(page_size=3, page=2) == ["MAS-00"]
+    assert (len(codes(page_size=3)), codes(page_size=3, page=2)) == (3, ["MAS-00"])
     assert rahbar.get("/groups", page_size=3, page=2)["total"] == 4
     assert rahbar.status("/groups", progress="stopped") == 422
 
@@ -168,7 +168,7 @@ def test_filters_of_the_problems(rahbar: Panel, groups: Groups) -> None:
     assert names(mark=["pace", "impossible"], course_id=groups.massaj) == []
     assert names(course_id=groups.massaj) == ["Olimova Oydin", "Zokirova Zuhra"]
     assert names(course_id=0, all_groups=True) == ["Eskiyev Eldor"]
-    assert names(page_size=2, page=2) == ["Boboyev Bek"]
+    assert (len(names(page_size=2)), names(page_size=2, page=2)) == (2, ["Boboyev Bek"])
     chosen = rahbar.get("/groups/exam", mark="pace")
     assert (chosen["total"], chosen["counts"]["not_admitted"]) == (1, 2)  # the numbers on the buttons stay
     assert rahbar.status("/groups/exam", mark="good") == 422

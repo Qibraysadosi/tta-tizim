@@ -43,6 +43,7 @@ OTHER_FATHER = 0.93
 ONE_SLIP = 0.92
 WEAK_SLIP = 0.89
 DIFFERENT = 0.6
+SAME_FATHER_BONUS = 0.02
 
 # From here on: folded words, where o = u, y = i, x = h.
 _VOWELS = frozenset("aeiu")
@@ -50,6 +51,9 @@ _CLOSE_CONSONANTS = frozenset(map(frozenset, ("bp", "pf", "vf", "dt", "zs", "gk"
 _PET_SUFFIXES = ("huja", "hun", "jun", "bek", "bui", "ui", "gul", "bunu", "idin")
 # Russian spelling: a for o, k for q, g for h, a soft l ("Kurbanov", "Gasanov", "Mavlyanov").
 _RUSSIAN = str.maketrans("uehq", "aagk")
+
+
+NameWords = tuple[str, str]  # comparison forms of surname and first name
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,16 +118,28 @@ def parse_name(raw: str | None) -> ParsedName:
 def _words(raw: str) -> list[str]:
     """Latin words of the name with regular capitals; digits, emoji, initials and filler words are dropped."""
     words: list[str] = []
-    for text in _CAMEL_CASE.sub(" ", _NOT_NAME.sub(" ", to_latin(raw))).split():
-        word = "-".join(part.capitalize() for part in text.strip("'-").split("-"))
-        plain = _plain(word)
-        if plain in _NAME_ENDINGS and words and not _looks_like_surname(words[-1]):
-            words[-1] += plain
-        elif len(plain) > 1 and plain not in _NOISE:
-            words.append(word)
+    for text in raw.split():
+        for word in _latin_words(text):
+            plain = _plain(word)
+            if plain in _NAME_ENDINGS and words and not _looks_like_surname(words[-1]):
+                words[-1] += plain
+            elif len(plain) > 1 and plain not in _NOISE:
+                words.append(word)
     return words
 
 
+# The same few thousand words make up all names, so what is known about a word is remembered.
+_remember = lru_cache(maxsize=50_000)
+
+
+@_remember
+def _latin_words(text: str) -> tuple[str, ...]:
+    """What stands between two spaces: usually one word, but also "DilnozaKarimova" or "Vali(aka)"."""
+    parts = _CAMEL_CASE.sub(" ", _NOT_NAME.sub(" ", to_latin(text))).split()
+    return tuple("-".join(half.capitalize() for half in part.strip("'-").split("-")) for part in parts)
+
+
+@_remember
 def _plain(word: str) -> str:
     return word.lower().replace("'", "").replace("-", "")
 
@@ -143,6 +159,7 @@ def _take_patronymic(words: list[str]) -> tuple[list[str], str | None, int | Non
     return words, None, None
 
 
+@_remember
 def _child_label(word: str) -> str | None:
     """The common spelling of "ugli" or "kizi", None for any other word."""
     plain = _plain(word)
@@ -179,10 +196,12 @@ def _surname_position(words: Sequence[str], patronymic_place: int | None) -> int
     return 1 if patronymic_place == 1 else 0
 
 
+@_remember
 def _looks_like_surname(word: str) -> bool:
     return _SURNAME.fullmatch(_plain(word)) is not None
 
 
+@_remember
 def _may_be_surname(word: str) -> bool:
     return _MAYBE_SURNAME.fullmatch(_plain(word)) is not None
 
@@ -193,6 +212,7 @@ def _is_double_name(first: str, second: str, patronymic: str | None) -> bool:
     return starts and not (patronymic and fold_word(second) in _DOUBLE_NAME_STARTS)
 
 
+@_remember
 def _father_key(middle: str) -> str:
     """The father's own name from "Vali o'g'li", "Valiyevich" or "Vali"."""
     father = "".join(_plain(word) for word in middle.split() if not _child_label(word))
@@ -223,18 +243,31 @@ def name_similarity(a: ParsedName, b: ParsedName) -> float:
     """
     if not (a.has_surname and b.has_surname):
         return 0.0
-    score = max(
-        _pair_score(_word_score(a.last_key, b.last_key), _word_score(a.first_key, b.first_key)),
-        _pair_score(_word_score(a.first_key, b.last_key), _word_score(a.last_key, b.first_key)),
+    return father_similarity(
+        words_similarity((a.last_key, a.first_key), (b.last_key, b.first_key)), a.middle_key, b.middle_key
     )
-    if score < WEAK_SLIP or not (a.middle_key and b.middle_key):
+
+
+def words_similarity(a: NameWords, b: NameWords) -> float:
+    """The part of `name_similarity` that surname and first name decide, in either order."""
+    (a_last, a_first), (b_last, b_first) = a, b
+    return max(
+        _pair_score(_word_score(a_last, b_last), _word_score(a_first, b_first)),
+        _pair_score(_word_score(a_first, b_last), _word_score(a_last, b_first)),
+    )
+
+
+def father_similarity(score: float, a: str, b: str) -> float:
+    """The other part: what the fathers' names, where both are known, make of the likeness of the words."""
+    if score < WEAK_SLIP or not (a and b):
         return score
-    same_father = _is_same_father(a.middle_key, b.middle_key)
+    same_father = _is_same_father(a, b)
     if score == EXACT:
         return EXACT if same_father else OTHER_FATHER
-    return min(score + 0.02, RUSSIAN_FORM) if same_father else score - 0.1
+    return min(score + SAME_FATHER_BONUS, RUSSIAN_FORM) if same_father else score - 0.1
 
 
+@lru_cache(maxsize=200_000)
 def _is_same_father(a: str, b: str) -> bool:
     """ "Eshboyevich" keeps only "Eshbo", so the last i (= y) of "Eshboy" does not count."""
     return a.rstrip("i") == b.rstrip("i") or _word_score(a, b) >= WEAK_SLIP

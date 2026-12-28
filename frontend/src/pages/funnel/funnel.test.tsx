@@ -62,12 +62,12 @@ describe("the page", () => {
     last_day: "2026-12-22",
     freshness: [],
   };
-  const group = (id: number | null, name: string | null, counts: number[]): Schema<"FunnelGroup"> => ({
-    id,
-    name,
-    region: null,
-    stages: stagesOf(counts),
-  });
+  const group = (
+    id: number | null,
+    name: string | null,
+    counts: number[],
+    direct?: Partial<Record<StageCode, number>>,
+  ): Schema<"FunnelGroup"> => ({ id, name, region: null, stages: stagesOf(counts, { direct }) });
   const funnel = (stages: Stage[], groups: Schema<"FunnelGroup">[] = []): Schema<"Funnel"> => ({
     period: { first_day: "2026-12-16", last_day: "2026-12-22" },
     stages,
@@ -108,7 +108,11 @@ describe("the page", () => {
   });
 
   test("courses are compared in a table, and a row opens the funnel of that course by district", async () => {
-    const groups = [group(3, "Massaj", [50, 50, 48, 47, 41, 19]), group(null, null, [11, 11, 5, 2, 1, 1])];
+    // 47 of 50 were found in the voucher system, but only 11 have the mark "keladi"
+    const groups = [
+      group(3, "Massaj", [50, 50, 48, 47, 41, 19], { processed: 45, keladi: 11 }),
+      group(null, null, [11, 11, 5, 2, 1, 1]),
+    ];
     const { router } = open({
       [`/api/funnel?${WEEK}`]: funnel(total),
       [`/api/funnel?${WEEK}&group_by=course`]: funnel(total, groups),
@@ -116,7 +120,7 @@ describe("the page", () => {
     const table = screen.getByRole("table", { name: "Taqqoslash" });
     expect(within(table).getAllByRole("row").map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([
       ["Kurs", "Lid", "Keladi", "Vaucher", "O'qiyapti"],
-      ["Massaj", "50", "96%", "94%", "82%"],
+      ["Massaj", "50", "22%", "94%", "82%"],
       ["Tanilmagan kurs", "11", "45%", "18%", "9%"],
     ]);
     expect(screen.getByRole("link", { name: "Tanilmagan kurs" })).toHaveAttribute(
@@ -147,7 +151,7 @@ describe("the page", () => {
     const items = within(screen.getByRole("list", { name: "Voronka bosqichlari" })).getAllByRole("listitem");
     expect(items.slice(3).map((item) => item.textContent)).toEqual(["Vaucher tizimida bor—", "O'qiyapti yoki tugatgan—", "Tugatgan—"]);
     expect(
-      screen.getByRole("heading", { name: "Ishlov berilgan 302 ta liddan 201 tasi «keladi» bosqichiga yetmagan" }),
+      screen.getByRole("heading", { name: "«Ishlov berildi» bosqichiga yetgan 302 ta liddan 201 tasi «keladi» bosqichiga yetmagan" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/^Vaucher ro'yxati yuklanmagan/)).toBeInTheDocument();
   });

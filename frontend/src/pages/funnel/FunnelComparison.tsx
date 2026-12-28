@@ -21,9 +21,19 @@ const SHORT_REST = 3;
 const stageOf = (group: Group, code: StageCode) => group.stages.find(({ stage }) => stage === code);
 const leadsOf = (group: Group) => stageOf(group, "lead")?.count ?? null;
 
+/**
+ * What operators mark themselves. Courses are compared by the marks (QARORLAR 21: the own number of a stage stands beside
+ * it): in the chart whoever was found in the voucher system counts as called too, so every course would have 100%.
+ */
+const MARKED: readonly StageCode[] = ["processed", "keladi"];
+
 /** Share of the leads that got to a stage. On a phone only the three that tell the story; a tap opens all six. */
 function shareColumn(stage: StageCode, phone?: "hidden"): Column<Group> {
-  const share = (group: Group) => stageOf(group, stage)?.total_share ?? null;
+  const share = (group: Group) => {
+    const { direct = null, total_share: reached = null } = stageOf(group, stage) ?? {};
+    const leads = leadsOf(group);
+    return MARKED.includes(stage) && direct !== null && leads ? direct / leads : reached;
+  };
   return {
     key: stage,
     header: t(`funnel.column.${stage}`),

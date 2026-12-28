@@ -17,7 +17,7 @@ from app.services.exports import texts as t
 from app.services.exports.xlsx import Emphasis, named_style, new_book, prepare_print, put
 from app.services.normalize import format_phone
 
-WIDTHS = {t.FULL_NAME: 42, t.PHONE: 40, t.COURSE: 36, t.ANSWER: 14, t.RULE: 11, t.MARK: 38}
+WIDTHS = {t.FULL_NAME: 42, t.PHONE: 40, t.COURSE: 36, t.ANSWER: 14, t.RULE: 22, t.MARK: 38}
 _E164 = re.compile(r"\+998\d{9}")
 
 
@@ -73,4 +73,5 @@ def _answer(match: MatchOut | None) -> tuple[str, str, str]:
         MatchFlag.NO_NAME: MatchFlag.NO_NAME in match.flags,
     }
     marks = ", ".join(t.MARKS[flag] for flag, shown in is_shown.items() if shown)
-    return t.FOUND if match.is_found else t.NOT_FOUND, match.rule or "", marks
+    rule = f"{match.rule} {t.COMPARED[match.rule]}" if match.rule else ""
+    return t.FOUND if match.is_found else t.NOT_FOUND, rule, marks

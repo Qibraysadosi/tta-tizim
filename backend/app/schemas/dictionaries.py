@@ -76,7 +76,7 @@ class CourseOut(Result):
     name: str
     aliases: list[str] = Field(description="Other spellings by which it is recognised")
     sort_order: int
-    is_active: bool = Field(description="false: new data does not get it any more, old data keeps it")
+    is_active: bool = Field(description="false: not offered in filters; its spellings are still recognised")
 
 
 class DistrictCreate(CourseCreate):
@@ -172,7 +172,7 @@ class UnrecognizedTexts(BaseModel):
 
 
 class Unrecognized(BaseModel):
-    """Texts that the dictionaries do not know, whatever is switched off by now not included.
+    """Texts that the dictionaries do not know.
 
     They disappear as soon as they are assigned, also before the numbers are computed again.
     """

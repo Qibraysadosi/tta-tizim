@@ -21,7 +21,7 @@ from app.services.importers.base import CONFIRMED, ImportContext, ImportQuestion
 FULL_SNAPSHOT = "full_snapshot"
 # The answer is remembered for later files. One of them may be only a part of the list, say one district:
 # when more people than this would disappear at once, the user is asked again.
-MAX_LOSS, SMALL_LOSS = 0.2, 20
+MAX_LOSS, SMALL_LOSS = 0.2, 5
 
 Values = dict[str, Any]
 

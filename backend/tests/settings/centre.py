@@ -122,6 +122,14 @@ ATTENDANCE = workbook(
 )
 
 
+# Names of campaigns as people write them: the course stands among other words.
+ADS = b"""Campaign name,Ad set name,Day,Amount spent (USD),Impressions,Link clicks
+MASSAJ_22-45,Buxgalteriya,2026-10-12,3.50,900,20
+Lid - Buxgalteriya - oktabr,Toshkent,2026-10-12,2.00,500,9
+Lid - Tikuvchilik - oktabr,Toshkent,2026-10-12,1.25,300,4
+"""
+
+
 def fill_dictionaries(db: Session) -> None:
     for code in SourceCode:
         make_source(db, code)

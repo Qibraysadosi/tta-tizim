@@ -2,7 +2,7 @@ import type { Schema } from "@/api/types";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import { type Column, DataTable } from "@/components/ui/DataTable";
 import { PhoneText } from "@/components/ui/PhoneLink";
-import { useIsWide, useMediaQuery } from "@/hooks/useMediaQuery";
+import { useIsTablet, useIsWide } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { EMPTY, formatDateTime } from "@/lib/format";
 import { describeEntry, describeWaiting } from "./describe";
@@ -112,7 +112,7 @@ export function LeadTable({
   isShort = false,
 }: LeadTableProps) {
   const isWide = useIsWide();
-  const isTablet = useMediaQuery("(min-width: 1280px)") !== isWide; // `xl` of tailwind.config.ts
+  const isTablet = useIsTablet();
   const isShown = ({ key }: Column<Lead>) => {
     if (key === "operator" && isNeglected) return false;
     if (isShort) return MAIN.includes(key);

@@ -6,6 +6,7 @@ documented defaults and an invalid value can never be saved.
 
 from __future__ import annotations
 
+import re
 from datetime import date, time
 from typing import Annotated, Any
 
@@ -99,6 +100,8 @@ class WorkSchedule(Section):
     def _valid(self) -> WorkSchedule:
         if not self.days:
             raise PydanticCustomError("no_working_days", "at least one working day is required")
+        # A time with a zone ("09:00Z") cannot be compared with one that has none; it is always Tashkent's.
+        self.start, self.end = self.start.replace(tzinfo=None), self.end.replace(tzinfo=None)
         if self.start >= self.end:
             raise PydanticCustomError("ends_before_start", "work must start before it ends")
         self.days = sorted(set(self.days))
@@ -111,8 +114,8 @@ class LeadSettings(Section):
 
 
 class ExamSettings(Section):
-    group_hours: float = Field(default=120, gt=0)
-    min_attendance_hours: float = Field(default=60, gt=0)
+    group_hours: float = Field(default=120, gt=0, le=9999)  # as much as the hours of a group can hold
+    min_attendance_hours: float = Field(default=60, gt=0, le=9999)
     # Students of groups that had no lesson for longer than this leave the home page and the warnings.
     recent_days: int = Field(default=30, ge=1, le=3660)
 
@@ -125,15 +128,24 @@ class TabelSettings(Section):
     responsible_title: str = Field(default="Mas'ul xodim", max_length=200)
     responsible_name: str = Field(default="", max_length=200)
 
+    @field_validator("*")
+    @classmethod
+    def _without_invisible_characters(cls, text: str) -> str:
+        # Word puts a control character on the clipboard for a line break, and a document that has one in it
+        # does not open. Of all spaces only the non-breaking one of "M. K." stays what it is.
+        visible = "".join(char for char in text if char.isprintable() or char.isspace())
+        return re.sub(r"[^\S\u00a0]+", " ", visible).strip()
+
 
 class FreshnessSettings(Section):
     """After how many days without a new import a data source is shown as outdated."""
 
-    telegram_days: int = Field(default=2, ge=1)
-    sheet_days: int = Field(default=7, ge=1)
-    voucher_days: int = Field(default=7, ge=1)
-    attendance_days: int = Field(default=7, ge=1)
-    ads_days: int = Field(default=3, ge=1)
+    # Every page asks for the age of the data: a number too large for `timedelta` would stop all of them.
+    telegram_days: int = Field(default=2, ge=1, le=3660)
+    sheet_days: int = Field(default=7, ge=1, le=3660)
+    voucher_days: int = Field(default=7, ge=1, le=3660)
+    attendance_days: int = Field(default=7, ge=1, le=3660)
+    ads_days: int = Field(default=3, ge=1, le=3660)
 
 
 class AppSettings(BaseModel):

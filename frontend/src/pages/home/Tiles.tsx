@@ -56,14 +56,13 @@ function FirstTile({ subject, figure, trend, yesterday, asOf, inPeriod, to }: Fi
   );
 }
 
-function VoucherTile({ tile }: { tile: Schema<"CoverageTile"> }) {
-  const link = useOpenLink();
+function VoucherTile({ tile, to }: { tile: Schema<"CoverageTile">; to?: string }) {
   return (
     <StatTile
       label={t("home.voucher")}
       value={formatPercent(tile.value)}
       note={describeVoucher(tile)}
-      to={link("/vaucher")}
+      to={to}
     />
   );
 }
@@ -107,15 +106,16 @@ export function OverviewTiles({ overview, period, figure, trend }: TilesProps) {
         label={t("home.neglected")}
         value={formatNumber(neglected.count)}
         tone={neglected.count ? "warning" : undefined}
+        note={neglected.count !== null && t("home.neglected_of", { period: t(`in_period.${period}`) })}
         to={link("/lidlar", { neglected: "true" })}
       />
       <StatTile
         label={t("home.week_keladi")}
         value={formatNumber(keladi.value)}
-        note={keladi.previous !== null && t("home.week_ago", { count: keladi.previous })}
+        note={keladi.previous !== null && t("home.week_keladi_of", { count: keladi.previous })}
         to={link("/lidlar", { period: "this_week", status: "keladi" })}
       />
-      <VoucherTile tile={tiles.voucher_coverage} />
+      <VoucherTile tile={tiles.voucher_coverage} to={link("/vaucher")} />
       <StatTile
         label={t("home.not_admitted")}
         value={formatNumber(notAdmitted)}
@@ -168,6 +168,7 @@ export function WorkTiles({ overview, work, period, figure, trend }: TilesProps 
         note={work.period && t("home.answer_time_note")}
         to={link("/operatorlar")}
       />
+      {/* No link: the page behind it cannot be narrowed to the leads of an operator and would show other numbers */}
       <VoucherTile tile={overview.tiles.voucher_coverage} />
     </TileGrid>
   );

@@ -6,9 +6,10 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Lead, Operator
+from app.models import Lead, Operator, VoucherCitizen
 from app.models.enums import LeadStatus, Role
 from tests.api.conftest import OpenPanel, Panel
 from tests.api.world import AS_OF, CARD, World, refresh
@@ -177,6 +178,7 @@ def test_empty_database(rahbar: Panel) -> None:
         ("aliyev 0000009", []),
         ("%", []),
         ("_", []),
+        ("ь", []),  # has no Latin form
         ("🌸", []),
         ("王", []),
     ],
@@ -360,6 +362,24 @@ def test_operator_sees_masked_numbers_everywhere(aziza: Panel, world: World) -> 
     assert detail["raw_text"] == hidden != CARD
     assert detail["events"][0]["text"] == "Boshqa raqami 00 *** ** 09, ertaga keladi"
     assert detail["match"]["citizen"]["phones"] == [masked]
+
+
+def test_no_text_gives_a_number_away(db: Session, aziza: Panel, rahbar: Panel, world: World) -> None:
+    """People write numbers everywhere. Whoever adds one more text to the answers adds it here, too."""
+    number = "00 111 22 33"
+    first, second = db.get_one(Lead, world.dilnoza), db.get_one(Lead, world.again)
+    first.raw_text = first.raw_course = first.raw_district = f"yozing: {number}"
+    second.raw_course = second.raw_district = f"yozing: {number}"
+    make_event(db, first, text=f"boshqa raqam {number}", raw_actor=f"Lola {number}")
+    citizen = db.scalars(select(VoucherCitizen).order_by(VoucherCitizen.id)).first()
+    assert citizen
+    for name in ("raw_name", "raw_district", "institution", "raw_direction", "raw_status"):
+        setattr(citizen, name, f"Каримова {number}")
+    db.commit()
+    for path in ("/leads", f"/leads/{first.id}"):
+        assert number in str(rahbar.get(path))
+        assert number not in str(aziza.get(path))
+    assert str(aziza.get(f"/leads/{first.id}")).count("00 *** ** 33") == 11
 
 
 def test_numbers_that_are_not_valid_are_masked_too(db: Session, aziza: Panel, world: World) -> None:

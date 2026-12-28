@@ -187,7 +187,7 @@ Kurslar (yo'nalishlar) lug'ati.
 | `name` | matn | Ekranda va hisobotda ko'rinadigan nomi |
 | `aliases` | JSON | Boshqa yozilishlari (matnlar ro'yxati): «videomontaj», «mobilografiya», «montaj» — bitta kurs. Tanilmagan yozuv Sozlamalarda shu yerga qo'shiladi |
 | `sort_order` | butun son | Ro'yxat va filtrlardagi o'rni, kichigi oldinda |
-| `is_active` | ha/yo'q | Yo'q bo'lsa, yangi importlarda bu kurs tanilmaydi; oldin bog'langan lidlar o'zgarmaydi |
+| `is_active` | ha/yo'q | Yo'q bo'lsa, filtrlarda ko'rinmaydi. Yozilishlari baribir taniladi, shuning uchun eski va yangi hisobotlar o'zgarmaydi; faol kurs o'sha yozilishni olgan bo'lsa, lidlar faol kursga o'tadi |
 
 **Yagona kalitlar:** `code`; `name`.
 
@@ -207,7 +207,7 @@ Tuman va shaharlar lug'ati.
 | `region` | matn | Viloyat nomi; ro'yxatda guruhlash va bir xil nomlarni ajratish uchun |
 | `aliases` | JSON | Boshqa yozilishlari (matnlar ro'yxati), jumladan eski va ruscha nomlari |
 | `sort_order` | butun son | Ro'yxat va filtrlardagi o'rni, kichigi oldinda |
-| `is_active` | ha/yo'q | Yo'q bo'lsa, yangi importlarda bu tuman tanilmaydi; oldingi bog'lanishlar o'zgarmaydi |
+| `is_active` | ha/yo'q | Yo'q bo'lsa, filtrlarda ko'rinmaydi. Yozilishlari baribir taniladi (kursdagi kabi) |
 
 **Yagona kalit:** `code`.
 

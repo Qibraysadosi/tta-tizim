@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 import time
 from datetime import date
 from io import BytesIO
@@ -13,6 +14,7 @@ import pytest
 from docx import Document
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
+from openpyxl.worksheet._writer import create_temporary_file
 from pypdf import PdfReader
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -24,7 +26,7 @@ from app.models.enums import ReportKind, Role
 from app.services.exports import documents, storage
 from tests.auth.helpers import bearer, error_of
 from tests.exports.world import World
-from tests.factories import make_user
+from tests.factories import make_attendance, make_citizen, make_group, make_user
 
 WEEK = {"from": "2026-12-07", "to": "2026-12-13"}
 WEEKLY: dict[str, Any] = {"kind": "weekly_xlsx", **WEEK}
@@ -182,6 +184,40 @@ def test_names_and_periods(
     report = rahbar.make(order)
     assert report["file_name"] == name
     assert (report["first_day"], report["last_day"]) == period
+
+
+@pytest.mark.parametrize(
+    ("now", "everybody", "yunusobod"),
+    [
+        (date(2026, 12, 15), "2026-yil 14-dekabr holatiga ko'ra", "2026-yil 10-dekabr holatiga ko'ra"),
+        (date(2026, 12, 31), "2026-yil 14-dekabr holatiga ko'ra", "2026-yil 10-dekabr holatiga ko'ra"),
+        (date(2027, 1, 1), None, None),
+    ],
+)
+def test_an_attendance_sheet_of_the_present_month_says_so(
+    rahbar: Reports,
+    db: Session,
+    world: World,
+    monkeypatch: pytest.MonkeyPatch,
+    now: date,
+    everybody: str | None,
+    yunusobod: str | None,
+) -> None:
+    """Like the page: up to the last day of the sheet itself on which anybody has hours, 0 included."""
+    monkeypatch.setattr(documents, "local_today", lambda: now)
+    for citizen in db.scalars(select(VoucherCitizen)):
+        citizen.district_id = world.yunusobod
+    group = make_group(db, "SMM-02", course_id=world.smm, held_hours=4)
+    absent = make_citizen(db, "Fozilov Farhod", district_id=world.chilonzor, group_id=group.id)
+    make_attendance(db, absent, date(2026, 12, 14), "0")
+    db.commit()
+
+    def as_of(**districts: Any) -> str | None:
+        report = rahbar.make({"kind": "tabel_docx", "year": 2026, "month": 12, **districts})
+        lines = [p.text for p in Document(BytesIO(rahbar.download(report).content)).paragraphs]
+        return next((line for line in lines if "holati" in line), None)
+
+    assert (as_of(), as_of(district_id=[world.yunusobod])) == (everybody, yunusobod)
 
 
 def test_a_name_from_the_dictionary_is_cleaned(rahbar: Reports, db: Session, world: World) -> None:
@@ -349,6 +385,47 @@ def test_leftovers_are_removed(rahbar: Reports, world: World, files: Path) -> No
     assert fresh.exists()
     assert foreign.exists()
     assert rahbar.download(kept).status_code == 200
+
+
+@pytest.fixture
+def temporary(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A folder for temporary files that belongs to this test alone."""
+    folder = tmp_path_factory.mktemp("tmp")
+    monkeypatch.setattr(tempfile, "tempdir", str(folder))
+    return folder
+
+
+def test_sheets_of_a_failed_workbook_are_removed(rahbar: Reports, world: World, temporary: Path) -> None:
+    """openpyxl leaves them, with names and phone numbers. Nothing else in that folder may be touched."""
+    outside = temporary.parent / "outside.txt"
+    outside.write_text("x")
+    old, fresh = Path(create_temporary_file()), Path(create_temporary_file())  # the names it gives them today
+    foreign = [
+        temporary / name for name in ("openpyxl.notes.txt", "openpyxl.AB_12xyz", "my.openpyxl.ab_12xyz")
+    ]
+    for path in (old, fresh, *foreign):
+        path.write_text("x")
+    folder, link = temporary / "openpyxl.folder_1", temporary / "openpyxl.symlink1"
+    folder.mkdir()
+    link.symlink_to(outside)
+    two_days_ago = time.time() - 2 * 24 * 3600
+    for path in (old, *foreign, folder, outside):
+        os.utime(path, (two_days_ago, two_days_ago))
+    os.utime(link, (two_days_ago, two_days_ago), follow_symlinks=False)
+    rahbar.make(DAILY)
+    assert set(temporary.iterdir()) == {fresh, *foreign, folder, link}
+    assert outside.exists()
+
+
+def test_sheets_of_other_users_stay(
+    rahbar: Reports, world: World, temporary: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sheet = temporary / "openpyxl.ab_12xyz"
+    sheet.write_text("x")
+    os.utime(sheet, (0, 0))
+    monkeypatch.setattr(os, "geteuid", lambda: sheet.stat().st_uid + 1)
+    rahbar.make(DAILY)
+    assert sheet.exists()
 
 
 # --------------------------------------------------------------------------------------------- permissions

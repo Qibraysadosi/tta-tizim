@@ -15,11 +15,14 @@ export const home = {
   // The other figures
   "home.processed": "Ishlov berilgan",
   "home.neglected": "Qarovsiz lidlar",
+  "home.neglected_of": "{period} kelganlardan",
   "home.week_keladi": "Shu hafta «keladi»",
   "home.week_ago": "bir hafta oldin {count} ta",
+  // The leads that arrived this week; what an operator did this week is another number
+  "home.week_keladi_of": "shu hafta kelganlardan, bir hafta oldin {count} ta",
   "home.voucher": "Vaucher tizimida bor",
   "home.voucher_found": "{found} ta lid",
-  "home.voucher_to_check": "{to_check} tasi tekshirilsin",
+  "home.voucher_to_check": "{found} tadan {to_check} tasi tekshirilsin",
   "home.voucher_not_loaded": "vaucher ro'yxati yuklanmagan",
   "home.not_admitted": "Imtihonga qo'yilmaydi",
   "home.attendance_not_loaded": "davomat yuklanmagan",
@@ -27,7 +30,7 @@ export const home = {
   "home.spent": "jami {sum} sarflandi",
   "home.spent_on": "{days}: jami {sum}",
   "home.cost_also": "yana {sums}",
-  "home.cost_no_data": "bu davrda reklama sarfi yo'q",
+  "home.cost_no_data": "bu davr uchun reklama sarfi yuklanmagan",
   "home.cost_not_attributable": "bu filtr bo'yicha hisoblab bo'lmaydi",
   "home.work_period": "{period} ishlov berildi",
   "home.answer_time": "O'rtacha javob vaqti",
@@ -58,4 +61,5 @@ export const home = {
   "home.courses": "Lidlar qaysi kursga",
   "home.districts": "Lidlar qaysi tumandan",
   "home.others": "Boshqalar",
+  "home.top_only": "Yig'ish",
 } as const;

@@ -2,6 +2,7 @@
 import type { Page } from "@playwright/test";
 import type { components } from "../../src/api/schema";
 import { expect, isPhone, signIn, test } from "../support/demo";
+import { cutTables } from "../support/leads";
 import { saveScreenshot } from "../support/screenshot";
 
 type Schemas = components["schemas"];
@@ -101,6 +102,19 @@ test("those at risk are narrowed by a chip, by course, and widened to old groups
   await page.goto(`/guruhlar?course_id=${course.id}`);
   const narrowed = await api.get<GroupPage>(`/api/groups?progress=active&course_id=${course.id}`);
   await expect.poll(async () => (await figures(page))[0]).toBe(narrowed.total);
+});
+
+test("on a computer no column is cut off: the reason stands in the last one", async ({ page }) => {
+  test.skip(isPhone(), "a phone has blocks instead of tables");
+  const api = await signIn(page, "rahbar");
+  const { items } = await api.get<GroupPage>("/api/groups?progress=active");
+  const group = items.find(({ problems }) => problems && problems.impossible + problems.pace > 0) ?? items[0];
+  for (const width of [1024, 1152, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`/guruhlar/${group?.id}`);
+    await expect(page.getByRole("main").getByRole("table")).toBeVisible();
+    expect(await cutTables(page), `${width} px`).toEqual([]);
+  }
 });
 
 test("an unknown group leads back to the list", async ({ page }) => {
