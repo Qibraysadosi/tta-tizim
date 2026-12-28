@@ -25,7 +25,7 @@ const districts = {
 
 const DAY = 86_400_000;
 
-const meta = () => ({
+const meta = (now: Date) => ({
   organization: { name: "Toshkent ta'lim akademiyasi", short_name: "TTA" },
   courses: named(["Buxgalteriya", "Kompyuter savodxonligi", "Mobilografiya", "Marketing", "Massaj", "Hamshiralik"]),
   districts: Object.entries(districts)
@@ -34,10 +34,11 @@ const meta = () => ({
   sources: named(["Meta forma", "Instagram bot", "Sayt"]),
   operators: named(["Dilnoza", "Sardor", "Malika"]),
   first_day: "2026-07-01",
-  last_day: new Date().toISOString().slice(0, 10),
+  last_day: now.toISOString().slice(0, 10),
+  has_work: true,
   freshness: [
-    { kind: "telegram", last_import_at: new Date().toISOString(), is_stale: false },
-    { kind: "voucher", last_import_at: new Date(Date.now() - 9 * DAY).toISOString(), is_stale: true },
+    { kind: "telegram", last_import_at: now.toISOString(), is_stale: false },
+    { kind: "voucher", last_import_at: new Date(now.getTime() - 9 * DAY).toISOString(), is_stale: true },
   ],
 });
 
@@ -55,12 +56,14 @@ export class MockApi {
   isSilent = false;
   /** The data of the pages stays on its way instead of being refused: in a picture they are loading. */
   isLoading = false;
+  /** The clock of the server; a browser whose clock is stopped needs a server that has stopped with it. */
+  now?: Date;
 
   private lastToken = 0;
 
   static async install(
     page: Page,
-    setup: Partial<Pick<MockApi, "hasSession" | "role" | "isSilent" | "isLoading">> = {},
+    setup: Partial<Pick<MockApi, "hasSession" | "role" | "isSilent" | "isLoading" | "now">> = {},
   ): Promise<MockApi> {
     const api = Object.assign(new MockApi(), setup);
     await page.route(
@@ -124,7 +127,7 @@ export class MockApi {
         return current_password === PASSWORD ? route.fulfill({ status: 204 }) : refuse(400, "wrong_password");
       }
       case "GET /api/meta":
-        return route.fulfill({ json: meta() });
+        return route.fulfill({ json: meta(this.now ?? new Date()) });
       default:
         return this.isLoading ? Promise.resolve() : refuse(404, "not_found");
     }

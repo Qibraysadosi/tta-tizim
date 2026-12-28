@@ -37,6 +37,8 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt # the test client
+      - name: Machine
+        run: nproc && free -g | head -2 && lscpu | grep "Model name"
       - run: alembic upgrade head
       - name: 200 000 leads of two years
         run: python -m app.cli demo --leads 200000 --days 730

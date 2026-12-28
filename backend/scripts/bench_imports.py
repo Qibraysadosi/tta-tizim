@@ -145,7 +145,7 @@ def main() -> None:
             is_slow = is_slow or seconds > LIMIT_S
             mark = " (sekin)" if seconds > LIMIT_S else ""
             counts = f"{batch.rows_new} | {batch.rows_updated} | {batch.rows_skipped}"
-            print(f"| {title}, {ROWS:,} qator".replace(",", " ", 1) + f" | {counts} | {seconds:.0f}{mark} |")
+            print(f"| {title}, {ROWS // 1000} 000 qator | {counts} | {seconds:.0f}{mark} |")
     sys.exit(is_slow)
 
 

@@ -266,7 +266,7 @@ Har bir raqamning aniq hisobi — [KORSATKICHLAR.md](KORSATKICHLAR.md).
 Bu 3-qoida (Q3). Lidning ism-familiyasi ro'yxatda topilmasa, panel shu kursga 15-iyuldan boshlab vaucher olgan **shu ismli** odamni qidiradi. Familiyasi boshqa bo'lsa ham «Bor» deydi, lekin yoniga «Tekshirib ko'ring» belgisini qo'yadi.
 
 - **Bitta odamni tekshirish:** «Vaucher solishtirish» da qatorni bosing. Ikki tomon yonma-yon chiqadi. «familiyasi boshqa» deb tursa, bu boshqa odam bo'lishi mumkin.
-- **Umuman o'zgartirish:** «Sozlamalar» → «Solishtirish qoidalari» → 3-qoida → «Faqat ismi to'liq bo'lmagan lidlarga». O'ylab topilgan ma'lumotda sinalganda «bor» ulushi 82% dan 43% ga tushdi.
+- **Umuman o'zgartirish:** «Sozlamalar» → «Solishtirish qoidalari» → 3-qoida → «Faqat ismi to'liq bo'lmagan lidlarga». O'ylab topilgan ma'lumotda sinalganda «bor» ulushi 45% dan 35% ga tushdi, haqiqatan tizimda borlarni topish esa deyarli yomonlashmadi (haqiqiy ulush 19% edi).
 
 Qoida egasiniki, qaror ham uniki: [SAVOLLAR.md](../SAVOLLAR.md), 3-savol.
 

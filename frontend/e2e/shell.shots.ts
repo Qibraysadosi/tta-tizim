@@ -34,7 +34,7 @@ test("01 kirish", async ({ page }) => {
 for (const [colorScheme, name] of THEMES) {
   test(`00 qobiq, ${name}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    await MockApi.install(page, { hasSession: true, isLoading: true });
+    await MockApi.install(page, { hasSession: true, isLoading: true, now: NOW });
     await page.goto("/voronka?period=30d&course_id=1&course_id=3&district_id=0");
     await expect(page.getByText("Vaucher ro'yxati: 9 kundan beri yangilanmagan.")).toBeVisible();
     await saveScreenshot(page, `00-qobiq-${name}`);
