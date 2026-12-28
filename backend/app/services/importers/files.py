@@ -19,13 +19,22 @@ from functools import partial
 from itertools import repeat
 from pathlib import Path
 from typing import Any, BinaryIO
+from xml.etree import ElementTree
 from zipfile import ZipFile
 
-from defusedxml.ElementTree import iterparse  # type: ignore[import-untyped]
+from defusedxml.ElementTree import iterparse as careful_iterparse  # type: ignore[import-untyped]
 from openpyxl.reader.excel import ExcelReader
 from openpyxl.styles.stylesheet import apply_stylesheet
 from openpyxl.utils.cell import column_index_from_string
-from openpyxl.worksheet._reader import COL_TAG, DATA_TAG, ROW_TAG, WorkSheetParser
+from openpyxl.worksheet._reader import (
+    COL_TAG,
+    DATA_TAG,
+    INLINE_STRING,
+    ROW_TAG,
+    VALUE_TAG,
+    WorkSheetParser,
+)
+from openpyxl.xml.constants import SHEET_MAIN_NS
 
 from app.services.importers.base import ImportFailed
 from app.services.importers.cells import Row, plain_row
@@ -47,7 +56,11 @@ _ZIP = b"PK\x03\x04"
 _OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # container of old .xls files and of encrypted .xlsx files
 _ENCRYPTED = "EncryptedPackage".encode("utf-16-le")
 _UTF16 = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+_MAIN = f"{{{SHEET_MAIN_NS}}}"
+_INLINE_TEXTS = f"{_MAIN}t", f"{_MAIN}r/{_MAIN}t"  # plain, then formatted; not the hints how to pronounce it
 _MERGED = re.compile(rb'mergeCell [^>]*ref="([A-Z]+)(\d+):[A-Z]+(\d+)"')
+# With a document type a small file can unfold into gigabytes ("billion laughs") or read other files.
+_DOCTYPE = re.compile(rb"<!DOCTYPE|\0")  # and a zero byte means another encoding, where it looks different
 _BINARY = re.compile(rb"[\x00-\x08\x0e-\x1f]")
 _DELIMITERS = ",;\t"
 # The old Windows encoding has no қ, ғ, ҳ: Excel writes "?" for them, and "Қодиров" is lost for good.
@@ -109,6 +122,43 @@ def _broken_file() -> Iterator[None]:
         raise ImportFailed("file_broken") from error
 
 
+class _SheetParser(WorkSheetParser):
+    """Reads a cell as (column, value), which is all we need.
+
+    openpyxl describes every cell in full. Texts and numbers, nearly all cells of a table, are read here
+    several times faster; dates, true and false, errors and cells without an address are left to openpyxl.
+    """
+
+    def parse_cell(self, element: Any) -> Any:
+        kind, address = element.get("t", "n"), element.get("r")
+        is_text = kind in ("s", "inlineStr")
+        is_number = kind == "n" and int(element.get("s", 0)) not in self.date_formats
+        if not address or not (is_text or is_number):
+            cell: Any = super().parse_cell(element)
+            return cell["column"], cell["value"]
+        self.col_counter = column_index_from_string(address.rstrip("0123456789"))
+        value: Any = None
+        if kind == "inlineStr":
+            inline = element.find(INLINE_STRING)
+            if inline is not None:
+                value = "".join(text.text or "" for path in _INLINE_TEXTS for text in inline.iterfind(path))
+        elif text := element.findtext(VALUE_TAG):
+            value = self.shared_strings[int(text)] if is_text else _number(text)
+        return self.col_counter, value
+
+
+def _number(text: str) -> int | float:
+    return float(text) if set(text) & {".", "e", "E"} else int(text)
+
+
+@dataclass(frozen=True, slots=True)
+class _Outline:
+    """What has to be known about a sheet before its rows are read."""
+
+    merged: dict[int, list[tuple[int, int]]]  # first row -> column and last row of cells merged downwards
+    is_plain: bool  # no document type, so the fast XML parser is safe
+
+
 class _WorkbookReader(ExcelReader):
     """Loads the cells and what is needed to understand them, nothing else.
 
@@ -117,7 +167,7 @@ class _WorkbookReader(ExcelReader):
     """
 
     def read(self) -> None:
-        self._merged: dict[str, dict[int, list[tuple[int, int]]]] = {}
+        self._outlines: dict[str, _Outline] = {}
         self.read_manifest()
         self.read_strings()
         self.read_workbook()
@@ -132,35 +182,34 @@ class _WorkbookReader(ExcelReader):
             if sheet.state == "visible" and "chartsheet" not in link.Type and link.target in self.valid_files
         ]
 
-    def _merged_down(self, path: str) -> dict[int, list[tuple[int, int]]]:
-        """First row -> column and last row of every cell merged over several rows.
-
-        The list stands below all rows, so it is looked up before they are read, once for every sheet.
-        """
-        if path in self._merged:
-            return self._merged[path]
+    def _outline(self, path: str) -> _Outline:
+        """The merged cells stand below all rows, so they are looked up before, once for every sheet."""
+        if path in self._outlines:
+            return self._outlines[path]
         found: set[tuple[bytes, ...]] = set()
-        rest = b""
+        is_plain, rest = True, b""
         with self.archive.open(path) as source:
             while chunk := source.read(MB):
                 rest = rest[-100:] + chunk
                 found.update(_MERGED.findall(rest))
+                is_plain = is_plain and not _DOCTYPE.search(rest)
         merged: dict[int, list[tuple[int, int]]] = {}
         for column, first, last in found:
             if first != last:
                 place = column_index_from_string(column.decode()), int(last)
                 merged.setdefault(int(first), []).append(place)
-        self._merged[path] = merged
-        return merged
+        self._outlines[path] = _Outline(merged, is_plain)
+        return self._outlines[path]
 
     def _rows(self, path: str) -> Iterator[Row]:
         book: Any = self.wb
-        merged = self._merged_down(path)
+        outline = self._outline(path)
+        iterparse: Any = ElementTree.iterparse if outline.is_plain else careful_iterparse
         above: dict[int, tuple[Any, int]] = {}  # column -> value of the merged cell and its last row
         hidden: set[int] = set()
         previous = 0
         with _broken_file(), self.archive.open(path) as source:
-            parser = WorkSheetParser(
+            parser: Any = _SheetParser(
                 source,
                 self.shared_strings,
                 data_only=True,
@@ -179,13 +228,15 @@ class _WorkbookReader(ExcelReader):
                         raise ImportFailed("file_broken")
                     yield from repeat((), number - previous - 1)  # rows that the file leaves out
                     previous = number
-                    places = {c["column"]: c["value"] for c in cells if c["column"] <= MAX_COLUMNS}
+                    places = {column: value for column, value in cells if column <= MAX_COLUMNS}
                     places |= {
                         column: value
                         for column, (value, last) in above.items()
                         if number <= last and places.get(column) is None
                     }
-                    above |= {column: (places.get(column), last) for column, last in merged.get(number, ())}
+                    above |= {
+                        column: (places.get(column), last) for column, last in outline.merged.get(number, ())
+                    }
                     yield _cells_in_order(places, hidden)
                 elif element.tag == DATA_TAG:
                     return

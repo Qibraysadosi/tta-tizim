@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from collections.abc import Collection, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import partial
 from typing import Any
 
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import ColumnElement, and_, delete, insert, select, update
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from app.core.chunks import chunked
+from app.core.chunks import SQL_CHUNK, chunked
 from app.core.clock import utc_now
 from app.models import Lead, LeadPhone, Match, SheetEnrollment, VoucherCitizen
 from app.models.enums import MatchFlag, MatchRule, ParseState
@@ -56,24 +57,53 @@ def recompute_matches(
     sheet rows that are gone from the latest upload do not take part and lose the match they may have had.
     Citizens who are gone from the latest voucher list are not there to be found.
     """
-    if lead_ids is None and sheet_ids is None:
-        lead_ids = db.scalars(select(Lead.id)).all()
-        sheet_ids = db.scalars(select(SheetEnrollment.id)).all()
+    is_full = lead_ids is None and sheet_ids is None
     summary = MatchSummary()
-    if not lead_ids and not sheet_ids:
+    if not is_full and not lead_ids and not sheet_ids:
         return summary
     matcher = Matcher(_citizens(db), settings)
     version, now = rules_version(settings), utc_now()
-    for column, load, ids in (
-        (Match.lead_id, _leads, lead_ids),
-        (Match.sheet_enrollment_id, _sheet_rows, sheet_ids),
+    for table, column, load, ids in (
+        (Lead, Match.lead_id, _leads, lead_ids),
+        (SheetEnrollment, Match.sheet_enrollment_id, _sheet_rows, sheet_ids),
     ):
-        for chunk in chunked(sorted(set(ids or ()))):
-            results = {subject.id: matcher.match(subject) for subject in load(db, chunk)}
+        for within in _portions(db, table, None if is_full else ids or ()):
+            results = {subject.id: matcher.match(subject) for subject in load(db, within)}
             for result in results.values():
                 summary.count(result)
-            _store(db, column, chunk, results, version, now, summary)
+            _store(db, column, within(column), results, version, now, summary)
     return summary
+
+
+# Tells whether an id column has one of the ids of a portion.
+_Within = Callable[[InstrumentedAttribute[Any]], ColumnElement[bool]]
+
+
+def _portions(
+    db: Session, table: type[Lead] | type[SheetEnrollment], ids: Collection[int] | None
+) -> Iterator[_Within]:
+    """The rows with these ids, or all rows, in portions of a few thousand.
+
+    All rows are taken by ranges: writing thousands of ids into every query costs more than the matching.
+    """
+    if ids is not None:
+        for chunk in chunked(sorted(set(ids))):
+            yield partial(_is_in, ids=chunk)
+        return
+    after: int | None = 0
+    while after is not None:
+        borders = select(table.id).where(table.id > after).order_by(table.id)
+        last = db.scalar(borders.offset(SQL_CHUNK - 1).limit(1))
+        yield partial(_is_between, after=after, last=last)
+        after = last
+
+
+def _is_in(column: InstrumentedAttribute[Any], *, ids: list[int]) -> ColumnElement[bool]:
+    return column.in_(ids)
+
+
+def _is_between(column: InstrumentedAttribute[Any], *, after: int, last: int | None) -> ColumnElement[bool]:
+    return column > after if last is None else and_(column > after, column <= last)
 
 
 def _citizens(db: Session) -> Iterator[Candidate]:
@@ -98,20 +128,20 @@ def _citizens(db: Session) -> Iterator[Candidate]:
         )
 
 
-def _leads(db: Session, ids: list[int]) -> Iterator[Subject]:
+def _leads(db: Session, within: _Within) -> Iterator[Subject]:
     phones: defaultdict[int, list[str]] = defaultdict(list)
     phone_query = select(LeadPhone.lead_id, LeadPhone.e164)
     for lead_id, e164 in db.execute(
-        phone_query.where(LeadPhone.lead_id.in_(ids), LeadPhone.e164.is_not(None))
+        phone_query.where(within(LeadPhone.lead_id), LeadPhone.e164.is_not(None))
     ):
         phones[lead_id].append(e164)
     query = select(Lead.id, Lead.raw_name, Lead.course_id, Lead.extra_course_ids)
     recognised = Lead.parse_state != ParseState.UNRECOGNIZED
-    for row in db.execute(query.where(Lead.id.in_(ids), recognised)):
+    for row in db.execute(query.where(within(Lead.id), recognised)):
         yield _subject(row.id, row.raw_name, phones[row.id], row.course_id, row.extra_course_ids)
 
 
-def _sheet_rows(db: Session, ids: list[int]) -> Iterator[Subject]:
+def _sheet_rows(db: Session, within: _Within) -> Iterator[Subject]:
     query = select(
         SheetEnrollment.id,
         SheetEnrollment.raw_name,
@@ -119,7 +149,7 @@ def _sheet_rows(db: Session, ids: list[int]) -> Iterator[Subject]:
         SheetEnrollment.course_id,
         SheetEnrollment.extra_course_ids,
     )
-    for row in db.execute(query.where(SheetEnrollment.id.in_(ids), SheetEnrollment.is_active)):
+    for row in db.execute(query.where(within(SheetEnrollment.id), SheetEnrollment.is_active)):
         yield _subject(row.id, row.raw_name, row.phones, row.course_id, row.extra_course_ids)
 
 
@@ -134,7 +164,7 @@ def _subject(
 def _store(
     db: Session,
     column: InstrumentedAttribute[int | None],
-    ids: list[int],
+    is_in_portion: ColumnElement[bool],
     results: dict[int, MatchResult],
     version: str,
     now: datetime,
@@ -142,7 +172,7 @@ def _store(
 ) -> None:
     """Write the results of one chunk; rows that would stay the same are left alone."""
     query = select(column, Match.id, *(getattr(Match, name) for name in _STORED))
-    stored = {subject: (id_, values) for subject, id_, *values in db.execute(query.where(column.in_(ids)))}
+    stored = {subject: (id_, values) for subject, id_, *values in db.execute(query.where(is_in_portion))}
     new: list[dict[str, Any]] = []
     changed: list[dict[str, Any]] = []
     for subject_id, result in results.items():

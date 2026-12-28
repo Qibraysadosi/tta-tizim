@@ -1677,7 +1677,7 @@ export interface components {
             sort_order: number;
             /**
              * Is Active
-             * @description false: new data does not get it any more, old data keeps it
+             * @description false: not offered in filters; its spellings are still recognised
              */
             is_active: boolean;
         };
@@ -1801,7 +1801,7 @@ export interface components {
             sort_order: number;
             /**
              * Is Active
-             * @description false: new data does not get it any more, old data keeps it
+             * @description false: not offered in filters; its spellings are still recognised
              */
             is_active: boolean;
             /** Name Cyr */
@@ -3898,7 +3898,7 @@ export interface components {
         TokenScope: "ingest:leads" | "ingest:events";
         /**
          * Unrecognized
-         * @description Texts that the dictionaries do not know, whatever is switched off by now not included.
+         * @description Texts that the dictionaries do not know.
          *
          *     They disappear as soon as they are assigned, also before the numbers are computed again.
          */

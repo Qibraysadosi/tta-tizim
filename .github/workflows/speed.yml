@@ -1,0 +1,46 @@
+name: Speed
+
+# Started by hand: fills a database with 200 000 invented leads and measures pages and imports (TZ 4.14).
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tta
+          POSTGRES_PASSWORD: tta
+          POSTGRES_DB: tta_bench
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tta" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      ENVIRONMENT: dev
+      DATABASE_URL: postgresql+psycopg://tta:tta@localhost:5432/tta_bench
+      DATA_DIR: /tmp/tta-bench
+      MAX_UPLOAD_MB: "1000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements.txt
+      - run: alembic upgrade head
+      - name: 200 000 leads of two years
+        run: python -m app.cli demo --leads 200000 --days 730
+      - name: Pages
+        run: python -m scripts.bench | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Imports of 50 000 rows
+        if: always()
+        run: python -m scripts.bench_imports | tee -a "$GITHUB_STEP_SUMMARY"
