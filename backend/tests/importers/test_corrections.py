@@ -17,7 +17,7 @@ from app.models.enums import ImportKind, ImportStatus
 from app.services.importers import attendance, service
 from tests.factories import make_course
 from tests.importers.conftest import Imports
-from tests.importers.helpers import workbook, xlsx
+from tests.importers.helpers import csv_file, workbook, xlsx
 
 
 def read(
@@ -90,6 +90,29 @@ def test_right_at_the_third_attempt(imports: Imports, db: Session) -> None:
     assert done.summary["taken_back"] == 2  # the first two are gone since the second attempt
 
 
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)], ids=["first file first", "second file first"])
+def test_wrong_answer_that_has_read_two_files(imports: Imports, db: Session, order: tuple[int, int]) -> None:
+    """The answer is remembered, so the next file is read with it, too. The two wrong readings do not vouch
+    for each other once both files are corrected."""
+    files = xlsx(SHEET, DILNOZA, VALI), xlsx(SHEET, DILNOZA, VALI, SAID)
+    read(imports, ImportKind.SHEET, files[0], full=False, **WRONG)
+    second = imports.run(imports.upload(files[1]).batch)
+    assert (second.status, second.rows_new, second.rows_skipped) == (ImportStatus.DONE, 1, 2)
+    for number in order:
+        read(imports, ImportKind.SHEET, files[number], full=False, **RIGHT)
+    assert sorted(enrolled(db)) == sorted(row[:2] for row in (DILNOZA, VALI, SAID))
+
+
+def test_corrected_mistakes_of_another_file_do_not_come_back(imports: Imports, db: Session) -> None:
+    file, other = xlsx(SHEET, DILNOZA, VALI), xlsx(SHEET, SAID)
+    read(imports, ImportKind.SHEET, file, full=False, **WRONG)
+    read(imports, ImportKind.SHEET, other, full=True, **RIGHT)  # lets the wrong rows go
+    read(imports, ImportKind.SHEET, file, full=False, **RIGHT)
+    done = read(imports, ImportKind.SHEET, other, full=False)
+    assert "brought_back" not in done.summary
+    assert sorted(enrolled(db)) == sorted(row[:2] for row in (DILNOZA, VALI, SAID))
+
+
 def test_part_that_was_taken_for_the_whole_list(imports: Imports, db: Session) -> None:
     """Nobody has to look for the last complete list to get the others back."""
     everybody, part = xlsx(SHEET, DILNOZA, VALI, SAID), xlsx(SHEET, VALI)
@@ -113,6 +136,18 @@ def test_people_whom_another_complete_list_does_not_have_stay_away(imports: Impo
     done = read(imports, ImportKind.SHEET, part, full=False)
     assert "brought_back" not in done.summary
     assert enrolled(db) == [DILNOZA[:2], VALI[:2]]
+
+
+def test_list_of_another_place_has_no_say_about_them(imports: Imports, db: Session) -> None:
+    """A CSV file is complete for itself, but it says nothing about the people of a workbook."""
+    everybody, part = xlsx(SHEET, DILNOZA, VALI, SAID), xlsx(SHEET, VALI)
+    read(imports, ImportKind.SHEET, everybody, full=True, **RIGHT)
+    read(imports, ImportKind.SHEET, part, full=True)
+    other = ("Rahimov Bek", "00 444 44 44", None, "Massaj", None)
+    read(imports, ImportKind.SHEET, csv_file(SHEET, other), full=True)
+    done = read(imports, ImportKind.SHEET, part, full=False)
+    assert done.summary["brought_back"] == 2
+    assert sorted(enrolled(db)) == sorted(row[:2] for row in (DILNOZA, VALI, SAID, other))
 
 
 def test_people_of_a_sheet_that_is_not_read_this_time_stay(imports: Imports, db: Session) -> None:
@@ -211,6 +246,115 @@ def test_wrong_name_and_group(imports: Imports, db: Session) -> None:
     assert (done.rows_new, done.summary["taken_back"], done.summary["not_in_file"]) == (3, 3, 1)
 
 
+DATED = ("F.I.Sh.", "Yo'nalish", "Qo'shilgan sana", "Vaucher sanasi")
+STUDENTS = [
+    ("Karimova Dilnoza Alisher qizi", "Massaj", "01.10.2026", "05.10.2026"),
+    ("Aliyev Vali Anvar o'g'li", "Massaj", "02.10.2026", "06.10.2026"),
+]
+
+
+def lessons_of(db: Session) -> dict[str, tuple[bool, str | None, Decimal]]:
+    """Name -> does the citizen count, the day of the application, all hours."""
+    db.expire_all()
+    found: dict[str, tuple[bool, str | None, Decimal]] = {}
+    for row in db.scalars(select(VoucherCitizen).order_by(VoucherCitizen.is_active)):
+        hours = db.scalars(select(Attendance.hours).where(Attendance.citizen_id == row.id)).all()
+        found[row.raw_name] = (row.is_active, str(row.added_on), sum(hours, Decimal(0)))
+    return found
+
+
+def journal_of(students: Iterable[Sequence[Any]]) -> bytes:
+    rows = [
+        (n, "MAS-01", name, "Rahimov Bek", f"0{day}.12.2026", 4, 7)
+        for day in (1, 2, 3, 4)
+        for n, (name, *_) in enumerate(students, start=1)
+    ]
+    return xlsx(JOURNAL, *rows)
+
+
+@pytest.mark.usefixtures("_today", "courses")
+def test_list_that_is_corrected_after_the_journal(imports: Imports, db: Session) -> None:
+    """A list without numbers and groups, as TZ 2.4 describes it. The journal in between has put its people
+    into a group. That does not make them strangers to the file, and the hours stay with them."""
+    file = xlsx(DATED, *STUDENTS)
+    swapped = {"added_on": "vaucher sanasi", "voucher_on": "qoshilgan sana"}
+    read(imports, ImportKind.VOUCHER, file, full=True, **swapped)
+    read(imports, ImportKind.ATTENDANCE, journal_of(STUDENTS), full=True, **LESSON_COLUMNS)
+    right = {"added_on": "qoshilgan sana", "voucher_on": "vaucher sanasi"}
+    done = read(imports, ImportKind.VOUCHER, file, full=True, **right)
+    assert lessons_of(db) == {
+        STUDENTS[0][0]: (True, "2026-10-01", Decimal(16)),
+        STUDENTS[1][0]: (True, "2026-10-02", Decimal(16)),
+    }
+    assert (done.rows_new, done.summary["joined"], done.summary["left_out_with_hours"]) == (0, 2, 0)
+
+
+@pytest.mark.usefixtures("_today", "courses")
+def test_hours_follow_a_corrected_day_when_the_journal_is_read_again(imports: Imports, db: Session) -> None:
+    """The next list has another day for one student. The result advises to upload the journal again."""
+    read(imports, ImportKind.VOUCHER, xlsx(DATED, *STUDENTS), full=True)
+    journal = journal_of(STUDENTS)
+    read(imports, ImportKind.ATTENDANCE, journal, full=True, **LESSON_COLUMNS)
+    corrected = [(*STUDENTS[0][:2], "03.10.2026", STUDENTS[0][3]), STUDENTS[1]]
+    done = read(imports, ImportKind.VOUCHER, xlsx(DATED, *corrected), full=True)
+    assert done.summary["left_out_with_hours"] == 1
+    batch = imports.upload(journal, force=True).batch
+    done = imports.run(batch)
+    assert (done.status, done.summary["days_removed"]) == (ImportStatus.DONE, 0)  # and no question about it
+    assert lessons_of(db)[STUDENTS[0][0]] == (True, "2026-10-03", Decimal(16))
+
+
+@pytest.mark.usefixtures("courses")
+def test_wrong_name_beside_a_list_without_numbers(imports: Imports, db: Session) -> None:
+    """The number was right, so the corrected row keeps its key. Its person is known from another file."""
+    read(imports, ImportKind.VOUCHER, xlsx(LIST[2:], *(row[2:] for row in CITIZENS)), full=False)
+    before = citizens(db)
+    file = xlsx(LIST, *CITIZENS)
+    read(imports, ImportKind.VOUCHER, file, full=False, name="izoh", application_no="ariza raqami")
+    read(imports, ImportKind.VOUCHER, file, full=False, name="f i sh")
+    assert citizens(db) == dict(zip(before, of_the_list(), strict=True))
+
+
+@pytest.mark.usefixtures("courses")
+def test_list_without_numbers_that_came_while_the_names_were_wrong(imports: Imports, db: Session) -> None:
+    """Both rows of a person are confirmed by then, one of each list."""
+    file = xlsx(LIST, *CITIZENS)
+    read(imports, ImportKind.VOUCHER, xlsx(LIST, CITIZENS[0]), full=False, application_no="ariza raqami")
+    read(imports, ImportKind.VOUCHER, file, full=False, name="izoh")
+    read(
+        imports, ImportKind.VOUCHER, xlsx(LIST[2:], *(row[2:] for row in CITIZENS)), full=False, name="f i sh"
+    )
+    read(imports, ImportKind.VOUCHER, file, full=False, name="f i sh", application_no="ariza raqami")
+    assert sorted(citizens(db).values()) == sorted(of_the_list())
+
+
+NUMBERED = [("A-15", *STUDENTS[0]), ("A-90", *STUDENTS[1])]
+
+
+@pytest.mark.usefixtures("courses")
+def test_wrong_day_beside_a_list_with_numbers(imports: Imports, db: Session) -> None:
+    """The corrected people are those of the other list, not the ones that the wrong day has made."""
+    read(imports, ImportKind.VOUCHER, xlsx(("Ariza raqami", *DATED), *NUMBERED), full=False)
+    file = xlsx((*DATED, "Guruh"), *((*row, "MAS-01") for row in STUDENTS))
+    swapped = {"added_on": "vaucher sanasi", "voucher_on": "qoshilgan sana"}
+    read(imports, ImportKind.VOUCHER, file, full=False, **swapped)
+    right = {"added_on": "qoshilgan sana", "voucher_on": "vaucher sanasi"}
+    read(imports, ImportKind.VOUCHER, file, full=False, **right)
+    assert list(citizens(db).values()) == [(name, number, "MAS-01") for number, name, *_ in NUMBERED]
+
+
+@pytest.mark.usefixtures("courses")
+def test_number_proves_who_it_is(imports: Imports, db: Session) -> None:
+    """A list without numbers has been there since, and the day of the application is another one now."""
+    header = ("Ariza raqami", *DATED)
+    read(imports, ImportKind.VOUCHER, xlsx(header, *NUMBERED), full=False)
+    read(imports, ImportKind.VOUCHER, xlsx(DATED, *STUDENTS), full=False)
+    corrected = (*NUMBERED[0][:3], "03.10.2026", NUMBERED[0][4])
+    done = read(imports, ImportKind.VOUCHER, xlsx(header, corrected, NUMBERED[1]), full=False)
+    assert (done.rows_new, len(citizens(db))) == (0, 2)
+    assert lessons_of(db)[STUDENTS[0][0]][:2] == (True, "2026-10-03")
+
+
 @pytest.mark.usefixtures("courses")
 def test_column_that_was_chosen_by_mistake_and_does_not_exist(imports: Imports, db: Session) -> None:
     """A file does not erase what it has no column for, except what it has brought itself."""
@@ -300,6 +444,27 @@ def test_wrong_column_of_the_journal(
 
 
 @pytest.mark.usefixtures("_today")
+@pytest.mark.parametrize("full", [False, True], ids=["a part", "all lessons"])
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)], ids=["first file first", "second file first"])
+def test_wrong_answer_that_has_read_two_journals(
+    imports: Imports, db: Session, order: tuple[int, int], full: bool
+) -> None:
+    """Two exports of one month. No later import speaks about the wrong groups, so nothing else would ever
+    delete their hours."""
+    files = xlsx(JOURNAL, *LESSONS[:2]), xlsx(JOURNAL, *LESSONS)
+    wrong = LESSON_COLUMNS | {"group": "xona", "name": "ustoz"}
+    read(imports, ImportKind.ATTENDANCE, files[0], full=full, **wrong)
+    assert imports.run(imports.upload(files[1]).batch).status == ImportStatus.DONE
+    for number in (*order, 1):
+        read(imports, ImportKind.ATTENDANCE, files[number], full=full, **LESSON_COLUMNS)
+    assert hours(db) == of_the_journal()
+    assert groups(db) == ["MAS-01", "SMM-01"]
+    assert sorted(name for name, *_ in citizens(db).values()) == sorted(
+        {name for _, name in of_the_journal()}
+    )
+
+
+@pytest.mark.usefixtures("_today")
 def test_lessons_that_another_file_has_had_stay(imports: Imports, db: Session) -> None:
     """The teacher of the first group attends the second one: only the days that no other file has go."""
     file = xlsx(JOURNAL, *LESSONS)
@@ -349,6 +514,23 @@ def test_money_under_the_name_of_a_wrong_column_is_not_counted_twice(imports: Im
         ]
     )
     assert done.summary["taken_back"] == 2
+
+
+def test_wrong_answer_that_has_read_two_reports(imports: Imports, db: Session) -> None:
+    """Every report begins two weeks before the end of the last one. The money of the common days would stay
+    doubled for ever: no report is a complete list that could let the wrong rows go."""
+    first, second = xlsx(REPORT, *ADVERTS), xlsx(REPORT, *ADVERTS, ("Lid - SMM", "Yoshlar", "2026-12-03", 7))
+    read(imports, ImportKind.ADS, first, campaign="ad set name", ad_set=None)
+    assert imports.run(imports.upload(second).batch).status == ImportStatus.DONE
+    for file in (first, second):
+        read(imports, ImportKind.ADS, file, campaign="campaign name", ad_set="ad set name")
+    rows = db.execute(select(AdSpend.campaign, AdSpend.day, AdSpend.spend).order_by(AdSpend.id)).all()
+    assert sorted((campaign, day.day, float(spend)) for campaign, day, spend in rows) == [
+        ("Lid - Massaj", 1, 12.4),
+        ("Lid - Massaj", 2, 10.0),
+        ("Lid - SMM", 1, 5.1),
+        ("Lid - SMM", 3, 7.0),
+    ]
 
 
 # --- Any wrong column -------------------------------------------------------------------------------------

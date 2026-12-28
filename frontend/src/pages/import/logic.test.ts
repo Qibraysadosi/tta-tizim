@@ -191,7 +191,7 @@ describe("the result in sentences", () => {
     expect(texts("voucher", { taken_back: 30, left_out: 5, left_out_with_hours: 5, not_in_file: 5, is_part: false })).toEqual([
       "Shu fayl avval noto'g'ri ustun bilan yuklanganda kirgan 30 ta qator endi hisobdan chiqdi. " +
         "5 kishi bu faylda yo'q, ular endi hisobga olinmaydi. " +
-        "Ulardan 5 nafarining davomati bor edi. Ismi tuzatilgan bo'lsa, davomat faylini qayta yuklang.",
+        "Ulardan 5 nafarining davomati bor edi. Ismi yoki ariza sanasi tuzatilgan bo'lsa, davomat faylini qayta yuklang.",
       "Fayl to'liq ro'yxat deb o'qildi.",
     ]);
     expect(texts("sheet", { brought_back: 4, is_part: true })).toEqual([
@@ -207,11 +207,11 @@ describe("the result in sentences", () => {
     const facts = describeResult("attendance", { maybe_doubled: 3, last_day: "2026-12-19", is_part: true });
     expect(facts.map(({ text }) => text)).toEqual([
       expect.stringMatching(/^3 nafar yangi o'quvchining ismi vaucher ro'yxatida ham bor\./),
-      "Oxirgi dars: 19.12.2026.",
+      "Oxirgi dars: 19-dekabr.",
       "Faylda davomatning bir qismi bor deb o'qildi.",
     ]);
     expect(facts[0]?.isWarning).toBe(true);
-    expect(texts("voucher", { last_day: "2026-12-19" })).toEqual(["Oxirgi ariza: 19.12.2026."]);
+    expect(texts("voucher", { last_day: "2026-12-19" })).toEqual(["Oxirgi ariza: 19-dekabr."]);
   });
 
   test("how the list was read, and whether anybody has come or gone with it", () => {

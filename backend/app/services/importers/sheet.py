@@ -55,7 +55,8 @@ class SheetImporter(TabularImporter):
             skipped = [*source.unreadable, *(t.name for t in source.tables if t.name not in sheets)]
             rows = _read(ctx, tables)
         replaces = _replaced_by(sheets, skipped)
-        missing = upsert(ctx, SheetEnrollment, rows, place=("sheet_name", "row_number"), within=replaces)
+        in_sight = SheetEnrollment.sheet_name.not_in(skipped)
+        missing = upsert(ctx, SheetEnrollment, rows, place=("sheet_name", "row_number"), within=in_sight)
         ctx.report.summary |= {
             "sheets": sheets,
             "skipped_sheets": skipped,

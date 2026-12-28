@@ -209,7 +209,7 @@ class VoucherImporter(TabularImporter):
             applications = [application for table in tables for application in reader.read(table)]
         rows, counts = _by_key(applications)
         ctx.report.skipped += counts["repeated_rows"]
-        joined = _join_stored(ctx.db, rows, earlier.readings)
+        joined = _join_stored(ctx.db, rows, earlier)
         _empty_unread_columns(ctx.db, rows, chosen, earlier)
         _keep_attended_groups(ctx.db, rows)
         # Students known only from attendance never were in the list, so they cannot be gone from it.
@@ -232,7 +232,7 @@ class VoucherImporter(TabularImporter):
         # Perhaps only the name of these people was corrected: the result says that their hours stay behind.
         lost = attended & _with_lessons(ctx.db, listed, active=False)
         ctx.report.summary["left_out_with_hours"] = len(lost)
-        close_wrong_groups(ctx, earlier.readings, {values.get("group_id") for values in rows.values()})
+        close_wrong_groups(ctx, reader.groups.added, reader.groups.named)
 
 
 # --- Reading ----------------------------------------------------------------------------------------------
@@ -253,7 +253,7 @@ class _Reader:
     def __init__(self, ctx: ImportContext, chosen: frozenset[str], earlier: History) -> None:
         self._ctx = ctx
         self._chosen = chosen
-        self._groups = _Groups(ctx.db, ctx.batch.id, earlier.readings)
+        self.groups = _Groups(ctx.db, ctx.batch.id, earlier.outdated)
         self._find_course = cache(ctx.dictionaries.courses.find)
         self._find_district = cache(ctx.dictionaries.districts.find)
         self._is_ours = cache(ctx.dictionaries.institutions.is_ours)
@@ -283,7 +283,7 @@ class _Reader:
             "unknown_districts": self._counts["district"],
             "unknown_statuses": self._unknown_statuses.total(),
             "unknown_status_texts": shared if len(self._unknown_statuses) <= MAX_LISTED_TEXTS else [],
-            "new_groups": self._groups.added,
+            "new_groups": len(self.groups.added),
         }
 
     def _application(self, record: Record, name: ParsedName, sheet: str) -> _Application:
@@ -316,7 +316,7 @@ class _Reader:
             "status_code": self._status(record),
             "added_on": added_on,
             "voucher_on": self._date(record, "voucher_on", sheet),
-            "group_id": self._groups.find(_text(record, "group"), direction, course_id) if is_ours else None,
+            "group_id": self.groups.find(_text(record, "group"), direction, course_id) if is_ours else None,
             "is_active": True,
         }
         identity = _digest(
@@ -378,14 +378,15 @@ class _Groups:
     Codes like «1-guruh» repeat in every institution, so groups of the others must never be asked for here.
     """
 
-    def __init__(self, db: Session, batch_id: int, readings: Collection[int]) -> None:
+    def __init__(self, db: Session, batch_id: int, outdated: Collection[int]) -> None:
         self._db = db
         self._batch_id = batch_id
         groups = db.scalars(select(VoucherGroup).order_by(VoucherGroup.id.desc()))
         self._by_code = {group_key(group.code): group for group in groups}
-        # What these are about was told by an earlier reading of this file, perhaps from a wrong column.
-        self._doubtful = {group for group in self._by_code.values() if group.import_batch_id in readings}
-        self.added = 0
+        # What these are about was told by an earlier reading, perhaps from a wrong column.
+        self._doubtful = {group for group in self._by_code.values() if group.import_batch_id in outdated}
+        self.added: set[int] = set()
+        self.named: set[int] = set()
 
     def find(self, code: str | None, direction: str | None, course_id: int | None) -> int | None:
         """Id of the group, created when the code is new; None when the text says that there is no group.
@@ -401,7 +402,8 @@ class _Groups:
             group = self._by_code[key] = VoucherGroup(code=code, import_batch_id=self._batch_id)
             self._db.add(group)
             self._db.flush()
-            self.added += 1
+            self.added.add(group.id)
+        self.named.add(group.id)
         if group in self._doubtful:
             self._doubtful.remove(group)
             group.raw_direction = group.course_id = None
@@ -462,13 +464,13 @@ _FACTS = ("application_no", "added_on", "course_id", "group_id")
 UNSURE, SAME_FILE, SAME_PERSON, SAME_GROUP = range(4)
 
 
-def _join_stored(db: Session, rows: Mapping[str, Values], readings: Collection[int]) -> int:
+def _join_stored(db: Session, rows: Mapping[str, Values], earlier: History) -> int:
     """Recognise our citizens who are stored under another key than the file gives them.
 
     These are students whom an attendance sheet named before the list did, and everybody once the file gets
-    a column with application numbers, or once a wrong column has been corrected: `readings` are the earlier
-    imports of this very file. Attendance belongs to the stored row, so a second one would show an absent
-    student. In doubt nothing is joined: two rows must fit each other and nobody else.
+    a column with application numbers, or once a wrong column has been corrected. Attendance belongs to the
+    stored row, so a second one would show an absent student. In doubt nothing is joined: two rows must fit
+    each other and nobody else.
     """
     names = ("id", "row_key", "is_ours", "name_key", "raw_name", "origin", "import_batch_id", *_FACTS)
     columns = {name: getattr(VoucherCitizen, name) for name in names}
@@ -481,40 +483,56 @@ def _join_stored(db: Session, rows: Mapping[str, Values], readings: Collection[i
         if values["is_ours"]:
             listed[values["name_key"]].append(key)
     pairs = [
-        (row.id, key, _likeness(row, rows[key], is_same_file=row.import_batch_id in readings))
+        (row.id, key, _likeness(row, rows[key], is_same_file=row.id in earlier.met))
         for row in stored.values()
         if row.is_ours and row.row_key not in rows
         for key in listed.get(row.name_key, ())
     ]
     joined: dict[str, int] = {}
-    for level in (SAME_GROUP, SAME_PERSON, SAME_FILE):
+    # What only a wrong column of this file has brought comes last: perhaps another file knows the person.
+    known = [pair for pair in pairs if pair[0] not in earlier.only_here]
+    steps = [(known, SAME_GROUP), (known, SAME_PERSON)] if len(known) < len(pairs) else []
+    for among, level in (*steps, (pairs, SAME_GROUP), (pairs, SAME_PERSON), (pairs, SAME_FILE)):
         taken = set(joined.values())
         fitting = [
             (citizen_id, key)
-            for citizen_id, key, likeness in pairs
+            for citizen_id, key, likeness in among
             if likeness >= level and citizen_id not in taken and key not in joined
         ]
         ids, keys = Counter(citizen_id for citizen_id, _key in fitting), Counter(key for _id, key in fitting)
         joined |= {key: citizen_id for citizen_id, key in fitting if ids[citizen_id] == keys[key] == 1}
-    changes = [{"id": citizen_id, "row_key": key} for key, citizen_id in joined.items() if key not in stored]
+    by_id = {row.id: row for row in stored.values()}
+    doubles = []
+    for key, citizen_id in joined.items():
+        person, listed_as = by_id[citizen_id], stored.get(key)
+        if listed_as is None:
+            continue
+        if person.origin == CitizenOrigin.ATTENDANCE:
+            doubles.append((person, listed_as.id))
+        elif listed_as.id in earlier.only_here:
+            doubles.append((listed_as, citizen_id))
+        elif listed_as.name_key != rows[key]["name_key"]:
+            # The number was right and the name wrong until now: nobody has recognised who it was.
+            doubles.append((person, listed_as.id))
+    merged = _merge(db, doubles)
+    changes = [
+        {"id": citizen_id, "row_key": key}
+        for key, citizen_id in joined.items()
+        if key not in stored or stored[key].id in merged
+    ]
     for chunk in chunked(changes):
         db.execute(update(VoucherCitizen), chunk)
-    only_attended = {row.id: row for row in stored.values() if row.origin == CitizenOrigin.ATTENDANCE}
-    doubles = [
-        (only_attended[citizen_id], stored[key].id)
-        for key, citizen_id in joined.items()
-        if key in stored and citizen_id in only_attended
-    ]
-    return len(changes) + _merge(db, doubles)
+    return len(changes) + sum(citizen_id in merged for citizen_id in joined.values())
 
 
-def _merge(db: Session, doubles: Sequence[tuple[Row[Any], int]]) -> int:
-    """Students who once got a second row because their list row did not show who they are.
+def _merge(db: Session, doubles: Sequence[tuple[Row[Any], int]]) -> set[int]:
+    """People who once got a second row because the first one did not show who they are. Returns the rows that
+    are gone.
 
-    Their lessons go to the row of the list. If both have lessons in one group, they are two people.
+    Their lessons go to the other row. If both have lessons in one group, they are two people.
     """
     if not doubles:
-        return 0
+        return set()
     groups: defaultdict[int, set[int]] = defaultdict(set)
     for citizen_id, group_id in db.execute(select(Attendance.citizen_id, Attendance.group_id).distinct()):
         groups[citizen_id].add(group_id)
@@ -524,7 +542,7 @@ def _merge(db: Session, doubles: Sequence[tuple[Row[Any], int]]) -> int:
         without_group = VoucherCitizen.id == id_, VoucherCitizen.group_id.is_(None)
         db.execute(update(VoucherCitizen).where(*without_group).values(group_id=row.group_id))
         db.execute(delete(VoucherCitizen).where(VoucherCitizen.id == row.id))
-    return len(merged)
+    return {row.id for row, _ in merged}
 
 
 def _likeness(row: Row[Any], values: Values, *, is_same_file: bool) -> int:
@@ -533,7 +551,7 @@ def _likeness(row: Row[Any], values: Values, *, is_same_file: bool) -> int:
     Nothing that both rows know may differ, and the name alone is no proof: the group, the father, the day or
     the course must be the same as well. The course proves little when the groups are different.
 
-    `is_same_file`: this very file has said the last word about the stored row. Then the file has the person
+    `is_same_file`: an earlier reading of this very file has had the stored row. Then the file has the person
     for certain, and a number, a day or a course that differs now came from another column.
     """
     old, new = parse_name(row.raw_name), parse_name(values["raw_name"])
@@ -542,7 +560,7 @@ def _likeness(row: Row[Any], values: Values, *, is_same_file: bool) -> int:
     in_doubt = SAME_FILE if is_same_file else UNSURE
     if name_similarity(old, new) < 1 or not (same.get("application_no", True) or is_same_file):
         return UNSURE
-    if same.get("group_id"):
+    if same.get("application_no") or same.get("group_id"):
         return SAME_GROUP  # also when the day of the application has been corrected
     if not same.get("added_on", True):
         return in_doubt

@@ -5,7 +5,7 @@
 import type { ImportKind } from "@/api/meta";
 import { hasMessage, t, tn, type MessageKey } from "@/i18n";
 import { isDay } from "@/lib/dates";
-import { formatDate, formatMoney, formatPeriod } from "@/lib/format";
+import { formatDay, formatMoney, formatPeriod } from "@/lib/format";
 
 export interface Fact {
   key: string;
@@ -100,7 +100,7 @@ const howRead: Reader = (summary, kind) => {
 };
 
 const lastDay: Reader = ({ last_day: day }, kind) =>
-  typeof day === "string" && isDay(day) ? { key: "last_day", text: t(textKey("last_day", kind), { day: formatDate(day) }) } : null;
+  typeof day === "string" && isDay(day) ? { key: "last_day", text: t(textKey("last_day", kind), { day: formatDay(day) }) } : null;
 
 /** "Lidlar: 12 ta yangi, 3 ta o'zgargan." Counters that are zero are not worth a word. */
 const counters =

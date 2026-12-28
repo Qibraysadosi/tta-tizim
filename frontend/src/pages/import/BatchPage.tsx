@@ -252,7 +252,7 @@ function ReadAs({ batch, upload }: ContentProps) {
         {t(text)}
       </p>
       <Again batch={batch} upload={upload} options={{ remap: true, step: "questions" }}>
-        {t(fileOf(batch.id) ? "import.next.answer" : "import.next.remap")}
+        {t(fileOf(batch.id) ? "import.next.answer" : "import.next.answer_remap")}
       </Again>
     </Card>
   );

@@ -66,7 +66,7 @@ Import tarixidagi «qator» — fayldagi bitta xabar.
 
 ### Yangi so'z qo'shilgandan keyin
 
-Sozlamalardagi «Kartochka so'zlari» o'zgarsa, bazadagi hamma lidning kartochkasi o'zi qayta o'qiladi. **Lid deb olinmagan** xabarlar (`not_card`) esa bazada yo'q: ularni o'qish uchun eksport faylini yana yuklab, «Baribar qayta yuklash» ni bosing.
+Sozlamalardagi «Kartochka so'zlari» o'zgarsa, bazadagi hamma lidning kartochkasi o'zi qayta o'qiladi. **Lid deb olinmagan** xabarlar (`not_card`) esa bazada yo'q: ularni o'qish uchun eksport faylini yana yuklab, «Baribir qayta yuklash»ni bosing.
 
 ## Eksportdan bilib bo'lmaydigan narsalar
 

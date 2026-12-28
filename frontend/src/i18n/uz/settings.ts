@@ -207,8 +207,6 @@ export const settings = {
     "Panel lid kartochkasida har bir ma'lumotni uning oldidagi so'zdan taniydi: «Telefon raqami: …», «Kursi: …». Yangi bot boshqa so'z ishlatsa, uni shu yerga qo'shing.",
   "settings.cards.hint":
     "So'zni qo'shimchasiz yozing: «ism» yozilsa, «ismi» va «ismingiz» ham taniladi. Kirillcha o'zbek yozuvi ham o'zi tushuniladi, ruscha so'z alohida qo'shiladi.",
-  "settings.cards.reread":
-    "Saqlaganingizdan keyin bazadagi lidlar o'zi qayta o'qiladi. Avval lid deb olinmagan xabarlar bazada yo'q: ular uchun Telegram faylini yana yuklab, «Baribir qayta yuklash»ni bosing.",
   "settings.cards.lists": "Qaysi ma'lumot qaysi so'zdan taniladi",
   "settings.cards.name": "Ism",
   "settings.cards.surname": "Familiya",

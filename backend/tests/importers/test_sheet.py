@@ -275,3 +275,12 @@ def test_people_of_a_sheet_that_cannot_be_read_stay(imports: Imports, db: Sessio
     assert done.summary["sheets"] == ["Avgust"]
     assert done.summary["skipped_sheets"] == ["Sentabr", "Oktabr"]
     assert names(people(db, active=False)) == ["Aliyev Vali"]
+
+
+def test_empty_file_is_refused_without_a_question(imports: Imports, db: Session) -> None:
+    """Nobody has to answer whether a list of nobody is complete, only to learn that it cannot be read."""
+    rows = [(f"Karimov Sinov{letter}", f"00 444 00 {n}{n}", "Massaj") for n, letter in enumerate("abcdefghi")]
+    assert counts(imports.load(xlsx(HEADER, *rows)))[0] == 9
+    batch = imports.load(xlsx(HEADER))
+    assert (batch.status, batch.summary["code"]) == (ImportStatus.FAILED, "no_rows")
+    assert len(people(db, active=True)) == 9

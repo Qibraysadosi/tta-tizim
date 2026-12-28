@@ -14,11 +14,11 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from functools import cache, lru_cache
 from itertools import pairwise
-from typing import Any
+from typing import Any, TypeGuard
 
 from sqlalchemy import Executable, delete, func, insert, select, update
 
@@ -54,6 +54,7 @@ from app.services.importers.tabular import (
     as_text,
     parse_date,
     parse_number,
+    sheet_label,
 )
 from app.services.normalize import ParsedName, name_similarity, normalize_text, parse_name
 from app.services.normalize.names import ONE_SLIP
@@ -63,6 +64,8 @@ LESSON_HOURS = "lesson_hours"
 
 MAX_HOURS = 12  # of one day; arrival and departure times would add up to more
 MAX_GROUP_HOURS = 9999  # as much as the column holds
+# Of a lesson. A year such as 1026 is a typing error, and its hours would count for the whole group.
+MAX_AGE = timedelta(days=5 * 365)
 
 # "K" is missing on purpose: in school journals it means "kasal" (ill), not "keldi".
 _PRESENT = {"+", "keldi", "kelgan", "bor", "ha", "da", "v", "✓", "✔", "√", "true"}
@@ -72,6 +75,8 @@ _CLOCK = re.compile(r"(\d{1,2}):([0-5]\d)")
 _INITIAL = re.compile(r"(?<!\w)(?:[^\W\d_](?=[.\s]|$)|(?:Sh|Ch|Yu|Ya|Yo)\.)", re.IGNORECASE)
 # Stands in place of a name in a line of totals. As a student it would multiply the hours of the group.
 _TOTAL = re.compile(r"\b(jami|umumiy|itogo|vsego|total|soni|ortacha|foiz\w*|kel(ma)?ganlar)\b")
+
+_COPY = re.compile(r"(?i)\b(nusxa\w*|нусха\w*|копия|copy|of)\b")
 
 _STUDENT = r"(oquvchi|tinglovchi|talaba|fuqaro|slushatel|student)"
 # Their names may stand in every row, too: "O'qituvchi F.I.Sh." before "O'quvchi F.I.Sh."
@@ -160,7 +165,7 @@ class AttendanceImporter(TabularImporter):
             "sheets": reader.sheets,
             "skipped_sheets": [*source.unreadable, *reader.skipped],
             "groups": len(reader.groups.used),
-            "new_groups": reader.groups.added,
+            "new_groups": len(reader.groups.opened),
             "unknown_courses": reader.groups.unknown_courses,
         }
 
@@ -302,9 +307,9 @@ class _Groups:
         stored = ctx.db.scalars(select(VoucherGroup).order_by(VoucherGroup.id.desc()))
         self._by_code = {group_key(group.code): group for group in stored}
         self._directions: dict[VoucherGroup, str] = {}
-        self._readings = history(ctx, "days").readings
+        self._outdated = history(ctx, "groups").outdated
         self.used: set[VoucherGroup] = set()
-        self.added = 0
+        self._opened: list[VoucherGroup] = []
 
     def find(self, record: Record, *, may_be_new: bool = True) -> VoucherGroup | None:
         """The group of a row, created if it is new. None when the row names no group, or no known one."""
@@ -316,16 +321,21 @@ class _Groups:
         if group is None:
             group = self._by_code[key] = VoucherGroup(code=code, import_batch_id=self._batch_id)
             self._db.add(group)
-            self.added += 1
+            self._opened.append(group)
         self.used.add(group)
         direction = record.text("direction")
         if direction and group not in self._directions:
             self._directions[group] = direction
             course_id = self._find_course(direction)
             # An unknown text does not replace a known course, unless this file has told that one, too.
-            if course_id or not group.course_id or group.import_batch_id in self._readings:
+            if course_id or not group.course_id or group.import_batch_id in self._outdated:
                 group.raw_direction, group.course_id = direction, course_id
         return group
+
+    @property
+    def opened(self) -> set[int]:
+        """Ids of the new groups, known once they are saved."""
+        return {group.id for group in self._opened}
 
     @property
     def unknown_courses(self) -> int:
@@ -368,18 +378,21 @@ class _Reader:
 
     def _check_content(self, table: MappedTable, first: int, first_idle: int) -> None:
         """Two mistakes that no single cell shows. A copy of a sheet would double all hours, and a sheet that
-        marks nobody but the absent says that all others had no lesson either."""
-        rows = self.rows[first:]
+        marks nobody but the absent says that all others had no lesson either.
+
+        "Nazariya" and "Amaliyot" are two lessons of one day and no copies, even if the same people came."""
+        rows, idle = self.rows[first:], self._without_hours[first_idle:]
+        has_days = bool(rows) or any(days for _, _, days, _, _ in idle)
+        if has_days and all(hours == 0 for row in rows for hours in row.hours.values()):
+            self._report.note(table.table.first_row - 1, "only_absences", "hours", sheet=table.name)
         if not rows:
             return
         lines = ((row.group, row.name.raw, row.application_no, frozenset(row.hours.items())) for row in rows)
-        content = hash(frozenset(Counter(lines).items()))
+        content = hash((_subject(table.name), frozenset(Counter(lines).items())))
         if content in self._contents:
-            self._report.skipped += len(rows) + len(self._without_hours) - first_idle
+            self._report.skipped += len(rows) + len(idle)
             self._report.note(None, "sheet_copied", "day", sheet=table.name)
             del self.rows[first:], self._without_hours[first_idle:]
-        elif all(hours == 0 for row in rows for hours in row.hours.values()):
-            self._report.note(table.table.first_row - 1, "only_absences", "hours", sheet=table.name)
         self._contents.add(content)
 
     def _read_by_shape(self, table: MappedTable) -> bool:
@@ -402,7 +415,7 @@ class _Reader:
     def _read_wide(self, table: MappedTable, columns: Iterable[tuple[Header, date | None]]) -> None:
         """A row per student. An empty cell means no lesson, not absence."""
         header_row = table.table.first_row - 1
-        days = {header.key: day for header, day in columns if day and day <= self._today}
+        days = {header.key: day for header, day in columns if self._can_be_lesson(day)}
         useless = {header.key: (header.title, day) for header, day in columns if header.key not in days}
         covered = frozenset(days.values())
         months = _months_of(covered)
@@ -414,7 +427,8 @@ class _Reader:
             is_student = bool(record.text("name"))  # not the weekdays below the days
             for key in [key for key in useless if is_student and self._claims_hours(record.get(key))]:
                 title, day = useless.pop(key)  # once is enough, not in every row
-                code = "day_in_future" if day else "date_invalid"
+                is_late = day is not None and day > self._today
+                code = "day_in_future" if is_late else "date_invalid"
                 self._report.note(header_row, code, "day", sheet=table.name, day=title)
             values = [(day, cell) for key, day in days.items() if (cell := record.get(key)) is not None]
             self._take(table, record, covered, months, values, is_only=True)
@@ -423,13 +437,17 @@ class _Reader:
         """A row per student and day; two rows of one day are two lessons."""
         for record in table.records():
             day, cell = parse_date(record.get("day")), record.get("hours")
-            if day and day <= self._today:
+            if self._can_be_lesson(day):
                 cells = [] if cell is None else [(day, cell)]
                 self._take(table, record, (day,), _months_of((day,)), cells, is_only=False)
             elif self._claims_hours(cell):
-                self._refuse(table, record, "day_in_future" if day else "date_invalid", "day")
+                is_late = day is not None and day > self._today
+                self._refuse(table, record, "day_in_future" if is_late else "date_invalid", "day")
             else:
                 self._report.skipped += 1
+
+    def _can_be_lesson(self, day: date | None) -> TypeGuard[date]:
+        return day is not None and self._today - MAX_AGE < day <= self._today
 
     def _claims_hours(self, cell: Cell) -> bool:
         """Plans are often filled in with zeros up to the last day; that says nothing about anybody."""
@@ -543,6 +561,11 @@ class _Reader:
                     self.held_hours_given.add(group)
 
 
+def _subject(sheet: str) -> str:
+    """What the name of a sheet says besides the month and that it is a copy: "Dekabr (2)", "Dekabr nusxa"."""
+    return normalize_text(_COPY.sub(" ", sheet_label(sheet) or ""))
+
+
 def _is_shortened(name: ParsedName) -> bool:
     return not name.has_surname and _INITIAL.search(name.raw) is not None
 
@@ -591,6 +614,7 @@ class _Students:
         self.by_id: dict[int, _Student] = {}
         self.added: list[_Student] = []
         self.unproven = 0  # added ones who are perhaps in the voucher list
+        self.followed: dict[Pair, _Student] = {}  # former row in the list and group -> present row
         self._load()
         for citizen_id, group_id in attended:
             if citizen_id in self.by_id:
@@ -614,8 +638,8 @@ class _Students:
                 is_active=row.is_active,
                 is_rejected=row.status_code == VoucherStatus.RAD_ETILGAN,
                 is_from_list=row.origin == CitizenOrigin.VOUCHER,
-                is_put_by_file=row.import_batch_id in self._earlier.readings
-                and row.id not in self._earlier.met_elsewhere,
+                is_put_by_file=row.import_batch_id in self._earlier.outdated
+                and row.id not in self._earlier.vouched,
             )
             self.by_id[row.id] = self._by_row_key[row.row_key] = student
             self._by_name[student.name.key].append(student)
@@ -649,9 +673,14 @@ class _Students:
             return known
         namesakes = [student for student in self._by_name[row.name.key] if _agree(student.name, row.name)]
         members = [student for student in namesakes if row.group.id in student.groups]
-        fitting = members or [student for student in namesakes if _may_join(student, row)]
-        if fitting:
-            return _likeliest(fitting, row)
+        joining = [student for student in namesakes if _may_join(student, row)]
+        # Whoever is gone from the list stands there perhaps under a corrected day: then the lessons follow.
+        are_gone = all(student.is_from_list and not student.is_active for student in members)
+        if fitting := (are_gone and joining) or members:
+            student = _likeliest(fitting, row) or _likeliest(members, row)
+            if student and student not in members and len(members) == 1:
+                self.followed[members[0].id, row.group.id] = student
+            return student
         self.unproven += any(_is_unproven(student, row) for student in namesakes)
         return self._add(row, row_key)
 
@@ -810,8 +839,8 @@ class _Writer:
         if lessons:
             self._report.summary["last_day"] = max(lessons).isoformat()
         self._take_notes(students)
-        named = {group.id for group in self._reader.groups.used}
-        close_wrong_groups(self._ctx, self._days.readings, named)
+        groups = self._reader.groups
+        close_wrong_groups(self._ctx, groups.opened, {group.id for group in groups.used})
 
     def _take_notes(self, students: Collection[_Student]) -> None:
         """For the next reading of this file, if a column turns out to be wrong."""
@@ -852,6 +881,10 @@ class _Writer:
             self._report.fail(row.number, code, "name", sheet=row.sheet)
             self._reader.refused_names.add(row.name.key)
         self._students.save()
+        for (former, group_id), student in self._students.followed.items():
+            lessons = Attendance.citizen_id == former, Attendance.group_id == group_id
+            self._db.execute(update(Attendance).where(*lessons).values(citizen_id=student.id))
+            self._stored[student.id, group_id] = self._stored.pop((former, group_id), {})
 
     def _sum_up(self) -> None:
         """Hours per day over all rows and sheets: two lessons on one day are added.
@@ -956,13 +989,14 @@ class _Writer:
         listed: defaultdict[int, list[int]] = defaultdict(list)
         for citizen_id, group_id in self._listed:
             listed[citizen_id].append(group_id)
+        deprived = {citizen_id for citizen_id, _ in self._taken_back}
         affected = [
             student
             for student in self._students.by_id.values()
             if student.id in listed
             or student.group_id in self._groups
             or student.is_put_by_file
-            or (student.id, student.group_id) in self._taken_back
+            or student.id in deprived
         ]
         lessons = self._last_lessons([student.id for student in affected])
         changes: list[dict[str, Any]] = []
@@ -985,11 +1019,11 @@ class _Writer:
         name that was misspelt would otherwise stay there for ever, as a student who never came.
         """
         present, is_active = student.group_id, student.is_active
-        has_left = present is not None and self._has_left(student, present, last)
+        has_left = present is None or self._has_left(student, present, last)
         if listed:
             latest = max(listed, key=lambda group_id: last.get(group_id, date.min))
             is_later = date.min < last.get(present or 0, date.min) < last.get(latest, date.min)
-            moves = present is None or has_left or is_later
+            moves = has_left or is_later
             return latest if moves else present, is_active or not student.is_from_list
         # The voucher list knows students who never came. Only whom attendance has brought here can be out.
         is_brought = (

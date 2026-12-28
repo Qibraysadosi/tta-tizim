@@ -783,6 +783,33 @@ def test_copy_of_a_sheet_does_not_double_the_hours(imports: Imports, db: Session
     ]
 
 
+def test_two_subjects_are_no_copies_of_each_other(imports: Imports, db: Session) -> None:
+    """Whoever is ill misses both lessons of the day, so the marks are the same. Only the names tell it."""
+    rows = [("Guruh", "F.I.Sh.", *DAYS), ("M-1", DILNOZA, 2, 2, 2), ("M-1", VALI, 2, 0, 2)]
+    batch = load(imports, workbook({"Nazariya": rows, "Amaliyot": rows, "Amaliyot nusxa": rows}))
+    assert held(db) == {"M-1": Decimal(12)}
+    assert [(error["code"], error["params"]["sheet"]) for error in batch.errors] == [
+        ("sheet_copied", "Amaliyot nusxa"),
+        ("same_days_twice", "Amaliyot"),
+    ]
+
+
+def test_journal_without_a_single_mark(imports: Imports, db: Session) -> None:
+    """Only absences are marked and there were none: the result says why nothing was found."""
+    batch = load(imports, wide(("M-1", DILNOZA), ("M-1", VALI)))
+    assert (counts(batch), errors(batch)) == ((0, 0, 2, 0), [(1, "only_absences", None)])
+
+
+@pytest.mark.parametrize("day", ["01.12.1026", "01.12.1926"])
+def test_lesson_of_another_century_is_a_typing_error(imports: Imports, db: Session, day: str) -> None:
+    """Its hours would count for the whole group, which would then seem to be further than it is."""
+    batch = load(
+        imports, long(("M-1", DILNOZA, DAYS[0], 4), ("M-1", VALI, DAYS[0], 4), ("M-1", VALI, day, 4))
+    )
+    assert (counts(batch), errors(batch)) == ((2, 0, 0, 1), [(4, "date_invalid", None)])
+    assert held(db) == {"M-1": Decimal(4)}
+
+
 def test_journal_that_marks_only_absences(imports: Imports, db: Session) -> None:
     """An empty cell means that there was no lesson, so nobody of this group has a single hour."""
     batch = load(imports, wide(("M-1", DILNOZA, "й", None, "-"), ("M-1", VALI, None, "0", None)))

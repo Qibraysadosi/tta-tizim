@@ -206,7 +206,7 @@ def stated_in(pattern: str, cells: Iterable[Cell]) -> str | None:
     return next((part for part in found[-1].groups() if part), "").strip(" -–.,") if found else None
 
 
-def _sheet_label(name: str) -> str | None:
+def sheet_label(name: str) -> str | None:
     """The name of a sheet without its month: "MAS-01" for "MAS-01 dekabr", None for "Dekabr" or "Sheet1"."""
     words = [word for word in re.split(r"[\s()_,]+", name) if word and not _SAYS_NOTHING.fullmatch(word)]
     label = " ".join(word for word in words if parse_date(f"1 {word} 2000") is None)
@@ -258,7 +258,7 @@ def read_table(sheet: Sheet, hints: Hints = (), in_title: str = "") -> Table | N
     if in_title:
         first = next((row for row in rows[head.end :] if _filled(row)), ())
         nearest = [*titles, *(first if _filled(first) == 1 else ())]
-        found = {ABOVE: stated_in(in_title, nearest), SHEET_NAME: _sheet_label(sheet.name)}
+        found = {ABOVE: stated_in(in_title, nearest), SHEET_NAME: sheet_label(sheet.name)}
         stated = {key: value for key, value in found.items() if value}
         headers += [Header(key, _STATED_TITLES[key], -1, _STATED_TITLES[key]) for key in stated]
     return Table(

@@ -175,7 +175,7 @@ describe("one import", () => {
     const card = (await screen.findByRole("heading", { name: "Bu to'liq ro'yxat edimi?" })).closest("section");
     if (!card) throw new Error("the heading stands in no card");
     expect(card).toHaveTextContent(/^Bu to'liq ro'yxat edimi\?Bazadagi 5 kishi bu faylda yo'q, lekin hisobda qoldi\./);
-    const input = within(card).getByLabelText<HTMLInputElement>("Shu faylni qayta tanlash");
+    const input = within(card).getByLabelText<HTMLInputElement>("Faylni tanlab, javobni o'zgartirish");
     await user.upload(input, new File(["PK"], "vaucherlar.xlsx"));
     await waitFor(() => expect(router.state.location.search).toBe("?step=questions"));
     expect(send.mock.calls[0]?.[1].get("remap")).toBe("true");

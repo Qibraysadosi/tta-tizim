@@ -32,7 +32,7 @@ export default function CardsPage() {
     <SettingsFrame title={t("settings.page.cards")} intro={t("settings.cards.intro")}>
       <SettingsForm sections={["cards"]}>
         {({ values, set, errorOf }) => (
-          <Card title={t("settings.cards.lists")} note={`${t("settings.cards.hint")} ${t("settings.cards.reread")}`}>
+          <Card title={t("settings.cards.lists")} note={t("settings.cards.hint")}>
             <div className="space-y-7 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-8 lg:space-y-0">
               {LISTS.map((name) => (
                 <WordList

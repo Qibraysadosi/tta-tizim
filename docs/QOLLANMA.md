@@ -261,7 +261,7 @@ Siz javob bermaguningizcha bazada hech narsa o'zgarmaydi, «Import chiqmadi» de
 
 **«Yo'q, faqat bir qismi» degan javob ham eslab qolinadi.** Keyingi to'liq ro'yxatni panel savolsiz yuklaydi, lekin undan tushib qolgan odamlarni hisobdan chiqarmaydi. Shuning uchun to'liq faylni yuklagach, natija sahifasidagi «Bu to'liq ro'yxat edimi?» ostida «Javobni o'zgartirish»ni bosing va «Ha, to'liq ro'yxat»ni tanlang.
 
-Natijani keyinroq, «Import tarixi»dan ochsangiz, bu tugmalar o'rnida «Shu faylni qayta tanlash» turadi: aynan o'sha faylni yana ko'rsating.
+Natijani keyinroq, «Import tarixi»dan ochsangiz, bu tugmalar o'rnida «Shu faylni qayta tanlash» va «Faylni tanlab, javobni o'zgartirish» turadi: aynan o'sha faylni yana ko'rsating.
 
 ## 4. Ko'p beriladigan savollar
 

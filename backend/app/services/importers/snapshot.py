@@ -7,7 +7,7 @@ full list, `leave_out` with the rows that were missing.
 The key consists of what the columns say. When a wrong column was chosen and the file is read once more with
 the right one, its people get other keys, and those of the wrong reading would stand beside them for ever. So
 every import notes which rows it has added, met and left out, and `History` tells the next reading of the same
-file what nothing but its own mistake has changed.
+file what nothing but a mistake has changed.
 """
 
 from __future__ import annotations
@@ -40,38 +40,53 @@ Mirror = People | type[AdSpend]
 
 @dataclass(frozen=True, slots=True)
 class History:
-    """What the finished imports of this kind say about the rows of one table."""
+    """What the finished imports of this kind say about the rows of one table.
+
+    Of every file only the last reading counts. The answers of the wizard are remembered, so a wrong one has
+    often read the next file, too: two wrong readings must not vouch for each other after both were corrected.
+    """
 
     readings: frozenset[int]  # imports of this very file, perhaps with other columns
-    added: frozenset[int]  # rows that did not exist before these
-    met_elsewhere: frozenset[int]  # rows that another file has had, too
-    left_out: frozenset[int]  # rows that do not count because these have said that the list is complete
-
-    @property
-    def only_here(self) -> frozenset[int]:
-        """Rows that nothing but this file vouches for. Its present reading decides about them."""
-        return self.added - self.met_elsewhere
+    outdated: frozenset[int]  # these, and the imports of other files that were read again since
+    met: frozenset[int]  # rows that this file has had
+    only_here: frozenset[int]  # those of them that came with outdated imports and that no other file has
+    vouched: frozenset[int]  # rows that the last reading of another file has
+    left_out: frozenset[int]  # rows that do not count because outdated imports were called complete
 
 
 def history(ctx: ImportContext, table: str = "rows") -> History:
-    same_kind = ImportBatch.kind == ctx.batch.kind, ImportBatch.status == ImportStatus.DONE
-    query = select(ImportBatch.id).where(*same_kind, ImportBatch.sha256 == ctx.batch.sha256)
-    readings = frozenset(ctx.db.scalars(query))
+    columns = ImportBatch.id, ImportBatch.sha256, ImportBatch.options
+    query = select(*columns).where(
+        ImportBatch.kind == ctx.batch.kind, ImportBatch.status == ImportStatus.DONE
+    )
+    done = ctx.db.execute(query.order_by(ImportBatch.finished_at, ImportBatch.id)).tuples().all()
+    readings = frozenset(id_ for id_, file, _ in done if file == ctx.batch.sha256)
+    if not readings:
+        return History(readings, readings, readings, readings, readings, readings)
+    last = {file: id_ for id_, file, _ in done if file != ctx.batch.sha256}
+    outdated = frozenset(id_ for id_, _, _ in done).difference(last.values())
     added: set[int] = set()
-    met_elsewhere: set[int] = set()
+    met: set[int] = set()
+    vouched: set[int] = set()
     left_out: set[int] = set()
-    if readings:
-        for batch_id, options in ctx.db.execute(
-            select(ImportBatch.id, ImportBatch.options).where(*same_kind).order_by(ImportBatch.id)
-        ):
-            if batch_id in readings:
-                added |= _ids(options, f"{table}_added")
-                left_out |= _ids(options, f"{table}_left")
-                continue
-            met_elsewhere |= _ids(options, f"{table}_met")
-            if options.get(FULL_SNAPSHOT):  # another complete list has had the last word since
-                left_out.clear()
-    return History(readings, frozenset(added), frozenset(met_elsewhere), frozenset(left_out))
+    for id_, _, options in done:
+        if id_ in readings:
+            met |= _ids(options, f"{table}_met")
+        if id_ in outdated:
+            added |= _ids(options, f"{table}_added")
+            left_out |= _ids(options, f"{table}_left")
+            continue
+        vouched |= _ids(options, f"{table}_met")
+        left_out -= _ids(options, f"{table}_out")  # another complete list has had the last word since
+    mistakes = added - vouched
+    return History(
+        readings=readings,
+        outdated=outdated,
+        met=frozenset(met),
+        only_here=frozenset(met & mistakes),
+        vouched=frozenset(vouched),
+        left_out=frozenset(left_out - mistakes),
+    )
 
 
 def take_note(
@@ -213,6 +228,8 @@ def leave_out(
     who still count because it is said to be only a part. The answer is remembered, so without these nobody
     would notice that a list which is always taken for a part never lets anybody go.
     """
+    if ctx.report.total == ctx.report.failed:
+        return {}  # nothing usable: importers/service.py refuses the file, there is nothing to ask
     gone: list[int] = []
     for ids in chunked(missing):
         gone += ctx.db.scalars(select(model.id).where(model.id.in_(ids), model.is_active, replaces))
@@ -225,20 +242,21 @@ def leave_out(
     for ids in chunked(gone):
         statement = update(model).where(model.id.in_(ids)).values(is_active=False)
         ctx.db.execute(statement, execution_options={"synchronize_session": False})
-    ctx.batch.options = {**ctx.batch.options, "rows_left": _ranges(gone)}
+    # A CSV file does not speak for the sheets of a workbook, so not everybody who is out is out of this list.
+    out = ctx.db.scalars(select(model.id).where(model.is_active.is_(False), replaces))
+    ctx.batch.options = {**ctx.batch.options, "rows_left": _ranges(gone), "rows_out": _ranges(out)}
     return {"is_part": False, "left_out": len(gone), "not_in_file": 0}
 
 
-def close_wrong_groups(ctx: ImportContext, readings: Collection[int], named: Collection[int | None]) -> None:
-    """Delete the groups that a wrong column has opened: an earlier reading of this file has brought them, the
-    present one does not name them, and nobody else has put a student or a lesson into them."""
-    if not readings:
-        return
-    is_empty = select(VoucherGroup.id).where(
-        VoucherGroup.import_batch_id.in_(readings),
-        ~exists().where(VoucherCitizen.group_id == VoucherGroup.id),
-        ~exists().where(Attendance.group_id == VoucherGroup.id),
-    )
-    for ids in chunked(set(ctx.db.scalars(is_empty)).difference(named)):
-        statement = delete(VoucherGroup).where(VoucherGroup.id.in_(ids))
+def close_wrong_groups(ctx: ImportContext, added: Collection[int], named: Collection[int]) -> None:
+    """Remember the groups of this file: those that it has opened and all that it names. Delete those that a
+    wrong column has opened: no file names them any more, and nobody is in them."""
+    only_here = history(ctx, "groups").only_here
+    take_note(ctx, added, named, "groups")
+    for ids in chunked(only_here.difference(named)):
+        statement = delete(VoucherGroup).where(
+            VoucherGroup.id.in_(ids),
+            ~exists().where(VoucherCitizen.group_id == VoucherGroup.id, VoucherCitizen.is_active),
+            ~exists().where(Attendance.group_id == VoucherGroup.id),
+        )
         ctx.db.execute(statement, execution_options={"synchronize_session": False})

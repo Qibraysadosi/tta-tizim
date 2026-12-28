@@ -120,6 +120,7 @@ Aynan shu fayl qayta o'qilganda avvalgi xato o'qishning izi qolmaydi:
 | Noto'g'ri ustundan odamlar qo'shilgan | Ular hisobdan chiqadi (`taken_back`) |
 | Noto'g'ri ustundan reklama qatori yoki davomat kuni qo'shilgan | O'chiriladi, aks holda pul yoki soat ikki marta sanalardi |
 | Shu qator boshqa faylda ham kelgan | Qoladi: boshqa import tasdiqlagan narsa olib tashlanmaydi |
+| Eslab qolingan noto'g'ri javob bilan yana bir nechta fayl o'qilgan | Har birini tuzating. Faylning faqat oxirgi o'qilishi hisobga olinadi: hammasi tuzatilgach, ortiqcha qator qolmaydi |
 | Noto'g'ri ustun yangi guruh ochgan | Guruhda hech kim va hech qanday dars bo'lmasa, o'chiriladi |
 | «Ha, to'liq ro'yxat» adashib tanlangan, odamlar hisobdan chiqqan | «Yo'q, faqat bir qismi» deb javob berilsa, ular qaytadi (`brought_back`) |
 
@@ -128,6 +129,7 @@ Aynan shu fayl qayta o'qilganda avvalgi xato o'qishning izi qolmaydi:
 - «Aynan shu fayl» — bir baytigacha o'sha fayl. Excel'da ochib qayta saqlangani boshqa fayl sanaladi. Unda ortiqcha odamlar faqat «Ha, to'liq ro'yxat» javobi bilan hisobdan chiqadi.
 - Fayl turi adashib tanlangan bo'lsa (masalan, vaucher ro'yxati «Kursga yozilganlar» deb yuklangan), o'sha turda kirgan qatorlar o'zi chiqmaydi. O'sha turning to'liq ro'yxatini qayta yuklang.
 - Boshqa fayldan kelgan odamning ma'lumotini noto'g'ri ustun almashtirib qo'ygan bo'lsa, tuzatilgan o'qish uni qayta yozadi. Tuzatilgan javobda bunday ustun umuman bo'lmasa, almashgan qiymat qoladi.
+- Davomatda «Ha» adashib tanlanib, boshqa fayldan kelgan kunlar o'chgan bo'lsa, «Yo'q» deb tuzatish ularni qaytarmaydi. O'sha avvalgi davomat faylini «Baribir qayta yuklash» bilan yuklang.
 - Telegram eksportida ustun tanlanmaydi, shuning uchun unda bunday xato bo'lmaydi.
 
 ### «Bu to'liq ro'yxatmi?»
@@ -298,7 +300,7 @@ Adashib yuklab qo'ygan bo'lsangiz, to'liq ro'yxatni qayta yuklang, hammasi joyig
 | `all_ours` | Muassasa ustuni yo'q, hamma qator bizniki deb olindi |
 | `joined` | Bazadagi eski qatoriga ulangan fuqarolar, masalan davomatdan ma'lum bo'lganlar |
 | `new_groups` | Yangi ochilgan guruhlar |
-| `left_out_with_hours` | Hisobdan chiqqanlardan davomati borlari. Ism yoki familiya tuzatilgan bo'lsa, soatlar eski qatorda qolgan: davomat faylini qayta yuklang |
+| `left_out_with_hours` | Hisobdan chiqqanlardan davomati borlari. Ismi, familiyasi yoki ariza sanasi tuzatilgan bo'lsa, soatlar eski qatorda qolgan: davomat faylini qayta yuklang, soatlar yangi qatorga o'tadi |
 | `last_day` | Eng oxirgi «Qo'shilgan sana» |
 | `unused_numbers` | Ariza raqami kalitga yaramagan qatorlar |
 | `invalid_dates` | Noto'g'ri yozilgan sanalar |
@@ -366,7 +368,7 @@ Guruh hech qayerda yozilmagan bo'lsa, fayl olinmaydi. Ustun bor-u, katak bo'sh b
 | Bo'sh | O'sha kuni dars bo'lmagan |
 | Boshqa yozuv (`к`, `kasal`, `?`), 12 dan katta son | Xato: katak olinmaydi, bazada soat bo'lsa, o'zgarmaydi. «К» jurnallarda «касал» degani, «келди» emas |
 
-Bir kunda ikki dars bo'lsa (ikki ustun, ikki qator yoki ikki varaq), soatlar qo'shiladi. Bir xil kunlar ikki varaqda uchrasa, panel ogohlantiradi (`same_days_twice`). Varaqning aynan nusxasi (o'quvchilari, kunlari va soatlari bir xil) ikkinchi marta qo'shilmaydi (`sheet_copied`).
+Bir kunda ikki dars bo'lsa (ikki ustun, ikki qator yoki ikki varaq), soatlar qo'shiladi. Bir xil kunlar ikki varaqda uchrasa, panel ogohlantiradi (`same_days_twice`). Varaqning aynan nusxasi (o'quvchilari, kunlari va soatlari bir xil), masalan «Dekabr (2)», ikkinchi marta qo'shilmaydi (`sheet_copied`). Nomlari ikki fanni aytsa («Nazariya», «Amaliyot»), bu nusxa emas, soatlar qo'shiladi.
 
 Jadvalda faqat kelmaganlar belgilanib, qolgan kataklar bo'sh qolgan bo'lsa, bironta ham soat chiqmaydi: bo'sh katak «dars bo'lmagan» degani. Panel buni sezib, ogohlantiradi (`only_absences`). Kelganlarga «+» yoki soat yozing.
 
@@ -445,13 +447,13 @@ Eng qulayi — har safar oy boshidan bugungacha bo'lgan davrni yuklab, «Ha» de
 | `similar_student` | Guruhda ismi juda o'xshash boshqa o'quvchi bor | hammasi olindi |
 | `days_missing` | Varaqda kunlar yo'q, faqat jami soatlar yozilgan | varaq |
 | `hours_invalid` `{day}` | Yozuv soatga o'xshamaydi yoki bir kunda 12 soatdan oshgan | katak |
-| `date_invalid` `{day}` | Sanani o'qib bo'lmadi yoki oyda bunday kun yo'q | ustun; ro'yxatda qator; guruhning sanasi |
+| `date_invalid` `{day}` | Sanani o'qib bo'lmadi, oyda bunday kun yo'q yoki dars kuni 5 yildan eski (yili xato yozilgan) | ustun; ro'yxatda qator; guruhning sanasi |
 | `day_in_future` `{day}` | Hali kelmagan kunga soat yozilgan | ustun; ro'yxatda qator |
 | `month_unknown` | Kunlarning oyi yozilmagan yoki ikki xil yozilgan | varaq |
 | `hidden_columns` | Kunlar orasida yashirilgan yoki nomsiz ustun bor | o'sha ustun |
 | `same_days_twice` | Bir xil kunlar ikki varaqda bor, soatlar qo'shildi | hammasi olindi |
 | `sheet_copied` | Varaq boshqa varaqning aynan nusxasi | varaq |
-| `only_absences` | Faqat kelmaganlar belgilangan, bironta ham soat yo'q | hammasi olindi |
+| `only_absences` | Faqat kelmaganlar belgilangan yoki hech narsa belgilanmagan, bironta ham soat yo'q | hammasi olindi |
 
 ## Reklama sarfi
 
@@ -654,7 +656,7 @@ Kod — `backend/app/services/importers`:
 - `options` — ustaning savollari: `True`/`False` yoki 1 dan boshlanadigan butun son (namuna — `attendance.py` dagi `lesson_hours`).
 - `ctx.report.fail` — qator olinmadi, `ctx.report.note` — olindi, lekin muammosi bor. Parametrlarga ism yoki telefon yozilmaydi.
 - `upsert` ga beriladigan sonlar ustun aniqligiga yaxlitlangan bo'lsin, aks holda qator har safar «yangilangan» ko'rinadi.
-- Har import qaysi qatorlarni qo'shgani va uchratganini `import_batches.options` ga `id` oraliqlari qilib yozadi: `rows_added`, `rows_met`, `rows_left`, davomatda `days_…` va `students_…`. Shu fayl (bir xil `sha256`) qayta o'qilganda `history` xato o'qishning izini shundan topadi. API bu yozuvlarni bermaydi.
+- Har import qaysi qatorlarni qo'shgani va uchratganini `import_batches.options` ga `id` oraliqlari qilib yozadi: `rows_added`, `rows_met`, `rows_left`, `rows_out`, guruhlar uchun `groups_…`, davomatda yana `days_…` va `students_…`. Shu fayl (bir xil `sha256`) qayta o'qilganda `history` xato o'qishning izini shundan topadi. Har faylning faqat oxirgi o'qilishi dalil bo'ladi: ikkita xato o'qish bir-birining qatorini tasdiqlamaydi. API bu yozuvlarni bermaydi.
 - `summary["last_day"]` (ISO sana) yozilsa, manbaning yoshi shu kundan sanaladi. Kunlik manbalar ro'yxati — `freshness.DAILY`.
 
 **API** (`import` ruxsati; `freshness` — hamma foydalanuvchiga):

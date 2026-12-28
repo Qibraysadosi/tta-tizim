@@ -223,7 +223,7 @@ export const imports = {
   "import.fact.left_out.attendance": "{count} nafar o'quvchi faylda endi yo'q va guruhidan chiqdi.",
   // Always behind the sentence that says how many have gone
   "import.fact.left_out_with_hours":
-    "Ulardan {count} nafarining davomati bor edi. Ismi tuzatilgan bo'lsa, davomat faylini qayta yuklang.",
+    "Ulardan {count} nafarining davomati bor edi. Ismi yoki ariza sanasi tuzatilgan bo'lsa, davomat faylini qayta yuklang.",
   "import.fact.taken_back": "Shu fayl avval noto'g'ri ustun bilan yuklanganda kirgan {count} ta qator endi hisobdan chiqdi.",
   "import.fact.taken_back.ads": "Shu fayl avval noto'g'ri ustun bilan yuklanganda kirgan {count} ta qator o'chirildi.",
   "import.fact.brought_back": "{count} kishi hisobga qaytdi: shu fayl avval to'liq ro'yxat deb o'qilganda ular chiqib ketgan edi.",
@@ -363,7 +363,7 @@ export const imports = {
   "import.next.wrong.ads":
     "Ustunlar adashib tanlangan bo'lsa, pastdagi tugmani bosing: panel ularni yana so'raydi va to'g'ri javobni eslab qoladi.",
   "import.next.wrong.text": "Ustun yoki «to'liq ro'yxat» savolining javobi adashib tanlangan bo'lsa, pastdagi tugmani bosing: panel hammasini yana so'raydi va to'g'ri javobni eslab qoladi.",
-  "import.next.wrong.left": "Aynan shu faylni yuklang: noto'g'ri o'qilganda kirgan qatorlar o'zi olib tashlanadi, boshqa fayllarda ham borlari qoladi.",
+  "import.next.wrong.left": "Aynan shu faylni yuklang: noto'g'ri o'qilganda kirgan qatorlar o'zi olib tashlanadi, boshqa fayllarda ham borlari qoladi. Shu javob bilan boshqa fayl ham yuklangan bo'lsa, uni ham shunday tuzating.",
   "import.next.part": "Bu to'liq ro'yxat edimi?",
   "import.next.part.missing": "Bazadagi {count} kishi bu faylda yo'q, lekin hisobda qoldi.",
   "import.next.part.text":
@@ -374,7 +374,9 @@ export const imports = {
   "import.next.full": "Bu ro'yxatning bir qismi edimi?",
   "import.next.full.text": "Fayl to'liq ro'yxat deb o'qildi va unda yo'q odamlar hisobdan chiqdi. Faylda ro'yxatning bir qismi bo'lsa, javobni o'zgartiring: ular qaytadi.",
   "import.next.answer": "Javobni o'zgartirish",
+  // When the file is no longer at hand. Both stand on one page, so they need names of their own
   "import.next.remap": "Shu faylni qayta tanlash",
+  "import.next.answer_remap": "Faylni tanlab, javobni o'zgartirish",
   "import.failed": "Import chiqmadi",
   "import.failed.unchanged": "Bazadagi ma'lumot o'zgarmadi.",
   "import.failed.again": "Shu faylni qayta yuklash",
