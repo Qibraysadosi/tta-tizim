@@ -35,7 +35,7 @@
 
   body {
     /* Not on <html>: that would change what 1rem means for every size in the panel */
-    @apply text-body;
+    @apply bg-ground text-body;
     /* Figures line up in every list, tile and table */
     font-variant-numeric: tabular-nums;
     overflow-wrap: break-word;
@@ -51,9 +51,13 @@
     display: none;
   }
 
-  /* A modal dialog is open: the page behind it must not scroll */
+  /*
+   * A modal dialog is open: the page behind it must not scroll. The place of its scroll bar stays free beside the
+   * backdrop and gets the colour that the backdrop gives to the page (`scrim` in tailwind.config.ts).
+   */
   html:has(dialog[open]) {
     overflow: hidden;
+    background-color: color-mix(in srgb, rgb(7 18 20), var(--ground));
   }
 
   :focus-visible {

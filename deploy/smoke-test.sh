@@ -229,7 +229,10 @@ state() { echo "$(git log -1 --format=%s), $(sql 'SELECT version_num FROM alembi
 
 migration 9001 "$revision"
 release "Version 2"
+# A copy or a restore that was cut off can leave its container behind. It is not the panel.
+leftover=$(docker compose run --detach --no-deps --entrypoint sleep app 900)
 check "update" "$(umask 077 && attempt sh deploy/update.sh)" worked # some servers have such a umask
+docker rm --force "$leftover" >/dev/null
 check "version of code and database" "$(state)" "Version 2, 9001"
 add_admin uchinchi
 

@@ -15,6 +15,12 @@ fail() {
     exit 1
 }
 
+# `docker compose ps --all` bu yerga yaramaydi: uzilib qolgan nusxa olish yoki tiklashdan qolgan konteynerni ham aytadi.
+panel_container() {
+    docker ps "$@" --quiet --filter "label=com.docker.compose.project=$IMAGE" \
+        --filter label=com.docker.compose.service=app --filter label=com.docker.compose.oneoff=False | head -n 1
+}
+
 # shellcheck disable=SC2317,SC2329 # pastdagi trap chaqiradi
 finish() {
     result=$?
@@ -58,7 +64,8 @@ go_back() {
     exec 9< .env
     flock -n 9 || fail "Boshqa oynada nusxa olinyapti, tiklanyapti yoki yangilanyapti. U tugagach, qaytadan urinib ko'ring."
     export NESTED=1
-    CONTAINER=$(docker compose ps --all --quiet app)
+    CONTAINER=$(panel_container)
+    [ -n "$CONTAINER" ] || CONTAINER=$(panel_container --all) # to'xtatib qo'yilgan bo'lsa
     [ -n "$CONTAINER" ] || fail "Panel hali ishga tushirilmagan: docs/ORNATISH.md, 2-bo'lim."
     git symbolic-ref --quiet HEAD > /dev/null || fail "Kod eski versiyada qotirilgan. Avval bajaring: git checkout main"
 

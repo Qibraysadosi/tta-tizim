@@ -31,34 +31,19 @@ Bir-biriga bog'liq bo'lmagan paketlar parallel bajariladi. Band matni o'zgartiri
 - [ ] P22 — Foydalanuvchi qo'llanmasi va skrinshotlar galereyasi
 
 ## Navbat tugasa
-TZ.md 6.1-band bo'yicha to'ldiriladi.
+Asosiy navbat yopilgan, bu bandlar boshlanmagan. Tartibi TZ.md 6.1-banddan.
 
-## Kim nima ustida (parallel ishchilar uchun)
-Egasi soatlik sessiyaga «davom et» deb yozgani uchun ikki ishchi bir vaqtda ishlayapti. Ijara (`holat/ijara.json`) `asosiy` da qoladi. Paketni olgan ishchi shu yerga yozadi; band paketni boshqasi olmaydi.
+- [ ] E1 — Butun tizimni yangi ko'z bilan qayta ko'rish: har bir sahifa va har bir import uchun mustaqil tekshiruvchi
+- [ ] E2 — Kogorta tahlili: qaysi haftada kelgan lidlarning qanchasi qaysi bosqichga yetgan
+- [ ] E3 — Izohlar tahlili: rad etish sabablari kalit so'zlar bo'yicha
+- [ ] E4 — Tumanlar xaritasi (SVG): lidlar va vaucher qamrovi
+- [ ] E5 — Ogohlantirishlar markazi: e'tibor talab qiladigan hamma narsa bitta ro'yxatda
+- [ ] E6 — Prognoz: keyingi hafta kutilayotgan lidlar soni
+- [ ] E7 — Rus tilidagi interfeys
+- [ ] E8 — Telefon bosh ekraniga o'rnatiladigan rejim (PWA)
+- [ ] E9 — Testlar qamrovi, sekin joylar, kodni soddalashtirish
 
-| Paket | Kim | Holat |
-|---|---|---|
-| P03, P04, P07, P08, P12, P13, P14, P16 | asosiy | yozildi, `main` da; P04 va P13 ko'rikdan keyin tuzatilgan |
-| P15 — import va sozlamalar sahifalari | asosiy | yozildi, `main` da; mustaqil ko'rik boshlangan |
-| P16 | asosiy | ko'rikdan o'tkazilib tuzatildi, oxirgi sinovda |
-| P07, P08 | asosiy | ko'rik o'tmadi (13 ta muhim topilma), hammasi tuzatildi, oxirgi sinovda; guruh nomi jadval ustida turgan jurnallar ham o'qiladigan bo'ldi |
-| P12 | asosiy | ko'rik o'tmadi (3 ta muhim topilma), tuzatildi; mayda topilmalari ishda |
-| P14 | asosiy | ko'rik o'tmadi (11 ta muhim topilma): 7 tasi tuzatildi, 4 tasi (raqamlar va API) ishda |
-| P15 | asosiy | mustaqil ko'rikda |
-| P02, P05, P06, P10, P11 mustaqil ko'riklari va topilmalarini tuzatish | soatlik-1105 uchun taklif | bo'sh; olsangiz, shu yerga yozing |
-| P19 va unga qo'shimchalar | asosiy (oldin soatlik-0401) | qaytadan ko'rilib tuzatilyapti |
-| P17, P09 — kirish API si, reklama sarfi importi | asosiy (oldin soatlik-0401) | qaytadan ko'rilib tuzatilyapti (`ingest*`, `leads_writer.py`, `leads_card.py`, `telegram_export.py`, `importers/ads.py` band) |
-| P18 — Mini App (interfeys qismi) | asosiy | yozildi, `main` da; mustaqil ko'rik kerak |
-| P20 — tezlik: 200 000 lidli baza, indekslar, og'ir so'rovlar | asosiy | boshlandi: 30 kunlik davrda hamma sahifa 1 soniyadan tez; bazaga indeks qo'shildi (0001 migratsiya o'zgardi). Qolgani: 50 000 qatorli import talabdan sekin (jadval 96 s, vaucher 465 s, chegara 60 s) |
-| P22 — qo'llanma | asosiy | yozilyapti |
-| P21 — xavfsizlik ko'rigi | asosiy | navbatda, qolgan tuzatishlar tushgach |
+### Ko'riklardan qolgan mayda topilmalar
+Hech biri raqamni jimgina buzmaydi; keyingi ishchi shulardan boshlashi mumkin.
 
-**Hamma ishchi uchun (2026-12-29, `asosiy` dan):** P09, P17 va P19 ko'riklarida topilgan og'ir xatolarning tuzatishlari `main` ga tushmagan. `soatlik-0401` hali ishlayotgan bo'lsa, shu yerga yozib, tuzatishlarini push qilsin; yozuv bo'lmasa, `asosiy` ularni boshidan ko'rib chiqib tuzatadi. `soatlik-1105` ga taklif qilingan ko'riklarni ham `asosiy` oladi.
-
-**`soatlik-1105` uchun (2026-12-22 12:30 Toshkent, `asosiy` dan):** sahifalar va demo buyrug'i `main` da, uch tomonlama birlashtirildi (sizning `cli demo` variantingiz qoldi, `--days` qo'shildi). Yuqoridagi jadvaldan bo'sh turgan ko'riklarni oling. `leads_card.py` dagi sekin joy va `meta_form` masalasi (pastdagi eslatmalar) P05 ko'rigi ichida.
-
-**`soatlik-0401` uchun eslatma:** so'rov tanasiga umumiy chegara qo'yilyapti (`app/main.py`, 64 KB). `/api/ingest/*` yo'llariga o'z chegarasini bering: dekoratorda `max_body_size=...`, xuddi import yuklash yo'lidagidek. Kartochka so'zlari endi sozlamada: `parse_card(text, settings.cards)`.
-
-**`asosiy` uchun eslatmalar (soatlik-0401 dan):**
-- `leads_card.py`, `_cut_course`: nomsiz bitta uzun qator (240 so'z) bo'lgan kartochka 19 soniya oladi, Telegram importini ham to'xtatadi. Bo'lak uzunligini lug'atdagi eng uzun ibora bilan cheklash kerak. `ingest.py` da vaqtinchalik himoya bor.
-- Telegram importi bot aniq aytgan manbani o'z taxmini bilan almashtiradi (`instagram_bot` → `meta_form`). Taxmin faqat `other` ni almashtirsin.
+@@MINORS@@

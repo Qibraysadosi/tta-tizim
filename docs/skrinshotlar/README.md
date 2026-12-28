@@ -88,6 +88,7 @@ Sahifalardan qanday foydalanish — [QOLLANMA.md](../QOLLANMA.md). Rasmlarni qay
 - [Telefon](08-tabel-telefon.png) — bir tumanning oylik davomati va «Word yuklab olish»
 - [Kompyuter](08-tabel-kompyuter.png) — butun oy bitta ekranda
 - [Qorong'i, telefon](08-tabel-qorongi-telefon.png)
+- [Tayyor Word fayli](08-tabel-tayyor-word.png) — birinchi beti, LibreOffice'da ochilgan
 
 ## 9. Reklama
 
@@ -103,6 +104,8 @@ Sahifalardan qanday foydalanish — [QOLLANMA.md](../QOLLANMA.md). Rasmlarni qay
 - [Telefon, pastroqda](10-hisobotlar-oldingi-telefon.png) — oldin tuzilgan hisobotlar
 - [Kompyuter](10-hisobotlar-kompyuter.png) — hammasi bitta ekranda
 - [Qorong'i, telefon](10-hisobotlar-qorongi-telefon.png)
+- [Tayyor kunlik PDF](10-hisobotlar-tayyor-kunlik-pdf.png) — telefonda varaqlab o'qiladigan bitta uzun bet
+- [Tayyor haftalik Excel](10-hisobotlar-tayyor-haftalik-excel.png) — «Xulosa» varag'i, LibreOffice'da ochilgan; faylda yana 6 ta varaq bor
 
 ## 11. Import
 
@@ -148,5 +151,4 @@ Avval qo'llanmaga kerak bo'ladiganlari yozilgan.
 - Birinchi kun: hali hech narsa yuklanmagan bosh sahifa
 - Bir hafta yangilanmagan panel: «—» va «…kundan beri yangilanmagan»
 - «Vaucher solishtirish» → «Kursga yozilganlar»
-- Tayyor fayllarning o'zi: kunlik PDF, haftalik Excel, Word tabel
 - Kirish sahifasi qorong'i ko'rinishda
