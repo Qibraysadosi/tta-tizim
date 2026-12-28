@@ -87,6 +87,7 @@ def test_every_way_of_writing_an_emoji(bot: Bot, db: Session, emoji: str) -> Non
     [
         ("@Operator_Username", "Aziza"),
         ("7000000002", "Sardor"),  # many people have no username
+        ("user7000000002", "Sardor"),  # as exports write it
         ("sardor", "Sardor"),
         ("@boshqa", None),
         ("9999999999999999999999999", None),
@@ -169,8 +170,34 @@ def test_reaction_that_is_set_again(bot: Bot, db: Session, requests: list[list[d
         datetime(2026, 12, 22, 8, 0, tzinfo=UTC),
     )
     assert counts(bot.events(FIRST_CALL, SECOND_CALL)) == (0, 2, 0)
-    assert counts(bot.events(SECOND_CALL | {"occurred_at": "2026-12-22T08:00:00.700Z"})) == (1, 0, 0)
-    assert lead(db).events_count == 2  # the same second is the same reaction
+    # Within a minute it is the same reaction, told by another clock.
+    assert counts(bot.events(SECOND_CALL | {"occurred_at": "2026-12-22T08:00:20.700Z"})) == (0, 1, 0)
+    assert lead(db).events_count == 2
+
+
+def test_reaction_that_is_gone_does_not_come_back(bot: Bot, db: Session) -> None:
+    """An export has shown that it was taken off. A bot may send its queue once more at any time."""
+    bot.events(EVENT)
+    event = db.scalars(select(LeadEvent)).one()
+    event.removed_at = datetime(2026, 12, 22, 7, 0, tzinfo=UTC)
+    db.commit()
+    assert counts(bot.events(EVENT)) == (0, 1, 0)
+    assert lead(db).events[0].removed_at == datetime(2026, 12, 22, 7, 0, tzinfo=UTC)
+    # Set again after that: this is news.
+    assert counts(bot.events(EVENT | {"occurred_at": "2026-12-22T08:00:00Z"})) == (1, 0, 0)
+    assert (lead(db).current_status, lead(db).events_count) == (LeadStatus.KELADI, 2)
+
+
+@pytest.mark.parametrize("emoji", ["❤️", "❤", "❤\ufe0e"])
+@pytest.mark.parametrize("person", ["7000000001", "user7000000001"])
+def test_spelling_of_a_reaction_id(bot: Bot, db: Session, emoji: str, person: str) -> None:
+    """The library of the bot may write an emoji or a person otherwise than an export does. The person in the
+    id is known although the bot tells only a @username that the panel has never heard of."""
+    reaction = EVENT | {"emoji": emoji, "external_id": f"tg:-1002:9:r:{emoji}:{person}", "actor": "@boshqa"}
+    assert counts(bot.events(reaction)) == (1, 0, 0)
+    [stored] = lead(db).events
+    assert (stored.external_id, stored.raw_actor_id) == ("tg:2:9:r:❤:7000000001", "7000000001")
+    assert operator_of(db, "tg:2:9:r:❤:7000000001") == "Aziza"
 
 
 def test_exact_time_replaces_the_guess_of_an_import(bot: Bot, db: Session) -> None:
@@ -188,6 +215,27 @@ def test_one_id_for_a_reaction_and_a_comment(bot: Bot, db: Session) -> None:
     for event in (FIRST_CALL, SECOND_CALL, comment, FIRST_CALL, SECOND_CALL):
         assert counts(bot.events(event)) == (1, 0, 0)
     assert [event.occurred_at.hour for event in lead(db).events] == [4, 8]
+
+
+def test_one_id_for_different_leads(bot: Bot, db: Session) -> None:
+    """Also a mistake, and an error 500 would be worse: a bot repeats such a request for ever, and all that
+    waits behind it never arrives."""
+    bot.leads(LEAD | {"external_id": "tg:kanal:2"})
+    other = {"lead_external_id": "tg:kanal:2"}
+    comment = {"kind": "comment", "emoji": None, "text": "keladi"}
+    third_call = FIRST_CALL | {"occurred_at": "2026-12-22T08:30:00Z"}
+    # The first time stays in the history of one lead and has to make room once more under the other.
+    for event in (
+        FIRST_CALL,
+        SECOND_CALL,
+        SECOND_CALL | other,
+        FIRST_CALL | comment | other,
+        FIRST_CALL | other,
+        third_call | other,
+    ):
+        assert counts(bot.events(event)) == (1, 0, 0)
+    assert [event.occurred_at.hour for event in lead(db).events] == [4]
+    assert lead(db, "tg:kanal:2").current_status_at == datetime(2026, 12, 22, 8, 30, tzinfo=UTC)
 
 
 def test_refused_event_changes_nothing(bot: Bot, db: Session) -> None:
@@ -267,6 +315,7 @@ ABSENT = object()
         ({"emoji": None}, "required", "emoji"),
         ({"emoji": " "}, "required", "emoji"),
         ({"emoji": "keladi"}, "invalid", "emoji"),
+        ({"emoji": "\x00"}, "invalid", "emoji"),
         ({"emoji": "👍" * 33}, "too_long", "emoji"),
         ({"text": "ertaga"}, "not_allowed", "text"),
         ({"kind": "comment", "emoji": None}, "required", "text"),

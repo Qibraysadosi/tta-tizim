@@ -13,14 +13,16 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import KpiDaily, Lead, LeadEvent, Match
-from app.models.enums import EventKind, KpiDimension, LeadStatus, MatchRule, VoucherStatus
+from app.models import Course, KpiDaily, Lead, LeadEvent, Match, Setting
+from app.models.enums import EventKind, KpiDimension, LeadStatus, MatchRule, ParseState, VoucherStatus
 from app.services import ingest
 from app.services.app_settings import AppSettings
 from app.services.duplicates import link_duplicates
+from app.services.leads_card import CardFormats
 from app.services.leads_state import DERIVED, refresh_leads
 from app.services.matching import recompute_matches
 from app.services.metrics.daily import rebuild_daily
+from app.services.recalculate import Change, recompute
 from tests.factories import make_citizen, make_event, make_lead, make_operator, phone, tashkent
 from tests.ingest.conftest import EVENT, LEAD, NOW, Bot, counts
 
@@ -166,6 +168,67 @@ def test_only_the_touched_leads_are_recalculated(bot: Bot, db: Session) -> None:
     assert untouched
     assert (untouched.leads, db.get_one(Lead, other.id).events_count) == (77, 7)
     assert db.scalar(select(Match).where(Match.lead_id == other.id)) is None
+
+
+# --- After a change of the settings -----------------------------------------------------------------------
+
+# Cards of a bot whose words the panel does not know yet.
+UNKNOWN_CARDS: dict[str, dict[str, Any]] = {
+    "sayt:1": {"raw_text": "Chatbotdan xabar\nKimdan: Olim\nSoha: buxgalteriya"},
+    "sayt:2": {
+        "raw_text": "Kimdan: Nodira\nSoha: uqalash",
+        "full_name": "Rahimova Nodira",
+        "phones": ["00 3"],
+    },
+    "sayt:3": {"raw_text": "Malika uqalash, 00 111 22 33"},
+    "sayt:4": {"full_name": "Lola", "course": "uqalash"},
+}
+
+
+def test_cards_that_the_panel_learns_to_read(bot: Bot, db: Session) -> None:
+    """The result is the same as if the bot sent everything once more."""
+
+    def rows() -> list[Any]:
+        db.expire_all()
+        columns = (
+            Lead.raw_name,
+            Lead.raw_course,
+            Lead.course_id,
+            Lead.parse_state,
+            Lead.parse_format,
+            Lead.age,
+        )
+        return list(db.execute(select(*columns).order_by(Lead.external_id)).tuples())
+
+    records = [
+        {"external_id": external_id, "received_at": "2026-12-22T04:15:00Z", **record}
+        for external_id, record in UNKNOWN_CARDS.items()
+    ]
+    assert counts(bot.leads(*records)) == (4, 0, 0)
+    assert [row[:3] for row in rows()] == [
+        ("", None, None),
+        ("Rahimova Nodira", None, None),
+        ("Malika uqalash", None, None),
+        ("Lola", "uqalash", None),
+    ]
+    massage = db.scalars(select(Course).where(Course.name == "Massaj")).one()
+    massage.aliases = ["uqalash"]
+    words = CardFormats(name=("ism", "kimdan"), course=("kurs", "soha")).model_dump(mode="json")
+    db.add(Setting(key="cards", value=words))
+    db.commit()
+    recompute(db, {Change.CARDS, Change.COURSES})
+    db.commit()
+    learnt = rows()
+    assert [(row[0], row[1], row[3]) for row in learnt] == [
+        ("Olim", "buxgalteriya", ParseState.OK),
+        ("Rahimova Nodira", "uqalash", ParseState.OK),
+        ("Malika", "uqalash", ParseState.OK),
+        ("Lola", "uqalash", ParseState.OK),
+    ]
+    assert [row[2] for row in learnt[1:]] == [massage.id] * 3
+    assert counts(bot.leads(*records)) == (0, 4, 0)
+    assert rows() == learnt
+    assert_up_to_date(db)
 
 
 # --- Many at random ---------------------------------------------------------------------------------------

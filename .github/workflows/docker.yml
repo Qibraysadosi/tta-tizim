@@ -24,14 +24,16 @@ concurrency:
 jobs:
   install:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Scripts
         run: shellcheck deploy/*.sh
-      - name: Caddyfile
-        run: >-
-          docker run --rm -v "$PWD/deploy/Caddyfile.example:/etc/caddy/Caddyfile:ro" caddy:2-alpine
-          caddy validate --config /etc/caddy/Caddyfile
-      - name: Install from scratch, import, back up, restore, restart
+      - name: Caddyfile (the newest Caddy and the one that Ubuntu 24.04 installs)
+        run: |
+          for version in 2 2.6.2; do
+            docker run --rm -v "$PWD/deploy/Caddyfile.example:/etc/caddy/Caddyfile:ro" caddy:$version-alpine \
+              caddy validate --config /etc/caddy/Caddyfile
+          done
+      - name: Install from scratch, import, back up, restore, update, and everything that can go wrong with it
         run: deploy/smoke-test.sh

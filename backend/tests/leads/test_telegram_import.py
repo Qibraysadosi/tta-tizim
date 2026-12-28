@@ -16,7 +16,7 @@ from sintetik.world import WorldConfig, build_world
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models import ImportBatch, Lead, LeadEvent, Operator
+from app.models import ImportBatch, Lead, LeadEvent, Operator, Setting
 from app.models.enums import EventKind, ImportKind, ImportStatus, LeadStatus, ParseState, SourceCode
 from app.services.app_settings import load_settings
 from app.services.dictionaries import load_dictionaries
@@ -518,6 +518,19 @@ def test_posts_that_are_no_cards(db: Session, tmp_path: Path) -> None:
     unknown = leads(db)[f"tg:{CHANNEL_ID}:6"]
     assert (unknown.raw_text[:4], unknown.raw_name, unknown.phones) == ("Lola", "", [])
     assert [(row[0], row[1]) for row in history(db)] == [(f"tg:{CHANNEL_ID}:7", "u bilan gaplashdim")]
+
+
+def test_kind_of_card_that_the_owner_has_taught(db: Session, tmp_path: Path) -> None:
+    """Its fields are not understood yet, but its title is known now: somebody has to look at it."""
+    path = save(tmp_path, Channel().post(11, 0, FIRST).post(12, 5, "Telemarketing\nbugun yana bir kishi"))
+    run(db, path)
+    assert list(leads(db)) == [LEAD_1]
+    layout = {"name": "telemarketing", "source": "manual", "phrases": ["telemarketing"]}
+    db.add(Setting(key="cards", value={"layouts": [layout]}))
+    db.commit()
+    run(db, path)
+    found = leads(db)[LEAD_2]
+    assert (found.parse_state, found.source.code) == (ParseState.UNRECOGNIZED, SourceCode.MANUAL)
 
 
 def test_cards_typed_in_the_group(db: Session, tmp_path: Path) -> None:

@@ -21,12 +21,13 @@ from sqlalchemy.orm import Session
 from app.db.seed import ensure_defaults
 from app.models import AdSpend, Course, ImportBatch
 from app.models.enums import ImportKind, ImportStatus
+from app.services.importers import ads
 from app.services.importers.ads import AdsImporter
 from app.services.importers.detect import detect
 from app.services.importers.mapping import open_tables, suggest
 from app.services.metrics.ads import campaigns
 from app.services.metrics.filters import Filters
-from tests.factories import make_course
+from tests.factories import make_course, make_lead, tashkent
 from tests.importers.conftest import Imports
 from tests.importers.helpers import Rows, csv_file, excel_time, save, workbook, xlsx
 
@@ -38,6 +39,12 @@ BY_AD_SET = (CAMPAIGN, AD_SET, DAY, SPENT)
 BY_AD = (CAMPAIGN, AD_SET, AD, DAY, SPENT)
 MASSAJ, SMM = "Lid | Massaj", "Lid | SMM"
 DEC_1, DEC_2 = date(2026, 12, 1), date(2026, 12, 2)
+TODAY = date(2026, 12, 29)
+
+
+@pytest.fixture(autouse=True)
+def _clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ads, "local_today", lambda: TODAY)
 
 
 def stored(db: Session, *fields: str) -> list[tuple[Any, ...]]:
@@ -320,6 +327,35 @@ def test_file_with_nothing_but_the_total(imports: Imports) -> None:
     assert (failed.status, failed.summary["code"]) == (ImportStatus.FAILED, "no_rows")
 
 
+def test_names_in_merged_cells_are_not_lost_without_a_word(imports: Imports, db: Session) -> None:
+    """The formatted export names a campaign only once. Below it stand no sums but days of the same campaign,
+    and with a daily budget their amounts are even equal to what has been read so far."""
+    rows = [(MASSAJ, "2026-12-01", 10), (None, "2026-12-02", 10), (None, "2026-12-03", 10)]
+    batch = imports.load(xlsx(BY_CAMPAIGN, *rows, (SMM, "2026-12-01", 5), (None, "2026-12-02", 6)))
+    assert (counts(batch), batch.summary["sum_rows"]) == ((2, 0, 0, 3), 0)
+    assert problems(batch) == [(row, "campaign_missing", "campaign") for row in (3, 4, 6)]
+    assert batch.summary["spend"] == {"USD": "15.00"}
+    single = imports.load(xlsx(BY_CAMPAIGN, *rows))
+    assert (counts(single), problems(single)[0]) == ((0, 0, 1, 2), (3, "campaign_missing", "campaign"))
+
+
+def test_total_of_every_day(imports: Imports, db: Session) -> None:
+    """Days first, campaigns below: the line of a day names no campaign, but adds the others up."""
+    batch = imports.load(
+        csv_file(
+            BY_CAMPAIGN,
+            ("", "2026-12-01", "15.01"),  # each amount below was rounded
+            (MASSAJ, "2026-12-01", "10.00"),
+            (SMM, "2026-12-01", "5.00"),
+            ("", "2026-12-02", "7.00"),
+            (MASSAJ, "2026-12-02", "7.00"),
+            ("", "2026-12-03", ""),
+        )
+    )
+    assert (counts(batch), batch.errors, batch.summary["sum_rows"]) == ((3, 0, 3, 0), [], 3)
+    assert total(db) == 22
+
+
 @pytest.mark.parametrize("name", ["Umumiy", "Umumiy 2026", "Total", "Итого"])
 def test_campaign_may_be_called_like_a_total(imports: Imports, db: Session, name: str) -> None:
     """A row that begins with such a word is left out only if it has no day, as in every other table."""
@@ -350,6 +386,26 @@ def test_line_of_a_campaign_above_its_ad_sets_is_a_sum(imports: Imports, db: Ses
         (MASSAJ, "22-45", 6),
         (MASSAJ, "Yaqin", 4),
         (SMM, None, 3),
+    ]
+
+
+def test_line_is_a_sum_only_of_what_stands_below_it(imports: Imports, db: Session) -> None:
+    """One ad set has its adverts below, of the other only its own line is known."""
+    batch = imports.load(
+        csv_file(
+            BY_AD,
+            (MASSAJ, "", "", "2026-12-01", "10.00"),
+            (MASSAJ, "22-45", "", "2026-12-01", "7.00"),
+            (MASSAJ, "22-45", "Video 1", "2026-12-01", "3.00"),
+            (MASSAJ, "22-45", "Video 2", "2026-12-01", "4.00"),
+            (MASSAJ, "Yaqin", "", "2026-12-01", "3.00"),
+        )
+    )
+    assert (counts(batch), batch.summary["sum_rows"]) == ((3, 0, 2, 0), 2)
+    assert stored(db, "ad_set", "ad", "spend") == [
+        ("22-45", "Video 1", 3),
+        ("22-45", "Video 2", 4),
+        ("Yaqin", None, 3),
     ]
 
 
@@ -451,7 +507,11 @@ AD_LEVEL = csv_file(
     (MASSAJ, "22-45", "Video 2", "2026-12-01", "4.00"),
     (MASSAJ, "Yaqin", "Video 1", "2026-12-01", "3.20"),
 )
-AD_LEVEL_WITHOUT_SETS = csv_file((CAMPAIGN, AD, DAY, SPENT), (MASSAJ, "Video 1", "2026-12-01", "10.30"))
+AD_LEVEL_WITHOUT_SETS = csv_file(
+    (CAMPAIGN, AD, DAY, SPENT),
+    (MASSAJ, "Video 1", "2026-12-01", "6.30"),  # in both ad sets together
+    (MASSAJ, "Video 2", "2026-12-01", "4.00"),
+)
 
 
 @pytest.mark.parametrize(
@@ -488,6 +548,90 @@ def test_newer_report_wins_even_if_it_is_less_detailed(
     imports.load(older)
     assert imports.load(newer).summary["replaced_rows"] == replaced
     assert total(db) == Decimal(spend)
+
+
+def test_adverts_of_one_ad_set_do_not_replace_the_other(imports: Imports, db: Session) -> None:
+    imports.load(AD_SET_LEVEL)
+    newer = csv_file(BY_AD, (MASSAJ, "22-45", "Video 1", "2026-12-01", "7.10"))
+    assert imports.load(newer).summary["replaced_rows"] == 1
+    assert stored(db, "ad_set", "ad", "spend") == [
+        ("Yaqin", None, Decimal("3.10")),
+        ("22-45", "Video 1", Decimal("7.10")),
+    ]
+
+
+def test_report_with_fewer_columns_takes_nothing_away(imports: Imports, db: Session) -> None:
+    """What it does not tell stays known; what it tells is news, also when results turn out to be no leads."""
+    header = (*BY_CAMPAIGN, "Impressions", "Link clicks", "Results")
+    imports.load(csv_file(header, (MASSAJ, "2026-12-01", "10", "1000", "50", "4")))
+    fields = ("spend", "currency", "impressions", "clicks", "reported_leads")
+    imports.load(csv_file((CAMPAIGN, DAY, "Amount spent"), (MASSAJ, "2026-12-01", "10.40")))
+    assert stored(db, *fields) == [(Decimal("10.40"), "USD", 1000, 50, 4)]
+    header = (*BY_CAMPAIGN, "Link clicks", "Results", "Result type")
+    imports.load(csv_file(header, (MASSAJ, "2026-12-01", "10.40", "", "50", "Link clicks")))
+    assert stored(db, *fields) == [(Decimal("10.40"), "USD", 1000, 0, None)]
+
+
+# --- Other names ------------------------------------------------------------------------------------------
+
+COUNTED = (*BY_AD, "Impressions", "Link clicks")
+
+
+def report(campaign: str, ad_set: str, *amounts: tuple[str, str, str], first: int = 1) -> bytes:
+    """One advert, a row for every day of December from `first` on: amount, impressions, clicks."""
+    days = [f"2026-12-{first + number:02d}" for number in range(len(amounts))]
+    rows = zip(days, amounts, strict=True)
+    return csv_file(COUNTED, *[(campaign, ad_set, "Video 1", day, *numbers) for day, numbers in rows])
+
+
+THREE_DAYS = (("10.55", "1003", "31"), ("11.20", "1107", "28"), ("8.02", "760", "19"))
+# A week later: Meta has corrected the last of these days, and there is a fourth one.
+CORRECTED = (*THREE_DAYS[:2], ("8.10", "771", "19"), ("9.00", "900", "22"))
+
+
+@pytest.mark.parametrize("names", [("Lid | Massaj yangi", "22-45"), (MASSAJ, "Toshkent 22-45")])
+def test_new_name_does_not_double_the_spend(imports: Imports, db: Session, names: tuple[str, str]) -> None:
+    """Ads Manager exports past days with the names of today."""
+    imports.load(report(MASSAJ, "22-45", *THREE_DAYS))
+    batch = imports.load(report(*names, *CORRECTED))
+    assert (counts(batch), batch.summary["replaced_rows"]) == ((4, 0, 0, 0), 3)
+    assert set(stored(db, "campaign", "ad_set")) == {names}
+    assert total(db) == Decimal("38.85")
+    assert imports.load(report(*names, *CORRECTED)).summary["replaced_rows"] == 0
+
+
+def test_days_before_the_report_keep_the_former_name(imports: Imports, db: Session) -> None:
+    imports.load(report(MASSAJ, "22-45", *THREE_DAYS))
+    imports.load(report("Yangi nom", "22-45", *CORRECTED[1:], first=2))
+    assert [row[1] for row in sorted(stored(db, "day", "campaign"))] == [MASSAJ, *["Yangi nom"] * 3]
+    assert total(db) == Decimal("38.85")
+
+
+@pytest.mark.parametrize(
+    ("other", "is_known"),
+    [
+        # Two adverts with the same daily budget that is always used up.
+        ((("10.55", "2050", "64"), ("11.20", "1980", "70"), ("8.02", "1500", "33")), False),
+        ((("10.55", "", ""), ("11.20", "", ""), ("8.02", "", "")), False),
+        (THREE_DAYS, True),  # it was there before under its own name
+    ],
+)
+def test_other_advert_is_not_taken_for_a_renamed_one(
+    imports: Imports, db: Session, other: tuple[tuple[str, str, str], ...], is_known: bool
+) -> None:
+    """The second report has only this one, so nothing else speaks for the first."""
+    imports.load(report(MASSAJ, "22-45", *THREE_DAYS))
+    if is_known:
+        imports.load(report(SMM, "22-45", *[("1.00", "90", "2")] * 3))
+    assert imports.load(report(SMM, "22-45", *other)).summary["replaced_rows"] == 0
+    assert total(db) == 2 * Decimal("29.77")
+
+
+def test_equal_amounts_alone_prove_nothing(imports: Imports, db: Session) -> None:
+    for name in (MASSAJ, SMM):
+        rows = [(name, f"2026-12-{day:02d}", "10.00") for day in range(1, 8)]
+        assert imports.load(csv_file(BY_CAMPAIGN, *rows)).summary["replaced_rows"] == 0
+    assert total(db) == 140
 
 
 # --- Days -------------------------------------------------------------------------------------------------
@@ -547,6 +691,22 @@ def test_weeks_are_no_days(imports: Imports) -> None:
     assert failed.summary["params"] == {"first": "2026-12-07", "last": "2026-12-13"}
 
 
+@pytest.mark.parametrize(
+    "period",
+    [
+        "2026-12-01 - 2026-12-07",
+        "2026-12-01—2026-12-07",
+        "01.12.2026 – 07.12.2026",
+        "2026-12-01 to 2026-12-07",
+    ],
+)
+def test_period_in_one_cell(imports: Imports, period: str) -> None:
+    """The page explains how to export days, whatever stands between the two dates."""
+    failed = imports.load(csv_file(BY_CAMPAIGN, (MASSAJ, period, "70")))
+    params = {"first": "2026-12-01", "last": "2026-12-07"}
+    assert failed.summary == {"code": "ads_not_daily", "params": params}
+
+
 GOOD = (SMM, "2026-11-30", "1.00")
 
 
@@ -558,11 +718,24 @@ GOOD = (SMM, "2026-11-30", "1.00")
         ("1.12.2026", DEC_1),
         ("2026-12-01 00:00:00", DEC_1),
         ("Dec 1, 2026", DEC_1),
+        ("Tue, Dec 1, 2026", DEC_1),
+        ("1 дек. 2026 г.", DEC_1),
+        ("2026-12-01T00:00:00+05:00", DEC_1),
+        ("46357", DEC_1),  # how Excel counts days
         ("12/25/2026", None),
         ("12/05/2026", None),  # 12 May or 5 December: a report never tells
         ("31.11.2026", None),
         ("dekabr", None),
         ("", None),
+        # Several days in one cell: the amount belongs to none of them.
+        ("2026-12-01-2026-12-07", None),
+        ("01.12.2026-07.12.2026", None),
+        ("Dec 1-7, 2026", None),
+        ("1–7 декабря 2026 г.", None),
+        # No advert ran on these days.
+        ("2062-12-01", None),
+        ("2026-12-31", None),
+        ("1999-12-01", None),
     ],
 )
 def test_spellings_of_a_day(imports: Imports, db: Session, typed: str, day: date | None) -> None:
@@ -669,6 +842,11 @@ def test_number_beyond_every_limit(imports: Imports, db: Session) -> None:
         ("Amount spent (USD)", "", "USD", []),
         ("Amount spent (USD)", "USD", "USD", []),
         ("Amount spent", "dollar", "", [(2, "currency_invalid", "currency")]),
+        ("Sarf ($)", None, "USD", []),
+        ("Sarf, usd", None, "USD", []),
+        ("Sarf (so'm)", None, "UZS", []),
+        ("Sarf (руб.)", None, "RUB", []),
+        ("Sarf (USD yoki so'm)", None, "", []),
     ],
 )
 def test_currency_from_the_title_or_a_column(
@@ -681,6 +859,23 @@ def test_currency_from_the_title_or_a_column(
     batch = imports.load(csv_file(header, row))
     assert stored(db, "currency") == [(currency,)]
     assert problems(batch) == wrong
+
+
+@pytest.mark.parametrize(
+    ("amount", "expected"),
+    [
+        ("$12.50", (Decimal("12.50"), "USD")),
+        ("12,50 USD", (Decimal("12.50"), "USD")),
+        ("150 000 so'm", (Decimal(150_000), "UZS")),
+        ("€3", (Decimal(3), "EUR")),
+        ("12.50", (Decimal("12.50"), "")),
+    ],
+)
+def test_currency_beside_the_amount(
+    imports: Imports, db: Session, amount: str, expected: tuple[Any, ...]
+) -> None:
+    imports.load(csv_file((CAMPAIGN, DAY, "Amount spent"), (MASSAJ, "2026-12-01", amount)))
+    assert stored(db, "spend", "currency") == [expected]
 
 
 def test_amounts_in_two_currencies_are_never_added_up(imports: Imports, db: Session) -> None:
@@ -747,6 +942,8 @@ def test_column_of_leads_is_better_than_results(imports: Imports, db: Session) -
 
 def test_page_of_adverts_understands_what_was_stored(imports: Imports, db: Session) -> None:
     """A day without leads is a zero, but clicks are no leads: that campaign has no price of a lead."""
+    make_lead(db, received_at=tashkent("2026-12-02"))  # the page shows only days whose leads are known
+    db.commit()
     header = (*BY_CAMPAIGN, "Results", "Result type")
     batch = imports.load(
         csv_file(

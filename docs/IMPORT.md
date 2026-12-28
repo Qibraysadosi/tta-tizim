@@ -431,11 +431,12 @@ Namuna (o'ylab topilgan):
 
 ### Reklama qatorlari qanday o'qiladi
 
-- **Yakun qatori** (nomlari bo'sh qator) olinmaydi, aks holda sarf ikki barobar chiqardi. Kampaniyaning umumiy qatori va guruhlari birga yozilgan bo'lsa, faqat guruhlari olinadi.
+- **Yakun qatori** (nomlari bo'sh qator) olinmaydi, aks holda sarf ikki barobar chiqardi. Kampaniyaning umumiy qatori va guruhlari birga yozilgan bo'lsa, faqat guruhlari olinadi. E'lonlari ko'rsatilmagan guruhning o'z qatori esa yakun emas, u olinadi.
+- **Nomi yo'q, lekin kuni bor qator** faqat summasi shu kunning (yoki butun hisobotning) yig'indisiga teng bo'lsa yakun sanaladi. Aks holda u xato (`campaign_missing`): masalan, «formatted» ko'rinishdagi `.xlsx` da kampaniya nomi birlashtirilgan katakda faqat bir marta yoziladi. Bunday faylni CSV yoki «raw data» qilib qayta eksport qiling.
 - **Qo'shimcha bo'linish** (yosh, jins, joylashuv, soat) qo'shib yuboriladi: bitta e'lonning bir kuni panelda bitta qator bo'ladi.
-- **Sana** `2026-12-01` yoki `01.12.2026` ko'rinishida bo'lsin. `12/05/2026` — 12-maymi yoki 5-dekabrmi, noma'lum: panel taxmin qilmaydi, qator xato sanaladi. Shu ustunda `25/12/2026` ham bo'lsa, kun birinchi yozilgani aniq bo'ladi va hammasi o'qiladi.
+- **Sana** `2026-12-01` yoki `01.12.2026` ko'rinishida bo'lsin. `12/05/2026` — 12-maymi yoki 5-dekabrmi, noma'lum: panel taxmin qilmaydi, qator xato sanaladi. Shu ustunda `25/12/2026` ham bo'lsa, kun birinchi yozilgani aniq bo'ladi va hammasi o'qiladi. Bitta katakda ikki sana turgan (`2026-12-01-2026-12-07`) yoki hali kelmagan kun yozilgan qator ham xato.
 - **Raqam** `1,234.56` ham, `1 234,56` ham bo'lishi mumkin. Bo'sh katak va «—» — nol. Sarf manfiy bo'lsa yoki e'lon ko'rsatilgan-u, sarfi bo'sh bo'lsa, qator xato sanaladi.
-- **Valyuta** sarf ustunining nomidan («Amount spent (USD)») yoki alohida valyuta ustunidan olinadi. Ikkalasida ham bo'lmasa, valyutasiz saqlanadi. Har xil valyutalar hech qachon qo'shilmaydi.
+- **Valyuta** sarf ustunining nomidan («Amount spent (USD)», «Sarf ($)»), alohida valyuta ustunidan yoki summaning yonidan (`12.50 USD`) olinadi. Hech qayerda bo'lmasa, valyutasiz saqlanadi. Har xil valyutalar hech qachon qo'shilmaydi.
 - **Kurs** kampaniya nomidan topiladi: «Lid - Massaj - dekabr», «MASSAJ_22-45». Unda kurs bo'lmasa yoki bir nechta bo'lsa, guruh nomiga qaraladi. Baribir aniq bo'lmasa, kampaniya umumiy sanaladi. «Video» so'zining o'zi kurs emas, reklamaning ko'rinishi deb olinadi.
 
 ### Kabinet sanagan lidlar
@@ -454,12 +455,13 @@ Qator **kun, kampaniya, guruh va e'lon nomi** bo'yicha tanib olinadi. Oxirgi yuk
 |---|---|
 | O'sha kunning raqami o'zgargan | Qator yangilanadi |
 | Ayrim e'lonlar yo'q | Avvalgi qatorlari qoladi |
-| O'sha kun va kampaniya boshqa kesimda: avval kampaniya bo'yicha edi, endi e'lonlar bo'yicha yoki aksincha | Shu kun va kampaniyaning eski qatorlari o'chirilib, o'rniga yangilari yoziladi, aks holda pul ikki marta sanalardi |
-| Kampaniya, guruh yoki e'lonning nomi o'zgargan | Yangi qator; eski nomdagisi ham qoladi |
+| Biror ustun yo'q (masalan, Impressions yoki valyuta) | Avvalgi soni qoladi |
+| O'sha kun va kampaniya boshqa kesimda: avval kampaniya bo'yicha edi, endi e'lonlar bo'yicha yoki aksincha | Shu pulning eski qatorlari o'chirilib, o'rniga yangilari yoziladi, aks holda u ikki marta sanalardi. Faylda yo'q guruhning qatori qoladi |
+| Kampaniya, guruh yoki e'lonning nomi o'zgargan | Kabinet o'tgan kunlarni ham yangi nom bilan beradi. Eski nom faylda yo'q, yangisi panelda hali yo'q va kunlarining kamida yarmida sarfi, ko'rsatishlari va bosishlari bir xil bo'lsa, eski qatorlar yangisiga almashtiriladi |
 
 **Cheklovlar:**
 
-- Kabinetda nom o'zgartirilsa, eksportda o'tgan kunlar ham yangi nom bilan chiqishi va panelda ikki marta sanalishi mumkin. Nom o'zgargandan keyin faqat o'sha kundan boshlab eksport qiling.
+- Nom o'zgarganini panel faqat Impressions yoki Link clicks ustuni bor va kesimi avvalgidek (masalan, yana e'lonlar bo'yicha) bo'lgan hisobotdan biladi. Faqat sarf teng bo'lishi isbot emas: ikki kampaniyaning kunlik budjeti bir xil bo'lishi mumkin. Aks holda o'sha kunlar ikki marta sanaladi.
 - Reklama kabineti ikkita bo'lsa, ularni bitta hisobotda eksport qiling: alohida fayllarda bir xil nomli kampaniyalar bir-birini almashtiradi.
 
 ### Reklama natijasidagi qo'shimcha sonlar
@@ -470,7 +472,7 @@ Qator **kun, kampaniya, guruh va e'lon nomi** bo'yicha tanib olinadi. Oxirgi yuk
 | `spend` | Olingan jami sarf, har valyuta alohida. Uni kabinetdagi Amount spent yig'indisi bilan solishtiring |
 | `sum_rows` | Olinmagan yakun qatorlari |
 | `merged_rows` | Boshqa qatorga qo'shilgan yoki boshqa varaqda takrorlangan qatorlar |
-| `replaced_rows` | Boshqa kesimda bo'lgani uchun bazadan o'chirilgan eski qatorlar |
+| `replaced_rows` | Boshqa kesimda yoki eski nomi bilan turgani uchun bazadan o'chirilgan qatorlar |
 | `campaigns_without_course` | Nomidan kursi topilmagan kampaniyalar (ko'pi bilan 50 tasi) |
 | `sheets`, `skipped_sheets` | O'qilgan va o'qilmagan varaqlar |
 
@@ -557,8 +559,8 @@ Server kod qaytaradi, matnini interfeys lug'ati beradi. `{…}` — kod bilan bi
 | `name_unreadable` | Ism o'rnida o'qib bo'lmaydigan yozuv | ha |
 | `no_name` | Ism yo'q yoki uni o'qib bo'lmaydi | yo'q |
 | `date_invalid` | Sanani o'qib bo'lmadi, bo'sh qoldirildi | ha |
-| `campaign_missing` | Guruh yoki e'lon nomi bor, kampaniya nomi yo'q | yo'q |
-| `day_invalid` | Reklama kuni yo'q yoki aniq emas (masalan, `12/05/2026`) | yo'q |
+| `campaign_missing` | Kampaniya nomi yo'q, lekin guruh yoki e'lon nomi bor yoki summasi hech qanday yakunga to'g'ri kelmaydi (ko'pincha birlashtirilgan katak) | yo'q |
+| `day_invalid` | Reklama kuni yo'q, aniq emas (masalan, `12/05/2026`), bitta katakda ikki sana bor yoki kun hali kelmagan | yo'q |
 | `row_not_daily` | Sarf bir necha kunniki yoki davrning oxiri yozilmagan | yo'q |
 | `spend_invalid` | Sarf o'qilmadi, manfiy yoki e'lon ko'rsatilgan-u, sarfi bo'sh | yo'q |
 | `currency_conflict` | Ustun nomidagi va valyuta ustunidagi valyuta har xil yoki bitta e'lonning bir kuni ikki xil valyutada | yo'q |

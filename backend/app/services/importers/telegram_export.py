@@ -242,11 +242,11 @@ def find_halves(messages: Iterable[Message], stored: Iterable[StoredHalf]) -> di
     """
     free: defaultdict[str, list[StoredHalf]] = defaultdict(list)
     for half in stored:
-        free[_comparable(half.raw_text)].append(half)
+        free[comparable(half.raw_text)].append(half)
     pairs: dict[int, StoredHalf] = {}
     unpaired: list[Message] = []
     for message in messages:
-        same_text = free[_comparable(message.text)]
+        same_text = free[comparable(message.text)]
         options = [half for half in same_text if _may_belong(message, half, COPY_DELAY)]
         if options:
             pairs[message.id] = min(options, key=lambda half: abs(half.received_at - message.at))
@@ -262,7 +262,7 @@ def find_halves(messages: Iterable[Message], stored: Iterable[StoredHalf]) -> di
     return pairs
 
 
-def _comparable(text: str) -> str:
+def comparable(text: str) -> str:
     return " ".join(text.split()).casefold()
 
 
@@ -346,7 +346,8 @@ class _ChatImport:
             return None
         card = parse_card(message.text, self.job.formats)
         if card.state == ParseState.UNRECOGNIZED:
-            return card if is_source and not message.reply_to and may_be_card(message.text) else None
+            is_suspect = is_source and not message.reply_to and may_be_card(message.text, self.job.formats)
+            return card if is_suspect else None
         card = place_words(card, self.job.dictionaries.courses, self.job.dictionaries.districts)
         is_complete = card.state == ParseState.OK and card.labelled > 1 and bool(card.phones)
         return card if is_complete or (is_source and not message.reply_to) else None
@@ -422,6 +423,8 @@ class _ChatImport:
             received_at=received_at,
             raw_text=message.text,
             source=post.source,
+            is_reading=True,
+            is_source_guess=self.job.source is None,
         )
 
     # ------------------------------------------------------------------------------------------- comments

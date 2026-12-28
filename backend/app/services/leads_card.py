@@ -11,11 +11,11 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from enum import IntEnum
 from functools import lru_cache
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -27,6 +27,10 @@ MAX_REVIEW_WORDS = 60  # a longer text that was not understood is an announcemen
 MAX_LABEL_WORDS = 6  # in front of the label word: "Siz qaysi | kursda o'qishni xohlaysiz?"
 MAX_NAME_WORDS = 4  # "Karimov Jasur Alisher o'g'li"
 MIN_LAYOUT_LABELS = 3  # this many labels with the exact wording of a layout identify it
+# Free text of a card is searched for courses part by part. Without limits a line of 240 words takes 20
+# seconds, and everybody else has to wait: imports and the bots of the ingest API share one queue.
+MAX_COURSE_WORDS = 12  # "noldan boshlab kompyuter savodxonligi va buxgalteriya kurslari"
+MAX_FREE_WORDS = 100  # nobody describes a course at greater length; the rest of the text is left alone
 MAX_TEXT = 4096  # characters: the limit of Telegram itself
 AGES = range(5, 100)
 
@@ -624,13 +628,22 @@ def place_words(card: ParsedCard, courses: DictionaryIndex, districts: Dictionar
     A guessed name is examined last: it may hold a course or a district too, or be nothing but these.
     """
     name, district = card.raw_name, card.raw_district
-    # "kompyuter grafikasi kursi" says itself that it is a course: it stays whole, also when it is unknown.
+    # "kompyuter grafikasi kursi" says itself that it is a course: it stays whole when nobody knows it. Of
+    # "Malika massaj kursi" only the known end is the course.
     stated = (card.raw_course or "").split(", ")
     found: list[str] = []
     left: list[str] = []
+    examined = 0
     for phrase in card.words:
+        if examined >= MAX_FREE_WORDS:
+            left.append(phrase)
+            continue
+        examined += len(phrase.split())
         if card.course_guessed:
-            course, phrase = (phrase, "") if phrase in stated else _cut_course(phrase, courses)
+            course, rest = _cut_course(phrase, courses)
+            if phrase in stated and not (course and phrase.endswith(course)):
+                course, rest = phrase, ""
+            phrase = rest
             if course:
                 found.append(course)
         joined = f"{district}, {phrase}" if district else phrase  # "Toshkent shahri, Chilonzor"
@@ -651,15 +664,42 @@ def place_words(card: ParsedCard, courses: DictionaryIndex, districts: Dictionar
     return replace(card, state=_state(card))
 
 
+def with_stated(card: ParsedCard, stated: Mapping[str, Any]) -> ParsedCard:
+    """The card with fields that its sender has told apart from the text. They win, and nothing is guessed
+    any more: call it after `place_words`."""
+    card = replace(card, **stated, words=(), name_guessed=False, course_guessed=False)
+    return replace(card, state=_state(card))
+
+
 def _cut_course(phrase: str, courses: DictionaryIndex) -> tuple[str | None, str]:
     """The longest part of a phrase that names courses, and the rest of the phrase."""
     words = phrase.split()
-    for size in range(len(words), 0, -1):
-        for start in range(len(words) - size + 1):
-            part = " ".join(words[start : start + size])
-            if courses.find_all(part).ids:
-                return part, " ".join(words[:start] + words[start + size :])
+    searched = words[:MAX_FREE_WORDS]
+    for size in range(min(len(searched), MAX_COURSE_WORDS), 0, -1):
+        for start in range(len(searched) - size + 1):
+            if courses.find_all(" ".join(words[start : start + size])).ids:
+                first, last = _without_strangers(words, start, start + size, courses)
+                return " ".join(words[first:last]), " ".join(words[:first] + words[last:])
     return None, phrase
+
+
+def _without_strangers(words: list[str], first: int, last: int, courses: DictionaryIndex) -> tuple[int, int]:
+    """Narrow `words[first:last]` down to the course: a spelling of two words is also found among others, and
+    in "Malika kompyuter savodxonligi" the first word is the name of the person."""
+    ids = courses.find_all(" ".join(words[first:last])).ids
+
+    def is_stranger(word: str, pair: list[str], rest: list[str]) -> bool:
+        return (
+            bool(courses.find_all(word).unknown)  # neither a course nor a filler such as "kursi"
+            and not courses.find_all(" ".join(pair)).ids
+            and courses.find_all(" ".join(rest)).ids == ids
+        )
+
+    while last - first > 1 and is_stranger(words[first], words[first : first + 2], words[first + 1 : last]):
+        first += 1
+    while last - first > 1 and is_stranger(words[last - 1], words[last - 2 : last], words[first : last - 1]):
+        last -= 1
+    return first, last
 
 
 def _cut_district(phrase: str, districts: DictionaryIndex) -> tuple[str | None, str]:

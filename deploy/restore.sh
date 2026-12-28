@@ -1,65 +1,156 @@
 #!/bin/sh
-# Zaxiradan tiklash. DIQQAT: hozirgi ma'lumot o'chib, o'rniga nusxadagisi yoziladi.
+# Zaxiradan tiklash: hozirgi ma'lumot o'rniga nusxadagisi qo'yiladi.
 # Ishlatish (repo ildizida): sh deploy/restore.sh backups/baza_2026-12-22_03-00-00.dump
-# Avval hozirgi holatdan ham nusxa olinadi. Baza buzilgani uchun nusxa olib bo'lmasa: NO_BACKUP=1 sh deploy/restore.sh …
+#
+# Nusxa yangi, alohida bazaga o'qiladi, panelning shu versiyasiga moslanadi va tekshiriladi: panel bu paytda ishlab
+# turadi. So'ng panel to'xtaydi, hozirgi holatdan nusxa olinadi va ikki baza o'rin almashadi. Panel tiklangan baza
+# bilan ishga tushmasa yoki ish uzilsa, eskisi o'z joyiga qaytadi: u faqat eng oxirida o'chiriladi.
+#   NO_BACKUP=1  hozirgi holatdan nusxa olinmaydi (baza buzilgani uchun olib bo'lmasa). Unda eski baza o'chirilmaydi.
+# NESTED=1 — update.sh ichidan: qulf uning qo'lida.
 set -eu
-cd "$(dirname "$0")/.."
-FILE=${1:?Nusxa faylini ko\'rsating: sh deploy/restore.sh backups/baza_….dump}
-test -s "$FILE" || { echo "Fayl topilmadi yoki bo'sh: $FILE" >&2; exit 1; }
+umask 077
+export COMPOSE_PROGRESS=quiet
 
-# Hisobotlar yonidagi shu nomli .tar dan olinadi. U bazaga tegishdan oldin tekshiriladi.
-case "$FILE" in
-    *baza_*.dump) REPORTS=$(echo "$FILE" | sed 's/baza_\([^/]*\)\.dump$/hisobotlar_\1.tar/') ;;
-    *) REPORTS= ;;
-esac
-if [ ! -s "$REPORTS" ]; then
-    echo "Diqqat: yonida hisobotlar_….tar topilmadi. Faqat baza tiklanadi, tayyor hisobotlar hozirgidek qoladi."
-    REPORTS=
-elif ! tar -tf "$REPORTS" > /dev/null 2>&1; then
-    echo "Hisobotlar nusxasi buzuq: $REPORTS. Hech narsa o'zgarmadi." >&2
+fail() {
+    echo "$1" >&2
+    exit 1
+}
+sql() { # sql BAZA SO'ROV
+    docker compose exec -T -e PGOPTIONS='-c client_min_messages=warning' db \
+        psql -qXAt -v ON_ERROR_STOP=1 -U tta -d "$1" -c "$2" < /dev/null
+}
+in_app() { docker compose run --rm --no-deps -T --entrypoint sh app -c "$1"; }
+exists() { [ "$(sql postgres "SELECT count(*) FROM pg_database WHERE datname = '$1'")" = 1 ]; }
+swap() { # swap BAZA CHETGA: panel endi BAZA bilan ishlaydi, hozirgisi CHETGA nomi bilan qoladi. Bitta amalda.
+    sql postgres "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN ('tta', '$1')" > /dev/null
+    sql postgres "ALTER DATABASE tta RENAME TO $2; ALTER DATABASE $1 RENAME TO tta"
+}
+
+# --- Fayl. Hali hech narsaga tegilmaydi.
+FILE=${1:-}
+[ ! -e "$FILE" ] || FILE=$(cd "$(dirname "$FILE")" && pwd)/${FILE##*/} # boshqa papkadan chaqirilsa ham topilsin
+cd "$(dirname "$0")/.."
+if [ -z "$FILE" ]; then
+    echo "Qaysi nusxadan tiklash kerak? Masalan: sh deploy/restore.sh backups/baza_2026-12-22_03-00-00.dump" >&2
+    echo "Bor nusxalar, eng yangisi oxirida:" >&2
+    find backups -maxdepth 1 -name '*.dump' 2> /dev/null | sort >&2
     exit 1
 fi
+if [ ! -f "$FILE" ] || [ ! -s "$FILE" ]; then fail "Fayl topilmadi yoki bo'sh: $FILE"; fi
+[ "$(head -c 5 "$FILE")" = PGDMP ] || fail "Bu baza nusxasi emas: $FILE. Nomi baza_ bilan boshlanib, .dump bilan tugaydigan faylni ko'rsating."
 
-printf 'Hozirgi baza %s bilan almashtiriladi. Davom etish uchun HA deb yozing: ' "$FILE"
-read -r ANSWER || ANSWER=
-[ "$ANSWER" = "HA" ] || { echo "Bekor qilindi."; exit 1; }
+# Hisobotlar yonidagi shu nomli .tar dan olinadi.
+NAME=${FILE##*/}
+REPORTS=$(dirname "$FILE")/hisobotlar_${NAME#baza_}
+REPORTS=${REPORTS%.dump}.tar
+if [ ! -s "$REPORTS" ]; then
+    echo "Diqqat: yonida ${REPORTS##*/} yo'q. Faqat baza tiklanadi, tayyor hisobotlar hozirgidek qoladi."
+    REPORTS=
+elif ! tar -tf "$REPORTS" > /dev/null 2>&1 || tar -tf "$REPORTS" | grep -qv '^reports/'; then
+    fail "Hisobotlar nusxasi buzuq yoki boshqa dasturniki: $REPORTS. Hech narsa o'zgarmadi.
+Faqat bazani tiklash uchun shu faylning nomini o'zgartiring va buyruqni takrorlang."
+fi
 
-sql() { docker compose exec -T db psql -qXAt -v ON_ERROR_STOP=1 -U tta -d "$1" -c "$2" < /dev/null; }
+if [ -z "${NESTED:-}" ]; then
+    [ -f .env ] || fail ".env fayli yo'q. Panel shu papkaga o'rnatilganmi: $(pwd)?"
+    exec 9< .env
+    flock -n 9 || fail "Boshqa oynada nusxa olinyapti, tiklanyapti yoki yangilanyapti. U tugagach, qaytadan urinib ko'ring."
+fi
+docker compose up -d --wait db || fail "Baza ishga tushmadi, sababi yuqorida. Hech narsa o'zgarmadi. Yechimi: docs/ORNATISH.md, 9-bo'lim."
 
-# Tiklash qayerda to'xtasa ham (xato, Ctrl-C, aloqa uzilishi), panel o'chiq qolmaydi.
+# --- Qayerda to'xtasa ham (xato, Ctrl-C, aloqa uzilishi), hamma narsa oldingi holiga qaytadi.
+STAGE=tayyorlash
+UNDO=
 finish() {
     result=$?
     trap - EXIT
-    if [ "$result" != 0 ]; then
-        docker compose up -d --wait || true
-        echo "Tiklash TUGAMADI. Panel ochilmasa: docs/ORNATISH.md, 9-bo'lim." >&2
+    trap '' HUP INT TERM
+    set +e
+    docker compose up -d --wait db
+    if [ "$STAGE" = almashish ]; then
+        docker compose stop app
+        ! exists tta_eski || swap tta_eski tta_yangi
+        in_app 'cd /data && if [ -d reports.eski ]; then rm -rf reports && mv reports.eski reports; fi' < /dev/null
+    fi
+    sql postgres 'DROP DATABASE IF EXISTS tta_yangi WITH (FORCE)'
+    in_app 'rm -rf /data/reports.yangi' < /dev/null
+    if [ "$STAGE" = tayyorlash ]; then
+        echo "Tiklanmadi. Hozirgi ma'lumot o'zgarmadi." >&2
+    elif docker compose up -d --wait; then
+        echo "Tiklash CHIQMADI. Panel oldingi ma'lumoti bilan yana ishlayapti." >&2
+    else
+        echo "Tiklash CHIQMADI va panel ishga tushmadi: docs/ORNATISH.md, 9-bo'lim." >&2
+        [ -z "$UNDO" ] || echo "Tiklashdan oldingi ma'lumot shu faylda: $UNDO" >&2
     fi
     exit "$result"
 }
-docker compose up -d --wait db
 trap finish EXIT
 trap 'exit 130' HUP INT TERM
-docker compose stop app
-# KEEP_DAYS: bu yerda eski nusxalar o'chirilmaydi, chunki tiklanayotgan faylning o'zi ham eski bo'lishi mumkin.
-[ -n "${NO_BACKUP:-}" ] || KEEP_DAYS=99999 sh deploy/backup.sh
 
-# Nusxa yangi, bo'sh bazaga o'qiladi. Buzuq bo'lib chiqsa, hozirgi ma'lumot joyida qoladi. Hozirgi baza ustiga
-# yozilsa, unda yangiroq versiyaning jadvallari qolib ketar va panel qayta ishga tusha olmas edi.
-sql postgres 'DROP DATABASE IF EXISTS tta_yangi'
-sql postgres 'DROP DATABASE IF EXISTS tta_eski'
+# --- Tayyorlash. Joy tugab qolsa, hozirgi baza ham to'xtaydi, shuning uchun oldindan qaraladi: tiklangan baza
+# nusxa faylidan 10 baravar katta, jurnali ham shuncha.
+NEED_KB=$(sql postgres "SELECT coalesce(sum(pg_database_size(oid)), 0)::bigint / 4096 FROM pg_database WHERE datname = 'tta'")
+NEED_KB=$((NEED_KB + $(wc -c < "$FILE") * 20 / 1024 + 100 * 1024))
+FREE_KB=$(docker compose exec -T db df -Pk /var/lib/postgresql/data < /dev/null | awk 'NR == 2 { print $4 }')
+[ "$FREE_KB" -ge "$NEED_KB" ] ||
+    fail "Diskda joy yetmaydi: $((FREE_KB / 1024)) MB bor, $((NEED_KB / 1024)) MB kerak. Joy ochish: docs/ORNATISH.md, 9-bo'lim."
+
+echo "Nusxa o'qilyapti va tekshirilyapti. Hozircha hech narsa o'zgarmaydi."
+FOREIGN="Bu fayl buzuq, chala ko'chirilgan yoki boshqa dasturniki: $FILE"
+sql postgres 'DROP DATABASE IF EXISTS tta_yangi WITH (FORCE)'
 sql postgres 'CREATE DATABASE tta_yangi'
-if ! docker compose exec -T db pg_restore -U tta -d tta_yangi --no-owner --exit-on-error < "$FILE" ||
-    ! USERS=$(sql tta_yangi 'SELECT count(*) FROM users') || [ "$USERS" = 0 ]; then
-    sql postgres 'DROP DATABASE tta_yangi'
-    echo "Bu fayl buzuq, bo'sh yoki boshqa dasturniki. Hozirgi ma'lumot o'zgarmadi." >&2
-    exit 1
+docker compose exec -T db pg_restore -U tta -d tta_yangi --no-owner --no-privileges --exit-on-error < "$FILE" || fail "$FOREIGN"
+# Panel ishga tushayotganda nima qilsa, shu yerda ham o'sha bajariladi: eski nusxa yangilanadi, begonasi o'tmaydi.
+# shellcheck disable=SC2016 # DATABASE_URL konteyner ichida ochiladi: parol bu yerda ko'rinmaydi
+if ! LOG=$(in_app 'DATABASE_URL="${DATABASE_URL%/*}/tta_yangi" sh /usr/local/bin/panel-entrypoint true' < /dev/null 2>&1); then
+    sql tta_yangi 'SELECT count(*) FROM voucher_citizens' > /dev/null 2>&1 || fail "$FOREIGN"
+    case "$LOG" in
+        *"Can't locate revision"*) fail "Nusxa panelning yangiroq versiyasidan olingan. Avval panelni yangilang (sh deploy/update.sh), keyin tiklang." ;;
+        *) fail "$LOG
+Nusxa panelning shu versiyasiga moslanmadi, sababi yuqorida." ;;
+    esac
 fi
-# Ikkala nom bitta amalda almashadi: orada bazasiz payt bo'lmaydi.
-sql postgres 'ALTER DATABASE tta RENAME TO tta_eski; ALTER DATABASE tta_yangi RENAME TO tta'
-sql postgres 'DROP DATABASE tta_eski'
-[ -z "$REPORTS" ] || docker compose run --rm --no-deps -T --entrypoint sh app \
-    -c 'rm -rf /data/reports && tar -C /data -xf -' < "$REPORTS"
+COUNT="SELECT count(*) || ' ta lid (oxirgisi ' || coalesce(max(received_day)::text, 'yo''q') || '), ' ||
+    (SELECT count(*) FROM users) || ' ta foydalanuvchi' FROM leads"
+RESTORED=$(sql tta_yangi "$COUNT") || fail "$FOREIGN"
+case "$RESTORED" in *", 0 ta "*) fail "Nusxa bo'sh: unda birorta ham foydalanuvchi yo'q." ;; esac
+sql tta_yangi 'VACUUM ANALYZE' # busiz birinchi daqiqalarda sahifalar sekin ochilardi
+[ -z "$REPORTS" ] || in_app 'cd /data && rm -rf reports.yangi && mkdir reports.yangi && tar -C reports.yangi --strip-components=1 -xf -' < "$REPORTS"
 
-# Eski versiyadan olingan nusxani panel ishga tushayotganda o'zi yangilaydi.
+# --- Savol
+echo "Nusxada: $RESTORED."
+echo "Hozir panelda: $(sql tta "$COUNT" 2> /dev/null || echo "o'qib bo'lmadi")."
+[ "$(sql tta "SELECT count(*) FROM import_batches WHERE status = 'running'" 2> /dev/null || echo 0)" = 0 ] ||
+    echo "Diqqat: hozir import ketyapti, u uziladi."
+printf "Hozirgi ma'lumot nusxadagisi bilan almashadi. Davom etish uchun katta harflar bilan HA deb yozing: "
+read -r ANSWER || ANSWER=
+[ "$ANSWER" = "HA" ] || fail "Bekor qilindi."
+
+# --- Almashtirish
+STAGE=toxtagan
+echo "Panel to'xtatilyapti, hozirgi holatdan nusxa olinyapti. Oynani yopmang."
+docker compose stop app
+if [ -z "${NO_BACKUP:-}" ]; then
+    NESTED=1 LABEL=tiklashdan-oldin sh deploy/backup.sh
+    UNDO=$(find backups -maxdepth 1 -name 'baza_2*_tiklashdan-oldin.dump' | sort | tail -n 1)
+fi
+sql postgres 'DROP DATABASE IF EXISTS tta_eski WITH (FORCE)' # elektr o'chib, yarmida qolgan tiklashdan
+in_app 'rm -rf /data/reports.eski' < /dev/null
+STAGE=almashish
+swap tta_yangi tta_eski
+[ -z "$REPORTS" ] || in_app 'cd /data && mkdir -p reports && mv reports reports.eski && mv reports.yangi reports' < /dev/null
+echo "Panel tiklangan ma'lumot bilan ishga tushyapti, bir-ikki daqiqa kuting."
 docker compose up -d --wait
-echo "Tiklandi: $(sql tta 'SELECT count(*) FROM leads') ta lid, $USERS ta foydalanuvchi. Panelni ochib, raqamlarni tekshiring."
+
+# --- Panel tiklangan baza bilan ishlayapti: eskisi endi kerak emas
+trap - EXIT
+trap '' HUP INT TERM
+set +e
+in_app 'rm -rf /data/reports.eski' < /dev/null
+echo "Tiklandi: $RESTORED. Panelni ochib, raqamlarni tekshiring."
+if [ -n "$UNDO" ]; then
+    sql postgres 'DROP DATABASE tta_eski'
+    echo "Oldingi holatga qaytmoqchi bo'lsangiz: sh deploy/restore.sh $UNDO"
+else
+    echo "Oldingi baza o'chirilmadi: u tta_eski nomi bilan turibdi, keyingi tiklashda o'chadi."
+fi

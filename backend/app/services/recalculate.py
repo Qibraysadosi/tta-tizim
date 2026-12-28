@@ -214,9 +214,7 @@ def recompute(db: Session, changes: Collection[Change]) -> None:
     sheet_rows: list[int] = []
     citizens: list[int] = []
     if changed & {Change.COURSES, Change.DISTRICTS, Change.CARDS}:
-        leads = _read_cards(db, known, settings)
-    if changed & {Change.COURSES, Change.DISTRICTS}:
-        leads.update(_look_up_given_leads(db, known))
+        leads = _read_cards(db, known, settings) | _look_up_given_leads(db, known, settings)
     if changed & {Change.COURSES, Change.DISTRICTS, Change.INSTITUTIONS}:
         citizens = _look_up_citizens(db, known)
     if Change.COURSES in changed:
@@ -289,23 +287,48 @@ def _read_cards(db: Session, known: Dictionaries, settings: AppSettings) -> set[
     return changed
 
 
-def _look_up_given_leads(db: Session, known: Dictionaries) -> list[int]:
-    """Leads that did not come from a file. Their fields may have been given ready-made by a bot, which knows
-    better than the text of the card, so the stored course and district are only looked up again."""
+def _look_up_given_leads(db: Session, known: Dictionaries, settings: AppSettings) -> set[int]:
+    """Leads that a bot has sent. Returns those that have changed.
+
+    Their cards are read again like those of an import, but the fields that the bot has stated itself stay:
+    `LeadWriter` knows which ones. Without a card there is only the stored course and district to look up.
+    """
     query = select(
         Lead.id,
+        Lead.external_id,
+        Lead.thread_external_id,
+        Lead.received_at,
+        Lead.raw_text,
         Lead.raw_course,
         Lead.course_id,
         Lead.extra_course_ids,
         Lead.raw_district,
         Lead.district_id,
-    )
+    ).where(Lead.import_batch_id.is_(None))
 
     def values(row: Row[Any]) -> Values:
         district_id = known.districts.find(row.raw_district) if row.raw_district else row.district_id
         return {**_courses_of(row, known), "district_id": district_id}
 
-    return _rewrite(db, Lead, query.where(Lead.import_batch_id.is_(None)), values)
+    def draft(row: Row[Any]) -> LeadDraft:
+        card = parse_card(row.raw_text, settings.cards)
+        return LeadDraft.from_card(
+            place_words(card, known.courses, known.districts),
+            external_id=row.external_id,
+            thread_external_id=row.thread_external_id,
+            received_at=row.received_at,
+            raw_text=row.raw_text,
+            source=guess_source(row.raw_text, formats=settings.cards),
+            is_reading=True,
+            is_source_guess=True,
+        )
+
+    changed = set(_rewrite(db, Lead, query.where(Lead.raw_text == ""), values))
+    for rows in _in_chunks(db, query.where(Lead.raw_text != ""), Lead):
+        writer = LeadWriter(db, known, settings)
+        writer.upsert_leads([draft(row) for row in rows])
+        changed |= writer.touched
+    return changed
 
 
 def _read_events(db: Session, known: Dictionaries, settings: AppSettings) -> None:

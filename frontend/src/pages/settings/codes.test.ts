@@ -50,9 +50,9 @@ test("refusals of the settings, the dictionaries and the accounts", () => {
     "telegram_username_taken",
   ];
   expect(codes).toEqual(expect.arrayContaining(["spelling_taken", "last_admin", "settings_invalid", "body_too_large"]));
-  // Refusals of the sign-in itself never reach these pages.
-  const signIn = ["login_failed", "telegram_not_configured", "telegram_not_linked", "too_many_attempts"];
-  expect(missing(codes.filter((code) => !signIn.includes(code)), "error.")).toEqual([]);
+  // Refusals of the sign-in itself and of a script's token never reach these pages.
+  const elsewhere = ["login_failed", "telegram_not_configured", "telegram_not_linked", "too_many_attempts", "token_invalid"];
+  expect(missing(codes.filter((code) => !elsewhere.includes(code)), "error.")).toEqual([]);
 });
 
 test("why a recalculation has stopped", () => {

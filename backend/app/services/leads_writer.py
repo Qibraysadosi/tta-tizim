@@ -11,12 +11,12 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
-from typing import Any
+from typing import Any, TypeGuard
 
-from sqlalchemy import delete, insert, or_, select, update
+from sqlalchemy import and_, delete, insert, or_, select, update
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.orm import Session
 
@@ -27,7 +27,7 @@ from app.models import Lead, LeadEvent, LeadPhone
 from app.models.enums import EventKind, LeadStatus, ParseState, SourceCode
 from app.services.app_settings import AppSettings
 from app.services.dictionaries import Dictionaries
-from app.services.leads_card import ParsedCard
+from app.services.leads_card import ParsedCard, with_stated
 from app.services.normalize import PhoneValue, parse_name
 
 CHUNK = 1000
@@ -38,6 +38,20 @@ IDENTITY = ("external_id", "thread_external_id", "received_at", "received_day")
 # Without this option SQLAlchemy sends a separate INSERT for every combination of empty columns.
 ONE_INSERT = {"render_nulls": True}
 JUST_POSTED = timedelta(minutes=1)  # nobody calls a lead that fast: such a time tells nothing
+SAME_ACT = timedelta(
+    minutes=1
+)  # nor twice in a minute: a bot and an export may tell slightly different times
+
+# A bot may know more than the card says. The fields that it has stated differently are remembered in
+# `parse_format`, for example "api+name+district": an export that brings the same card must not wipe them out.
+API = "api"
+STATED = {
+    "name": "raw_name",
+    "phones": "phones",
+    "age": "age",
+    "district": "raw_district",
+    "course": "raw_course",
+}
 
 _EMOJI_VARIANT = re.compile("[\ufe00-\ufe0f\U0001f3fb-\U0001f3ff]")
 
@@ -66,6 +80,10 @@ class LeadDraft:
     parse_format: str | None = None
     # The copy of a channel post in the discussion group. While only the copy is known, both ids are equal.
     thread_external_id: str | None = None
+    # The fields were only read from the card: what the sender of the lead has stated wins over them.
+    is_reading: bool = False
+    # The source was judged by the look of the card: it only replaces an unknown one.
+    is_source_guess: bool = False
 
     @classmethod
     def from_card(cls, card: ParsedCard, **values: Any) -> LeadDraft:
@@ -182,6 +200,7 @@ _EVENT_COLUMNS = (
     LeadEvent.raw_actor_id,
     LeadEvent.removed_at,
 )
+_ACTOR = ("operator_id", "operator_inferred", "raw_actor", "raw_actor_id")
 _FILE_TEXTS = {
     column.key: column.type
     for column in (*_LEAD_COLUMNS, *_EVENT_COLUMNS, LeadPhone.raw)
@@ -196,6 +215,7 @@ class _LeadRows:
 
     lead: Values
     phones: list[Values] | None
+    batch_id: int | None
 
 
 class LeadWriter:
@@ -232,13 +252,17 @@ class LeadWriter:
             if final[draft.external_id] is not draft:
                 outcomes.append(Outcome.UNCHANGED)
                 continue
-            rows = _LeadRows(self._lead_values(draft), self._phone_values(draft.phones))
             row = stored.get(draft.external_id) or stored.get(draft.thread_external_id or "")
+            if row is not None and draft.is_reading:
+                draft = _with_what_was_stated(draft, row, phones[row["id"]])
+            # A lead with stated fields belongs to no import: read from its card again, it would lose them.
+            batch_id = None if _is_stated(draft.parse_format) else self.batch_id
+            rows = _LeadRows(self._lead_values(draft), self._phone_values(draft.phones), batch_id)
             if row is None:
                 new[draft.external_id] = rows
                 outcomes.append(Outcome.NEW)
                 continue
-            _keep_known(rows.lead, row, self._unknown_source)
+            _keep_known(rows.lead, row, self._unknown_source, is_guess=draft.is_source_guess)
             if not refresh:
                 rows.lead = {**row, **{key: rows.lead[key] for key in IDENTITY}}
             numbers = [(phone["raw"], phone["e164"]) for phone in rows.phones or ()]
@@ -255,7 +279,7 @@ class LeadWriter:
     def _stored_leads(self, drafts: Iterable[LeadDraft]) -> dict[str, RowMapping]:
         """Known leads by both of their ids."""
         ids = {i for draft in drafts for i in (draft.external_id, draft.thread_external_id) if i}
-        query = select(Lead.id, *_LEAD_COLUMNS).where(
+        query = select(Lead.id, Lead.import_batch_id, *_LEAD_COLUMNS).where(
             or_(Lead.external_id.in_(ids), Lead.thread_external_id.in_(ids))
         )
         stored: dict[str, RowMapping] = {}
@@ -329,19 +353,22 @@ class LeadWriter:
         return values | cut
 
     def _save_leads(self, new: dict[str, _LeadRows], changed: dict[int, _LeadRows]) -> None:
-        batch = {"import_batch_id": self.batch_id}
         phones: list[Values] = []
         if new:
             inserted = self.db.execute(
                 insert(Lead).returning(Lead.id, Lead.external_id),
-                [rows.lead | batch for rows in new.values()],
+                [rows.lead | {"import_batch_id": rows.batch_id} for rows in new.values()],
                 execution_options=ONE_INSERT,
             )
             for lead_id, external_id in inserted:
                 self.touched.add(lead_id)
                 phones += [phone | {"lead_id": lead_id} for phone in new[external_id].phones or ()]
         if changed:
-            self.db.execute(update(Lead), [rows.lead | batch | {"id": i} for i, rows in changed.items()])
+            changes = [
+                rows.lead | {"id": lead_id, "import_batch_id": rows.batch_id}
+                for lead_id, rows in changed.items()
+            ]
+            self.db.execute(update(Lead), changes)
             self.touched |= changed.keys()
             renewed = {lead_id: rows.phones for lead_id, rows in changed.items() if rows.phones is not None}
             if renewed:
@@ -358,22 +385,43 @@ class LeadWriter:
         )
 
     def _write_events(self, drafts: list[EventDraft], refresh: bool) -> list[Outcome]:
-        final = {draft.external_id: draft for draft in drafts}
+        final = {_moment_key(draft): draft for draft in drafts}
         leads = self.lead_ids({draft.lead_external_id for draft in drafts})
-        query = select(LeadEvent.id, *_EVENT_COLUMNS).where(LeadEvent.external_id.in_(final))
-        stored = {row["external_id"]: row for row in self.db.execute(query).mappings()}
-        plan = _EventPlan()
+        plan = _EventPlan(self._stored_events(drafts, leads))
         outcomes: list[Outcome] = []
         for draft in drafts:
             lead_id = leads.get(draft.lead_external_id)
             if lead_id is None:
                 outcomes.append(Outcome.NO_LEAD)
-            elif final[draft.external_id] is not draft or (draft.external_id in stored and not refresh):
+            elif final[_moment_key(draft)] is not draft or (draft.external_id in plan.rows and not refresh):
                 outcomes.append(Outcome.UNCHANGED)
+            elif draft.kind == EventKind.REACTION:
+                outcomes.append(plan.put_reaction(self._event_values(draft, lead_id), stands=False))
             else:
-                outcomes.append(plan.put(stored.get(draft.external_id), self._event_values(draft, lead_id)))
+                outcomes.append(plan.put(self._event_values(draft, lead_id)))
         self._save_events(plan)
         return outcomes
+
+    def _stored_events(self, drafts: Sequence[EventDraft], leads: Mapping[str, int]) -> list[RowMapping]:
+        """What is known under the ids of these events. A reaction may have been set at several times, so all
+        others under the same leads are needed, too, and whatever stands in the way of an id that one of them
+        may get now, even under another lead."""
+        query = select(LeadEvent.id, *_EVENT_COLUMNS)
+        ids = {key for draft in drafts for key in (draft.external_id, _moment_key(draft))}
+        rows = list(self.db.execute(query.where(LeadEvent.external_id.in_(ids))).mappings())
+        reactions = {draft.lead_external_id for draft in drafts if draft.kind == EventKind.REACTION}
+        if reactions:
+            lead_ids = {leads[i] for i in reactions if i in leads} | {row["lead_id"] for row in rows}
+            others = query.where(
+                or_(
+                    and_(LeadEvent.lead_id.in_(lead_ids), LeadEvent.kind == EventKind.REACTION),
+                    LeadEvent.external_id.in_(
+                        {_earlier_id(row["external_id"], row["occurred_at"]) for row in rows}
+                    ),
+                )
+            )
+            rows += [row for row in self.db.execute(others).mappings() if row["external_id"] not in ids]
+        return rows
 
     def lead_ids(self, external_ids: Collection[str]) -> dict[str, int]:
         """Ids of the leads known under these external ids (of the post or of its copy)."""
@@ -440,7 +488,7 @@ class LeadWriter:
         if plan.dropped:
             self.db.execute(delete(LeadEvent).where(LeadEvent.id.in_(plan.dropped)))
         if plan.changed:  # before the new ones: a renamed row makes room for a row with its old id
-            self.db.execute(update(LeadEvent), [values | batch for values in plan.changed])
+            self.db.execute(update(LeadEvent), [values | batch for values in plan.changed.values()])
         if plan.new:
             rows = [values | batch for values in plan.new]
             self.db.execute(insert(LeadEvent), rows, execution_options=ONE_INSERT)
@@ -466,7 +514,7 @@ class LeadWriter:
         stored: defaultdict[int, list[RowMapping]] = defaultdict(list)
         for row in self.db.execute(query).mappings():
             stored[row["lead_id"]].append(row)
-        plan = _EventPlan()
+        plan = _EventPlan(row for rows in stored.values() for row in rows)
         for snapshot in snapshots:
             lead_id = leads.get(snapshot.lead_external_id)
             if lead_id is None:
@@ -485,6 +533,9 @@ class LeadWriter:
 
         A lead has two messages, the channel post and its copy in the group. Nameless reactions of one are
         dropped when somebody is named for the same emoji on the other: it is most likely the same act.
+
+        A bot reports reactions as they are set. Those that are later than the last moment of the export are
+        not missing from it because they were taken off: they stay.
         """
         prefix = f"{snapshot.message_external_id}{REACTION_MARK}"
         here = {row["external_id"]: row for row in rows if row["external_id"].startswith(prefix)}
@@ -497,9 +548,11 @@ class LeadWriter:
         for reaction in snapshot.reactions:
             is_named_elsewhere = emoji_key(reaction.emoji) in named_elsewhere
             drafts, kept = _standing(snapshot, reaction, here, is_named_elsewhere)
+            standing |= kept
             for draft in drafts:
-                plan.put_reaction(here.get(draft.external_id), self._event_values(draft, lead_id))
-            standing |= kept | {draft.external_id for draft in drafts}
+                values = self._event_values(draft, lead_id)
+                plan.put_reaction(values, stands=True)
+                standing.add(values["external_id"])  # another one when the reaction was set again since
         named = {emoji_key(reaction.emoji) for reaction in snapshot.reactions if reaction.people}
         gone = 0
         for row in rows:
@@ -507,8 +560,8 @@ class LeadWriter:
                 continue
             if row["raw_actor_id"] is None and _emoji_of(row) in named:
                 plan.drop(row)
-            elif row["external_id"] in here and row["removed_at"] is None:
-                plan.rewrite(row, removed_at=snapshot.seen_at)
+            elif row["external_id"] in here and row["removed_at"] is None and _is_seen(snapshot, row):
+                plan.rewrite(plan.rows[row["external_id"]], removed_at=snapshot.seen_at)
                 gone += 1
         return gone
 
@@ -516,8 +569,8 @@ class LeadWriter:
         """Guess who set the reactions that the source shows without a name (TZ 4.9): the author of the
         nearest comment under the same lead. Call it when all events of an import are written.
 
-        A reaction that carries the time of the post itself tells nothing about its real time, so it also
-        takes over the time of that comment.
+        A guessed time that is that of the post itself tells nothing about the real one, so such a reaction
+        also takes over the time of that comment.
         """
         for ids in chunked(sorted(self.touched), CHUNK):
             query = (
@@ -525,6 +578,7 @@ class LeadWriter:
                     LeadEvent.id,
                     LeadEvent.lead_id,
                     LeadEvent.occurred_at,
+                    LeadEvent.time_estimated,
                     LeadEvent.operator_id,
                     Lead.received_at,
                 )
@@ -545,7 +599,7 @@ class LeadWriter:
                     key=lambda comment: abs(comment[0] - row.occurred_at),
                     default=(row.occurred_at, None),
                 )
-                if row.occurred_at - row.received_at > JUST_POSTED:
+                if not row.time_estimated or row.occurred_at - row.received_at > JUST_POSTED:
                     at = row.occurred_at
                 if (at, operator_id) != (row.occurred_at, row.operator_id):
                     changes.append(
@@ -588,7 +642,11 @@ def _standing(
     earlier = [
         row
         for key, row in stored.items()
-        if key.startswith(prefix) and key not in people and row["raw_actor_id"] and not row["removed_at"]
+        if key.startswith(prefix)
+        and key not in people
+        and row["raw_actor_id"]
+        and not row["removed_at"]
+        and _is_seen(snapshot, row)
     ]
     earlier.sort(key=lambda row: row["occurred_at"], reverse=True)
     kept = {row["external_id"] for row in earlier[:unnamed]}
@@ -611,51 +669,111 @@ def _standing(
     return drafts, kept
 
 
-@dataclass(slots=True)
-class _EventPlan:
-    """Rows to insert, to rewrite and to delete, collected for one bulk statement each."""
+def _is_seen(snapshot: ReactionSnapshot, row: RowMapping) -> bool:
+    """False for reactions that are later than the snapshot, which can tell nothing about them."""
+    return bool(row["occurred_at"] <= snapshot.seen_at)
 
-    new: list[Values] = field(default_factory=list)
-    changed: list[Values] = field(default_factory=list)
-    dropped: list[int] = field(default_factory=list)
-    leads: set[int] = field(default_factory=set)
+
+class _EventPlan:
+    """Rows to insert, to rewrite and to delete, collected for one bulk statement each.
+
+    `rows` are the events as they will be, by their external ids; those with an `id` are stored already.
+    """
+
+    def __init__(self, rows: Iterable[RowMapping]) -> None:
+        self.rows: dict[str, Values] = {row["external_id"]: dict(row) for row in rows}
+        self.new: list[Values] = []
+        self.changed: dict[int, Values] = {}
+        self.dropped: list[int] = []
+        self.leads: set[int] = set()
 
     @property
     def size(self) -> int:
         return len(self.new) + len(self.changed) + len(self.dropped)
 
-    def put(self, row: RowMapping | None, values: Values) -> Outcome:
+    def put(self, values: Values) -> Outcome:
+        """Add an event, or bring the known one with this id up to date."""
+        row = self.rows.get(values["external_id"])
         if row is None:
             self.new.append(values)
+            self.rows[values["external_id"]] = values
             self.leads.add(values["lead_id"])
             return Outcome.NEW
         if values["time_estimated"]:  # an estimate never replaces what is already known
             values |= {key: row[key] for key in ("occurred_at", "occurred_day", "time_estimated")}
-        if values["raw_actor"] is None and values["raw_actor_id"] is None:
-            values |= {key: row[key] for key in ("operator_id", "operator_inferred")}
+        # Neither does a source that knows less about the person: a nameless one, or a bot that has only the
+        # @username while an export has told the id.
+        if values["raw_actor_id"] is None and (row["raw_actor_id"] or values["raw_actor"] is None):
+            values |= {key: row[key] for key in _ACTOR}
         if _same(row, values):
             return Outcome.UNCHANGED
         self.rewrite(row, **values)
         return Outcome.UPDATED
 
-    def put_reaction(self, row: RowMapping | None, values: Values) -> None:
-        """A person can take a reaction off and set it again, usually after another call. The first time then
-        stays in the history under another id."""
-        is_exact = row is not None and not (row["time_estimated"] or values["time_estimated"])
-        if row is not None and is_exact and values["occurred_at"] > row["occurred_at"]:
-            first_id = f"{row['external_id']}@{int(row['occurred_at'].timestamp())}"
-            self.rewrite(row, external_id=first_id, removed_at=row["removed_at"] or values["occurred_at"])
-            row = None
-        self.put(row, values)
+    def put_reaction(self, values: Values, *, stands: bool) -> Outcome:
+        """A person can take a reaction off and set it again, usually after another call. Only the latest time
+        keeps the id, in whatever order they become known. The earlier ones stay in the history under
+        `<id>@<unix time>`: the first answer to a lead must not move.
 
-    def rewrite(self, row: RowMapping, **values: Any) -> None:
-        changed = {**row, **values}
-        self.changed.append(changed)
-        self.leads |= {row["lead_id"], changed["lead_id"]}
+        An export shows what `stands` under the message. A bot only tells that the reaction was set: when it
+        repeats that, the reaction does not come back if an export has shown since that it was taken off.
+        """
+        row = self.rows.get(values["external_id"])
+        is_exact = row is not None and not (row["time_estimated"] or values["time_estimated"])
+        if row is None or row["kind"] != EventKind.REACTION or not is_exact:
+            return self.put(values)
+        at, known_at = values["occurred_at"], row["occurred_at"]
+        if not stands and row["removed_at"] and at <= row["removed_at"]:
+            values["removed_at"] = row["removed_at"]
+        if abs(at - known_at) <= SAME_ACT:
+            # The time in an export is that of Telegram, but a bot may have looked at its own clock.
+            if not stands:
+                values |= {key: row[key] for key in ("occurred_at", "occurred_day", "removed_at")}
+        elif at < known_at:
+            self._put_earlier(values)
+        elif (earlier_id := _earlier_id(row["external_id"], known_at)) not in self.rows:
+            self.rewrite(row, external_id=earlier_id, removed_at=min(row["removed_at"] or at, at))
+        return self.put(values)
+
+    def _put_earlier(self, values: Values) -> None:
+        """Prepare a reaction that was set again since: it ended before the next time, and the one before it
+        ended before this one."""
+        own_id, at = values["external_id"], values["occurred_at"]
+        values["external_id"] = _earlier_id(own_id, at)
+        if known := self.rows.get(values["external_id"]):
+            values["removed_at"] = known["removed_at"]
+            return
+        times = [row for key, row in self.rows.items() if key == own_id or key.startswith(f"{own_id}@")]
+        values["removed_at"] = min(row["occurred_at"] for row in times if row["occurred_at"] > at)
+        for row in times:
+            if row["occurred_at"] < at and (row["removed_at"] is None or row["removed_at"] > at):
+                self.rewrite(row, removed_at=at)
+
+    def rewrite(self, row: Values, **values: Any) -> None:
+        self.leads |= {row["lead_id"], (row | values)["lead_id"]}
+        del self.rows[row["external_id"]]
+        row |= values
+        self.rows[row["external_id"]] = row
+        if "id" in row:
+            self.changed[row["id"]] = row
 
     def drop(self, row: RowMapping) -> None:
         self.dropped.append(row["id"])
         self.leads.add(row["lead_id"])
+
+
+def _unix(moment: datetime) -> int:
+    return int(moment.timestamp())
+
+
+def _earlier_id(external_id: str, moment: datetime) -> str:
+    return f"{external_id}@{_unix(moment)}"
+
+
+def _moment_key(draft: EventDraft) -> str:
+    """Drafts with the same key tell about the same act; a reaction may have been set at several times."""
+    is_reaction = draft.kind == EventKind.REACTION
+    return _earlier_id(draft.external_id, draft.occurred_at) if is_reaction else draft.external_id
 
 
 def emoji_key(emoji: str | None) -> str:
@@ -672,15 +790,46 @@ def _person_id(raw: str | None) -> str | None:
     return (raw or "").removeprefix("user") or None
 
 
-def _same(row: RowMapping, values: Values) -> bool:
+def _same(row: Mapping[Any, Any], values: Values) -> bool:
     return all(row[key] == value for key, value in values.items())
 
 
-def _keep_known(values: Values, row: RowMapping, unknown_source: int) -> None:
-    """A copy in the discussion group never overrides what the channel post itself has told."""
+def stated_format(names: Collection[str]) -> str:
+    """`parse_format` of a lead whose sender has stated these fields (keys of `STATED`)."""
+    return "+".join((API, *names))
+
+
+def _is_stated(parse_format: str | None) -> TypeGuard[str]:
+    return parse_format is not None and parse_format.startswith(f"{API}+")
+
+
+def _with_what_was_stated(
+    draft: LeadDraft, row: RowMapping, phones: Sequence[tuple[str, str | None]]
+) -> LeadDraft:
+    """The reading of a card, completed by the fields that the sender of the lead has stated.
+
+    When nothing tells which ones these are, everything that is stored may be: only gaps are filled.
+    """
+    if row["import_batch_id"] is not None:
+        return draft
+    known: str | None = row["parse_format"]
+    names = known.split("+") if _is_stated(known) else [] if known else [*STATED]
+    stored = dict(row) | {"phones": [PhoneValue(raw, e164) for raw, e164 in phones]}
+    stated = {name: stored[column] for name, column in STATED.items() if name in names and stored[column]}
+    if not stated:
+        return draft
+    fields: dict[str, Any] = {STATED[name]: value for name, value in stated.items()}
+    read: dict[str, Any] = {column: getattr(draft, column) for column in STATED.values()}
+    state = with_stated(ParsedCard(**read), fields).state
+    return replace(draft, **fields, parse_state=state, parse_format=stated_format(stated))
+
+
+def _keep_known(values: Values, row: RowMapping, unknown_source: int, *, is_guess: bool) -> None:
+    """A copy in the discussion group never overrides what the channel post itself has told, and a guess never
+    the source that a bot or the user has named."""
     if values["thread_external_id"] is None:
         values["thread_external_id"] = row["thread_external_id"]
     if values["external_id"] == values["thread_external_id"]:
         values |= {key: row[key] for key in ("external_id", "received_at", "received_day")}
-    if values["source_id"] == unknown_source:
+    if values["source_id"] == unknown_source or (is_guess and row["source_id"] != unknown_source):
         values["source_id"] = row["source_id"]

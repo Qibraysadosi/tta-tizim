@@ -104,6 +104,8 @@ Eksportda postni qaysi bot yozgani yo'q. Shuning uchun manba kartochkaning ko'ri
 
 Instagram botining haqiqiy kartochkasi ko'rilmagan ([SAVOLLAR.md](../SAVOLLAR.md), 6-savol) — bu qator taxmin.
 
+Taxmin faqat noma'lum («Boshqa») manbaning o'rniga yoziladi. Bot [kirish API si](API.md) orqali manbani aniq aytgan bo'lsa, eksport uni almashtirmaydi. Bot aytgan ism, telefon, yosh, tuman va kurs ham saqlanib qoladi.
+
 ### Post va nusxasi qanday ulanadi
 
 Telegram har bir kanal postini guruhga o'zi ko'chiradi, izohlar shu nusxa ostida yoziladi. Faylda nusxaning qaysi **kanaldan** ekani bor, qaysi **postdan** ekani yo'q. Panel ularni matni bir xilligi va vaqti yaqinligi (5 daqiqagacha) bo'yicha ulaydi. Matn ikki eksport orasida tahrirlangan bo'lsa, vaqti 10 soniya ichida turgan yagona post olinadi. Bir odam bir xil formani ikki marta yuborsa, ikkita lid qoladi.
@@ -115,6 +117,7 @@ Izohga yozilgan javoblar ham, rasmga yozilgan javoblar ham shu lidning izohi. Av
 - Ma'nosi Sozlamalardagi jadvaldan olinadi. Jadvalda yo'q reaksiya ham saqlanadi, lekin holat bermaydi. Izohga qo'yilgan reaksiya hisobga olinmaydi.
 - Keyingi eksportda yo'qolgan reaksiya tarixda «olib tashlangan» bo'lib qoladi, qayta paydo bo'lsa tiklanadi. O'sha odam o'sha belgini keyinroq qayta qo'ysa (masalan, ikkinchi qo'ng'iroqdan keyin 🆒), birinchi vaqti ham saqlanadi.
 - Bir xil reaksiya kanal postida ham, nusxasida ham ko'rinsa, bir marta sanaladi.
+- Bot kirish API si orqali jonli yuborgan reaksiya eksportdagi eng oxirgi vaqtdan keyin qo'yilgan bo'lsa, unga tegilmaydi: fayl u haqda hali bilmaydi.
 
 ### Eskiroq fayl yuklansa
 

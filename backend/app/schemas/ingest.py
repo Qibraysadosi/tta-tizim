@@ -56,7 +56,9 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_TE
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)]
 PhoneText = Annotated[str, StringConstraints(max_length=120)]
 # Not a status code such as "keladi": which emoji means what is decided in the settings of the panel.
-Emoji = Annotated[str, StringConstraints(strip_whitespace=True, max_length=32, pattern=r"^[^\p{L}\p{N}\s]*$")]
+Emoji = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=32, pattern=r"^[^\p{L}\p{N}\p{Cc}\s]*$")
+]
 Actor = Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)]
 
 

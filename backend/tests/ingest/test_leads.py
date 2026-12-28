@@ -60,7 +60,8 @@ def test_only_fields_without_a_card(bot: Bot, db: Session) -> None:
     fields = BARE | {"full_name": "Jasur Aliyev", "phones": ["00 222 33 44"], "course": "massaj, vizaj"}
     assert counts(bot.leads(fields)) == (1, 0, 0)
     stored = lead(db, "sayt:1")
-    assert (stored.raw_text, stored.parse_state, stored.parse_format) == ("", ParseState.OK, None)
+    assert (stored.raw_text, stored.parse_state) == ("", ParseState.OK)
+    assert stored.parse_format == "api+name+phones+course"  # what the sender has said itself
     assert stored.source.code == SourceCode.OTHER
     assert stored.course
     assert (stored.course.name, len(stored.extra_course_ids)) == ("Massaj", 1)
@@ -195,13 +196,17 @@ def test_texts_that_a_database_cannot_store(bot: Bot, db: Session) -> None:
 
 
 def test_long_line_without_labels_does_not_block_everybody(bot: Bot, db: Session) -> None:
-    """Without a limit `place_words` needs 20 seconds for it, and all other requests would have to wait."""
-    text = "Ism: Malika\nTelefon: 00 111 22 33\nmassaj\n" + "bu yerda oddiy gap yozilgan " * 48
-    start = time.perf_counter()
+    """All other requests have to wait for it. The course is found like in an import."""
+    text = (
+        "Ism: Malika\nTelefon: 00 111 22 33\nsalom men massaj kursiga yozilmoqchi edim " + "yana gap " * 200
+    )
+    start = time.process_time()
     assert counts(bot.leads(BARE | {"raw_text": text})) == (1, 0, 0)
-    assert time.perf_counter() - start < 5
+    assert time.process_time() - start < 5
     stored = lead(db, "sayt:1")
-    assert (stored.raw_name, stored.raw_course, stored.raw_text) == ("Malika", "massaj", text.strip())
+    assert (stored.raw_name, stored.raw_text) == ("Malika", text.strip())
+    assert stored.course
+    assert stored.course.name == "Massaj"
 
 
 # --- Sent again -------------------------------------------------------------------------------------------

@@ -29,19 +29,30 @@ Texnik tomondan cheklov yo'q: panel tashqi bulut xizmatlariga bog'lanmagan, hamm
 | Protsessor | 1 yadro | 2 yadro |
 | Disk | 10 GB bo'sh joy | 20 GB |
 
-Yana: Docker (Compose bilan), Git, [Caddy](https://caddyserver.com/docs/install) (HTTPS uchun) va serverga ulangan domen yoki subdomen, masalan `panel.sizning-domen.uz`. Botlar turgan serverda bular allaqachon bor bo'lsa, qayta o'rnatish shart emas: panel ularga tegmaydi.
+Yana: serverga ulangan domen yoki subdomen, masalan `panel.sizning-domen.uz`. Botlar turgan serverga ham o'rnatsa bo'ladi: panel ularga tegmaydi.
 
-Docker bor-yo'qligini tekshirish:
+Buyruqlar `root` foydalanuvchi uchun yozilgan. Serverga boshqa nom bilan kirsangiz (masalan `ubuntu`), avval `sudo -i` deb yozing.
+
+**Kerakli dasturlar.** Docker bor bo'lsa, bu buyruqlar unga tegmaydi, yo'q bo'lsa — o'rnatadi:
 
 ```sh
+apt-get update
+apt-get install -y git curl cron
+command -v docker || apt-get install -y docker.io docker-compose-v2 docker-buildx
 docker compose version
 ```
 
-Versiya 2.21 yoki undan yangi bo'lsin (panel fayllariga kerakli imkoniyat [2.20 da](https://github.com/docker/compose/releases/tag/v2.20.0) qo'shilgan). Docker yo'q yoki eski bo'lsa, rasmiy yo'riqnoma: <https://docs.docker.com/engine/install/ubuntu/>. Botlar ishlab turgan serverda Docker'ni yangilash ularni bir necha daqiqaga to'xtatadi.
+Oxirgi qatorda 2.21 yoki undan yangi versiya chiqsin (panel fayllariga kerakli imkoniyat [2.20 da](https://github.com/docker/compose/releases/tag/v2.20.0) qo'shilgan; Ubuntu 24.04 omborida 2.40, 2026-12-29 da tekshirilgan). Docker bor-u, versiya eski bo'lsa yoki chiqmasa, rasmiy yo'riqnoma: <https://docs.docker.com/engine/install/ubuntu/>. Botlar ishlab turgan serverda Docker'ni yangilash ularni bir necha daqiqaga to'xtatadi.
+
+**Xotira 4 GB dan kam bo'lsa,** diskdan 2 GB zaxira xotira (swap) ajrating. Busiz panelni yig'ish paytida xotira yetmay, serverdagi boshqa dastur ham to'xtab qolishi mumkin. Swap allaqachon bor bo'lsa, buyruq hech narsa qilmaydi:
+
+```sh
+[ -n "$(swapon --show)" ] || { fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab; }
+```
 
 ## 2. Panelni ishga tushirish
 
-Buyruqlar `root` foydalanuvchi va `/root/tta-tizim` papkasi uchun yozilgan. Papka boshqa joyda bo'lsa, yo'lni almashtiring. Har bir blok `cd /root/tta-tizim` bilan boshlanadi, uni tashlab ketmang: xuddi shu buyruq boshqa papkada, masalan bot papkasida bajarilsa, o'sha dasturga ta'sir qiladi.
+Buyruqlar `/root/tta-tizim` papkasi uchun yozilgan. Papka boshqa joyda bo'lsa, yo'lni almashtiring. Har bir blok `cd /root/tta-tizim` bilan boshlanadi, uni tashlab ketmang: xuddi shu buyruq boshqa papkada, masalan bot papkasida bajarilsa, o'sha dasturga ta'sir qiladi.
 
 **1-qadam. Kodni yuklab oling.**
 
@@ -84,24 +95,21 @@ curl http://127.0.0.1:8010/api/health
 
 ### Avval o'ylab topilgan ma'lumotda ko'rmoqchi bo'lsangiz
 
-Demo nusxa asosiy panelga aralashmaydi: bazasi ham, porti ham alohida.
+Demo nusxa asosiy panelga aralashmaydi: nomi (`-p tta-panel-demo`), bazasi va porti alohida. Avval 2-qadamdagi `.env` yaratilgan bo'lsin.
 
 ```sh
 cd /root/tta-tizim
-export COMPOSE_PROJECT_NAME=tta-panel-demo PANEL_PORT=8019
-docker compose up -d --build --wait
-docker compose exec app python -m app.cli demo
+PANEL_PORT=8019 docker compose -p tta-panel-demo up -d --build --wait
+docker compose -p tta-panel-demo exec app python -m app.cli demo
 ```
 
 Oxirgi buyruq 8 000 ta soxta lidni yuklaydi (1–2 daqiqa) va uchta hisob (`admin`, `rahbar`, `operator`) parolini ko'rsatadi. Kompyuteringizdan ko'rish: `ssh -L 8019:127.0.0.1:8019 root@SERVER_IP`, so'ng brauzerda `http://localhost:8019`.
 
-Ko'rib bo'lgach, demo nusxani bazasi bilan birga o'chiring va oynani yoping:
+Ko'rib bo'lgach, demo nusxani bazasi bilan birga o'chiring. **`-p tta-panel-demo` ni tushirib qoldirmang:** usiz bu buyruq asosiy panelning bazasini o'chiradi.
 
 ```sh
 cd /root/tta-tizim
-export COMPOSE_PROJECT_NAME=tta-panel-demo PANEL_PORT=8019
-docker compose down --volumes
-exit
+docker compose -p tta-panel-demo down --volumes
 ```
 
 ## 3. Domen va HTTPS
@@ -113,9 +121,21 @@ exit
 ```sh
 systemctl is-active caddy                                    # active — serverning o'zida
 docker ps --format '{{.Names}}  {{.Image}}' | grep -i caddy  # qator chiqsa — Docker ichida
+ss -ltnp | grep -E ':(80|443) '                              # 80 va 443-portlarni kim egallagan
 ```
 
-**3-qadam. Caddy serverning o'zida bo'lsa.** `/etc/caddy/Caddyfile` oxiriga [deploy/Caddyfile.example](../deploy/Caddyfile.example) dagi blokni qo'shing, `panel.example.uz` o'rniga o'z domeningizni yozing, so'ng: `sudo systemctl reload caddy`.
+Birinchisi `inactive` desa va ikkinchisi hech narsa ko'rsatmasa, Caddy yo'q. Uchinchisi ham bo'sh bo'lsa, uni o'rnating: `apt-get install -y caddy`. Portlarni boshqa dastur (masalan `nginx`) egallagan bo'lsa, Caddy o'rnatmang: saytlaringiz to'xtab qoladi, panelni o'sha dasturga ulashni dasturchidan so'rang.
+
+**3-qadam. Caddy serverning o'zida bo'lsa.** Birinchi qatorda o'z domeningizni yozing. Buyruqlar [namunadagi blokni](../deploy/Caddyfile.example) Caddy sozlamasiga qo'shadi, tekshiradi va to'g'ri bo'lsagina qo'llaydi.
+
+```sh
+DOMEN=panel.sizning-domen.uz
+cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.oldingi
+grep -q "$DOMEN" /etc/caddy/Caddyfile || sed "s/panel.example.uz/$DOMEN/" /root/tta-tizim/deploy/Caddyfile.example >> /etc/caddy/Caddyfile
+sudo -u caddy caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+```
+
+`Valid configuration` chiqmasa, eski sozlamani qaytaring, aks holda server qayta yonganda Caddy ishga tushmaydi: `cp /etc/caddy/Caddyfile.oldingi /etc/caddy/Caddyfile`.
 
 **3-qadam. Caddy Docker ichida bo'lsa.** Unda `127.0.0.1` — Caddy konteynerining o'zi, panel emas. Shuning uchun Caddy'ni panel tarmog'iga ulaysiz. Tarmoqni panel yaratadi, u oldin ishga tushgan bo'lsin.
 
@@ -140,9 +160,9 @@ docker ps --format '{{.Names}}  {{.Image}}' | grep -i caddy  # qator chiqsa — 
 
    Xizmatda `network_mode: host` yozilgan bo'lsa, tarmoq qo'shmang: bunday Caddy `127.0.0.1:8010` ni o'zi ko'radi.
 3. `Caddyfile` ga namunadagi blokni qo'shing, domenni yozing va `127.0.0.1:8010` o'rniga `tta-panel:8000` qo'ying.
-4. **Caddy papkasida** bajaring: `docker compose up -d`, so'ng `docker compose exec -w /etc/caddy caddy caddy reload` ([Caddy hujjati](https://caddyserver.com/docs/running)). Birinchi `caddy` — xizmat nomi, sizda boshqacha bo'lishi mumkin.
+4. **Caddy papkasida** bajaring: `docker compose up -d`, so'ng `docker compose exec -w /etc/caddy caddy caddy reload` ([Caddy hujjati](https://caddyserver.com/docs/running)). Birinchi `caddy` — xizmat nomi, sizda boshqacha bo'lishi mumkin. Xato chiqsa, `Caddyfile` ni avvalgi holiga qaytaring: server qayta yonganda Caddy buzuq fayl bilan ishga tushmaydi.
 
-**4-qadam.** Brauzerda `https://panel.sizning-domen.uz` ni oching. Sertifikatni Caddy o'zi oladi.
+**4-qadam.** Brauzerda `https://panel.sizning-domen.uz` ni oching. Sertifikatni Caddy o'zi oladi. Sahifa ochilmasa, 80 va 443-portlar yopiq bo'lishi mumkin: `ufw status` ga `active` chiqsa, `ufw allow 80/tcp && ufw allow 443/tcp`; provayder panelidagi firewall'ni ham qarang.
 
 Panelga `http://` orqali kirmang: kirish cookie'si faqat HTTPS orqali yuboriladi, sahifa yangilanganda qayta kirish so'raladi. Lokal sinov uchun `.env` da `COOKIE_SECURE=false` qilsa bo'ladi, internetda esa hech qachon.
 
@@ -164,68 +184,69 @@ cd /root/tta-tizim
 sh deploy/backup.sh
 ```
 
-Oxirida `Tayyor: …` chiqsa, nusxa olindi. `XATO: nusxa OLINMADI` chiqsa — olinmadi, sababi yuqorida yozilgan. `backups/` papkasiga ikkita fayl tushadi: `baza_….dump` va `hisobotlar_….tar`.
+Oxirida `Tayyor: … (… ta lid, … KB)` chiqsa, nusxa olindi: lidlar soni panelnikiga mosmi, qarang. `XATO … nusxa OLINMADI` chiqsa — olinmadi, sababi yuqorida yozilgan. `backups/` papkasiga ikkita fayl tushadi: `baza_….dump` va `hisobotlar_….tar`.
 
-**Har kecha avtomatik.** `crontab -e` ga shu qatorni qo'shing:
-
-```text
-0 3 * * * cd /root/tta-tizim && sh deploy/backup.sh >> backups/zaxira.log 2>&1
-```
-
-Soat 03:00 — server vaqti. Server UTC da bo'lsa (`date` buyrug'i ko'rsatadi), bu Toshkentda 08:00.
-
-**Ertasi kuni albatta tekshiring,** keyin haftada bir marta: oxirgi fayllar bugungi sana bilan turibdimi, diskda joy bormi.
+**Har kecha avtomatik.** Shu buyruqlarni bir marta bajaring (qayta bajarilsa ham zarari yo'q). Serverdagi boshqa vazifalar o'zgarmaydi:
 
 ```sh
 cd /root/tta-tizim
-ls -lh backups | tail -4
+mkdir -p backups
+(crontab -l 2>/dev/null | grep -v 'tta-tizim && sh deploy/backup.sh'; echo '0 3 * * * cd /root/tta-tizim && sh deploy/backup.sh >> backups/zaxira.log 2>&1') | crontab -
+crontab -l
+```
+
+Oxirgi buyruq ro'yxatni ko'rsatadi, unda `deploy/backup.sh` qatori bo'lsin. Soat 03:00 — server vaqti. Server UTC da bo'lsa (`date` buyrug'i ko'rsatadi), bu Toshkentda 08:00.
+
+**Ertasi kuni albatta tekshiring,** keyin haftada bir marta: nusxa olinmay qolsa, panel buni o'zi aytmaydi. Oxirgi fayllar bugungi sana bilan turibdimi, jurnalda `XATO` yo'qmi, diskda joy bormi:
+
+```sh
+cd /root/tta-tizim
+ls -lh backups | tail -n 5
+tail -n 3 backups/zaxira.log
 df -h .
 ```
 
-Fayl yo'q bo'lsa, sababi `backups/zaxira.log` da.
-
-- 14 kundan eski nusxalar o'chiriladi. 30 kun saqlash uchun **cron qatorining o'zida** `KEEP_DAYS=30 sh deploy/backup.sh` deb yozing.
-- Nusxa shu serverning o'zida tursa, server ishdan chiqqanda u ham yo'qoladi. Haftada bir marta o'z kompyuteringizga yuklab oling: `scp -r root@SERVER_IP:/root/tta-tizim/backups .` Ichida odamlarning ma'lumoti bor — ochiq joyda saqlamang.
+- 14 kundan eski nusxalar o'chiriladi, lekin eng yangi 7 tasi har doim qoladi. 30 kun saqlash uchun **cron qatorining o'zida** `KEEP_DAYS=30 sh deploy/backup.sh` deb yozing. Biror nusxa hech qachon o'chmasin desangiz, ikkala faylining nomidagi sanani so'zga almashtiring: `baza_muhim.dump` va `hisobotlar_muhim.tar`.
+- Yangi nusxa oldingilaridan ikki baravardan ham kichik chiqsa, bu ma'lumot yo'qolgan bo'lishi mumkinligini bildiradi: `DIQQAT` yoziladi va eski nusxalar o'chirilmaydi.
+- Nusxa shu serverning o'zida tursa, server ishdan chiqqanda u ham yo'qoladi. Haftada bir marta **o'z kompyuteringizda** yuklab oling: `scp -r root@SERVER_IP:/root/tta-tizim/backups .` Ichida odamlarning ma'lumoti bor — ochiq joyda saqlamang.
 - `.env` nusxaga kirmaydi. Uning **nusxasini** alohida, ishonchli joyda saqlang; faylning o'zi shu papkada qolsin.
+- Panelga yuklagan asl fayllaringiz (eksportlar) ham kirmaydi: ular importdan keyin serverdan o'chiriladi, asli o'zingizda qolsin.
 
-**Tiklash** (hozirgi ma'lumot o'rniga nusxadagisi yoziladi):
+**Tiklash** (hozirgi ma'lumot o'rniga nusxadagisi qo'yiladi). `sh deploy/restore.sh` ni faylsiz yozsangiz, bor nusxalar ro'yxati chiqadi:
 
 ```sh
 cd /root/tta-tizim
 sh deploy/restore.sh backups/baza_2026-12-22_03-00-00.dump
 ```
 
-Davom etish uchun `HA` deb yozasiz. Panel avval hozirgi holatdan ham nusxa oladi, ya'ni adashib tiklasangiz, orqaga qaytish mumkin. Yonidagi `hisobotlar_….tar` o'zi tiklanadi. Fayl buzuq yoki boshqa dasturniki bo'lsa, hozirgi ma'lumot o'zgarmaydi. Oxirida nechta lid va foydalanuvchi tiklangani yoziladi: kutganingizga mosmi, qarang.
+1. Nusxa avval alohida bazaga o'qiladi va tekshiriladi. Panel bu paytda ishlab turadi. Fayl buzuq yoki boshqa dasturniki bo'lsa, shu yerda to'xtaydi va hech narsa o'zgarmaydi.
+2. Nusxada va hozir panelda nechta lid va foydalanuvchi borligi yoziladi. Mos bo'lsa, `HA` deb yozing.
+3. Panel bir-ikki daqiqaga to'xtaydi: hozirgi holatdan ham nusxa olinadi (`baza_…_tiklashdan-oldin.dump`) va ma'lumot almashadi. Panel tiklangan ma'lumot bilan ishga tushmasa yoki aloqa uzilsa, oldingisi o'zi qaytadi.
+4. Adashib tiklagan bo'lsangiz, oxirgi qatorda oldingi holatga qaytish buyrug'i tayyor turadi.
+
+Tiklangach, **Sozlamalar → Foydalanuvchilar** ni qarab chiqing: nusxa olingandan keyin o'chirilgan hisob yana ochiq, almashtirilgan parol esa yana eskisi bo'ladi.
 
 Zaxira ishlashini bilishning yagona yo'li — tiklab ko'rish. Oyda bir marta sinab ko'ring.
 
 ## 6. Yangilash
 
-```sh
-cd /root/tta-tizim
-sh deploy/backup.sh && git pull && docker compose up -d --build --wait
-```
-
-Bitta qatorda yozing: nusxa olinmasa, yangilanish ham boshlanmaydi. Baza tuzilishi o'zgargan bo'lsa, panel ishga tushganda o'zi yangilaydi.
-
-**Oldingi versiyaga qaytish.** Yangilashdan keyin kiritilgan ma'lumot yo'qoladi.
+Yangi versiya chiqqanda, lekin kamida oyda bir marta: Python va PostgreSQL ning xavfsizlik tuzatishlari ham shu buyruq bilan keladi.
 
 ```sh
 cd /root/tta-tizim
-git reflog -5                              # ikkinchi qator boshidagi belgi — oldingi versiya
-git checkout BELGI
-docker compose build
-sh deploy/restore.sh backups/baza_….dump   # yangilashdan oldin olingan nusxa
+sh deploy/update.sh
 ```
 
-Keyin yana yangi versiyaga o'tish: `git checkout main`, so'ng shu bo'lim boshidagi buyruqlar.
+Yangi versiya yig'ilayotganda (3–10 daqiqa) panel ishlab turadi, keyin bir-ikki daqiqaga to'xtaydi: nusxa olinadi (`baza_…_yangilashdan-oldin.dump`) va yangisi ishga tushadi. Ishga tushmasa, oldingi versiya va ma'lumot o'zi qaytadi, sababi `backups/yangilash-xatosi.log` da qoladi.
 
-**Oyda bir marta** Python va PostgreSQL ning xavfsizlik tuzatishlarini ham oling:
+**Keyinroq oldingi versiyaga qaytish.** Muammo ikki hafta ichida bilinsa, qaytsa bo'ladi (kerakli nusxa shuncha saqlanadi). Yangilashdan keyin kiritilgan ma'lumot panelda qolmaydi, u `baza_…_tiklashdan-oldin.dump` faylida saqlanadi.
 
 ```sh
 cd /root/tta-tizim
-sh deploy/backup.sh && docker compose pull db && docker compose build --pull && docker compose up -d --wait
+git reset --keep oldingi && docker tag tta-panel:oldingi tta-panel && sh deploy/restore.sh "$(ls backups/baza_2*_yangilashdan-oldin.dump | tail -n 1)"
 ```
+
+Fikringizdan qaytsangiz yoki xato chiqsa, `sh deploy/update.sh` yana eng yangi versiyani qo'yadi.
 
 ## 7. Telegram Mini App
 
@@ -287,16 +308,16 @@ Telegram hujjatlari 2026-12-22 da tekshirilgan.
 
 `YANGI_IP` — yangi server manzili. Tartibini o'zgartirmang: `.env` yangi serverda panel birinchi marta ishga tushishidan **oldin** turishi kerak.
 
-1. **Yangi serverda** kodni yuklab oling (2-bo'lim, 1-qadam). Hali hech narsani ishga tushirmang.
-2. **Eski serverda** panelni to'xtating, nusxa oling va fayllarni yuboring. Shundan keyin eski panelga ma'lumot kiritilmaydi.
+1. **Yangi serverda** kerakli dasturlarni o'rnating (1-bo'lim) va kodni yuklab oling (2-bo'lim, 1-qadam). Hali hech narsani ishga tushirmang.
+2. **Eski serverda** panelni to'xtating, nusxa oling va eng yangi nusxani yuboring. Shundan keyin eski panelga ma'lumot kiritilmaydi.
 
    ```sh
    cd /root/tta-tizim
    docker compose stop app
    sh deploy/backup.sh
-   ssh root@YANGI_IP 'mkdir -p /root/tta-tizim/backups'
+   ssh root@YANGI_IP 'mkdir -p -m 700 /root/tta-tizim/backups'
    scp .env root@YANGI_IP:/root/tta-tizim/
-   scp backups/baza_….dump backups/hisobotlar_….tar root@YANGI_IP:/root/tta-tizim/backups/
+   scp $(ls backups/baza_2*.dump | tail -n 1) $(ls backups/hisobotlar_2*.tar | tail -n 1) root@YANGI_IP:/root/tta-tizim/backups/
    ```
 
 3. **Yangi serverda** ishga tushiring va tiklang:
@@ -304,12 +325,23 @@ Telegram hujjatlari 2026-12-22 da tekshirilgan.
    ```sh
    cd /root/tta-tizim
    docker compose up -d --build --wait
-   sh deploy/restore.sh backups/baza_….dump
+   sh deploy/restore.sh "$(ls backups/baza_2*.dump | tail -n 1)"
    ```
 
-4. Yangi serverda Caddy'ni sozlang (3-bo'lim) va zaxira uchun cron qatorini qo'shing (5-bo'lim).
+4. Yangi serverda Caddy'ni sozlang (3-bo'lim) va har kecha nusxa olishni yoqing (5-bo'lim).
 5. Domenning A yozuvini yangi IP ga o'zgartiring, panelni ochib tekshiring.
-6. Hammasi ishlaganiga ishonch hosil qilgach, eski serverni tozalang: cron qatorini olib tashlang, so'ng `cd /root/tta-tizim && docker compose down -v` (**hamma** ma'lumotni o'chiradi) va `backups/`, `.env` fayllarini o'chiring.
+6. Hammasi ishlaganiga ishonch hosil qilgach, eski serverni tozalang. Unda Caddy Docker ichida bo'lsa, avval uning compose faylidan `tta-panel_web` qatorlarini olib tashlab, Caddy papkasida `docker compose up -d` qiling. Keyin `crontab -e` da `deploy/backup.sh` qatorini olib tashlang, so'ng `cd /root/tta-tizim && docker compose down -v` (**hamma** ma'lumotni o'chiradi) va `backups/`, `.env` fayllarini o'chiring.
+
+### Eski server ishdan chiqqan bo'lsa
+
+Kompyuteringizga yuklab olgan nusxalar yetarli (5-bo'lim). Yuqoridagi 1-qadamni bajaring, keyin **kompyuteringizda**, `backups` papkasi va `.env` nusxasi turgan joyda:
+
+```sh
+scp -r backups root@YANGI_IP:/root/tta-tizim/
+scp .env root@YANGI_IP:/root/tta-tizim/
+```
+
+So'ng 3–5-qadamlar. `.env` saqlanmagan bo'lsa, yangi serverda `sh deploy/init-env.sh` bilan yangisini yarating: ma'lumot baribir to'liq tiklanadi, faqat hamma qaytadan kiradi va Telegram tokeni qayta yoziladi (7-bo'lim).
 
 ## 9. Muammo chiqsa
 
@@ -324,25 +356,53 @@ docker compose logs --tail 60 app
 | Yozuv yoki belgi | Sababi va yechimi |
 |---|---|
 | `no configuration file provided` yoki `.env: no such file` | Boshqa papkadasiz: `cd /root/tta-tizim`. Papka to'g'ri bo'lsa, `.env` yo'q: 2-bo'lim, 2-qadam |
-| `POSTGRES_PASSWORD .env faylida yozilmagan` | `.env` da qiymat bo'sh qolgan. Saqlab qo'ygan nusxangizdan qaytaring. Panel hali ishga tushmagan bo'lsa: `rm .env && sh deploy/init-env.sh` |
-| `SECRET_KEY yozilmagan yoki 32 belgidan qisqa…` | Xabarda aytilganidek: `.env` dagi `SECRET_KEY` ni to'ldiring |
+| `service "db" is not running` | Baza to'xtagan: `docker compose up -d --wait`. Yana to'xtasa, sababi: `docker compose logs --tail 30 db` |
+| `No space left on device`, «Diskda joy kam», «Diskda joy yetmaydi» | Disk to'lgan. Joy ochish buyruqlari jadval ostida |
+| `POSTGRES_PASSWORD .env faylida yozilmagan` | `.env` da qiymat bo'sh qolgan. Saqlab qo'ygan nusxangizdan qaytaring. Nusxa yo'q bo'lsa: `rm .env && sh deploy/init-env.sh`, so'ng keyingi qatorga qarang |
 | `password authentication failed for user "tta"` | `.env` dagi parol bazanikidan boshqa, masalan `.env` yo'qolib, yangisi yaratilgan. **Ma'lumot joyida, hech narsani o'chirmang.** Jadval ostidagi buyruq bazaga yangi parolni beradi |
+| `SECRET_KEY yozilmagan yoki 32 belgidan qisqa…` | Xabarda aytilganidek: `.env` dagi `SECRET_KEY` ni to'ldiring |
 | `port is already allocated`, `address already in use` | Port band: `.env` da `PANEL_PORT` ni o'zgartiring, Caddy sozlamasida ham |
 | Sahifa yangilansa, qayta kirish so'raydi | Panel `http://` orqali ochilgan. HTTPS dan foydalaning |
 | Fayl yuklaganda `413` | Fayl `MAX_UPLOAD_MB` dan katta. `.env` dagi qiymatni va Caddy'dagi `max_size` ni oshiring, so'ng `docker compose up -d` |
 | Import «uzildi» deb turibdi | Import paytida server qayta ishga tushgan. Faylni qayta yuklang — takror qator qo'shilmaydi |
-| Tiklash yarmida uzildi, panel ochilmayapti | `docker compose up -d --wait`. Hozirgi ma'lumot joyida; tiklashni qaytadan boshlang |
-| Tiklashdan keyin `Can't locate revision` | Nusxa yangiroq versiyadan. `git checkout main && git pull`, so'ng `docker compose up -d --build --wait` |
-| Tiklash nusxa ololmay to'xtadi | Avval diskni tekshiring: `df -h .` Joy bo'lsa, hozirgi baza buzilgan: `NO_BACKUP=1 sh deploy/restore.sh …` |
+| Tiklash yoki yangilash paytida server o'chib qoldi | `docker compose up -d --wait`, so'ng o'sha buyruqni qaytadan bajaring. Uzilishdan oldingi ma'lumot `backups/` da: o'sha payt olingan `…_tiklashdan-oldin.dump` yoki `…_yangilashdan-oldin.dump` |
+| «… panel ishga tushmadi» (tiklash yoki yangilashdan keyin) | Ma'lumot ekranda nomi yozilgan faylda, uni o'chirmang. Avval diskda joy borligini ko'ring (`df -h .`), so'ng o'sha fayldan tiklang |
+| «Panel ishga tushmadi: baza javob bermayapti yoki …» | Haqiqiy sababi shu yozuvning tepasida: jadvaldan o'shani qidiring. Server endi yongan bo'lsa, bir daqiqa kuting: panel bazani o'zi kutib oladi |
+| `Can't locate revision` | Baza yangiroq versiyaniki, kod esa eski. `sh deploy/update.sh` |
+| Tiklash nusxa ololmay to'xtadi | Sababi ekranda. Disk to'lmagan bo'lsa, hozirgi baza buzilgan: `NO_BACKUP=1 sh deploy/restore.sh backups/baza_….dump`. Unda buzilgan baza ham o'chirilmaydi, keyingi tiklashgacha turadi |
 | Parol unutilgan | Yangi admin yarating (2-bo'lim, 4-qadam, boshqa login bilan), so'ng eski hisobga Sozlamalarda yangi parol bering |
 
-Baza parolini `.env` dagiga moslash (hech narsani o'chirmaydi):
+**Internetdagi maslahatlardan ehtiyot bo'ling.** `docker compose down -v`, `docker volume rm`, `docker system prune --volumes` xatoni «tuzatadi», chunki bazani butunlay o'chiradi.
+
+**Disk to'lsa.** Qayerda joy borligini ko'ring va keraksiz oraliq fayllarni o'chiring. Bu buyruqlar bazaga, nusxalarga va ishlab turgan botlarga tegmaydi:
+
+```sh
+df -h /
+du -sh /root/tta-tizim/backups
+docker image prune -f
+docker builder prune -f
+journalctl --vacuum-size=200M
+```
+
+Yetmasa, `backups/` dagi eng eski nusxalarni avval kompyuteringizga yuklab oling, keyin serverdan o'chiring.
+
+**Baza paroli.** Uni `.env` dagiga moslash (hech narsani o'chirmaydi):
 
 ```sh
 cd /root/tta-tizim
 docker compose up -d
 docker compose exec db sh -c "psql -U tta -c \"ALTER ROLE tta PASSWORD '\$POSTGRES_PASSWORD'\""
 docker compose up -d --wait
+```
+
+**Baza umuman ishga tushmasa** va disk to'lmagan bo'lsa (masalan, elektr o'chgandan keyin `docker compose ps` da `db` doim `Restarting`), buzilgan bazani chetga olib, oxirgi nusxadan tiklang. Buzilgani `tta-panel_db_buzilgan` nomi bilan saqlanib qoladi:
+
+```sh
+cd /root/tta-tizim
+docker compose rm --stop --force
+docker run --rm -v tta-panel_db_data:/baza:ro -v tta-panel_db_buzilgan:/chetga postgres:16-alpine cp -a /baza/. /chetga/ && docker volume rm tta-panel_db_data
+docker compose up -d --wait
+sh deploy/restore.sh "$(ls backups/baza_2*.dump | tail -n 1)"
 ```
 
 Panel jurnaliga qidiruv so'zlari, ism va telefonlar yozilmaydi. Caddy esa panel o'chiq turgan paytdagi so'rovlar manzilini o'z jurnaliga yozadi, unda qidirilgan ism ham bo'lishi mumkin.

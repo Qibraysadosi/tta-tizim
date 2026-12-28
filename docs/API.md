@@ -67,12 +67,12 @@ Panel har yozuvni `external_id` bo'yicha taniydi: bir xil ID — bitta yozuv. Bo
 
 - `<kanal>`, `<guruh>` — `chat.id`. Bot uni `-1001234567890` ko'rinishida ko'radi, eksportda `-100` bo'lmaydi. **Ikkalasi ham bo'ladi,** panel o'zi bir xil qiladi.
 - `<post>`, `<nusxa>`, `<xabar>` — `message_id`. `<nusxa>` — kanal postining guruhdagi avtomatik nusxasi, izoh va reaksiyalar shu nusxaga tushadi.
-- `<odam>` — reaksiya qo'ygan odamning `user.id` si, faqat raqam. `<emoji>` — Telegram qanday bergan bo'lsa, shunday.
+- `<odam>` — reaksiya qo'ygan odamning `user.id` si, faqat raqam. `<emoji>` — Telegram qanday bergan bo'lsa, shunday; ❤️ va ❤ kabi ikki xil yozuvni panel bitta deb biladi.
 - Lidning ID si doim **kanaldagi post** bo'yicha yasaladi, guruhdagi nusxa bo'yicha emas. Hodisadagi `lead_external_id` ham shu.
 
 Yana uchta shart:
 
-1. `raw_text` — post matni so'zma-so'z, HTML belgilarisiz. Guruh eksportidagi nusxa lidga matni bo'yicha ulanadi. Matn yuborilmasa yoki boshqacha bo'lsa, nusxa alohida lid bo'lib qolishi mumkin.
+1. `raw_text` — post matni so'zma-so'z, HTML belgilarisiz. Guruh eksportidagi nusxa lidga matni bo'yicha ulanadi (bo'sh joylar va katta-kichik harf farqi xalaqit bermaydi). Matn yuborilmasa yoki boshqacha bo'lsa, nusxa alohida lid bo'lib qolishi mumkin.
 2. `received_at` — postning Telegram'dagi vaqti, botning o'z soati emas.
 3. `occurred_at` — reaksiya yoki izohning Telegram'dagi vaqti.
 
@@ -159,8 +159,9 @@ Shunda tartibi ham ahamiyatsiz: avval bot yuborsa ham, avval eksport yuklansa ha
 | `text` | matn, 4096 belgigacha | faqat izohda | Izoh matni |
 
 - **Reaksiyaning ma'nosi** Sozlamalardagi jadvaldan olinadi. Boshlang'ich jadval: 🆒 ko'tarmadi, 👍 keladi, 👎 rad etdi, 💔 raqam yo'q, 🤝 va 🤔 o'ylayapti. Jadvalda yo'q reaksiya ham saqlanadi, lekin holat bermaydi.
-- **Reaksiya olib tashlanib, keyinroq yana qo'yilsa** (masalan, ikkinchi qo'ng'iroqdan keyin yana 🆒), o'sha ID bilan yangi vaqtni yuboring. Birinchi vaqti ham tarixda qoladi, birinchi javob vaqti o'zgarmaydi.
-- **Operator** `actor` bo'yicha operatorlar ro'yxatidan topiladi, topilmasa — «noma'lum». `actor` yuborilmagan reaksiya shu lid ostidagi eng yaqin izoh muallifiga yoziladi.
+- **Reaksiya olib tashlanib, keyinroq yana qo'yilsa** (masalan, ikkinchi qo'ng'iroqdan keyin yana 🆒), o'sha ID bilan yangi vaqtni yuboring. Birinchi vaqti ham tarixda qoladi, birinchi javob vaqti o'zgarmaydi. Qaysi tartibda yetib kelsa ham, natija bir xil. Bir daqiqagacha farq — o'sha reaksiyaning o'zi, `repeated` bo'ladi.
+- **Eski hodisa qayta yuborilsa,** olib tashlangan reaksiya qaytib qolmaydi: eksport uning yo'qligini ko'rsatgan bo'lsa, faqat undan keyingi vaqt yangilik hisoblanadi.
+- **Operator** `actor` bo'yicha operatorlar ro'yxatidan topiladi, topilmasa — «noma'lum». `actor` da ID bo'lmasa, reaksiyaning ID sidagi `<odam>` olinadi. `actor` ham, `<odam>` ham bo'lmagan reaksiya shu lid ostidagi eng yaqin izoh muallifiga yoziladi.
 - **Lid hali panelda bo'lmasa,** hodisa olinmaydi va `lead_not_found` qaytadi. Uni saqlab turing, lid yetib borgach qayta yuboring.
 
 ## Javob
@@ -309,7 +310,8 @@ if __name__ == "__main__":
 
 - **Eksportni ham davom ettiring.** Bot o'chib turgan paytdagi lid va izohlar faqat eksport bilan to'ladi. Lid ikki marta sanalmaydi.
 - **Lidlarni jonli yuborsangiz, hodisalarni ham yuboring** yoki guruh eksportini har kuni yuklang. Aks holda panel javobni ko'rmaydi va javob berilgan lidni ham «qarovsiz» deb hisoblaydi.
-- **Manba almashib qolishi mumkin.** Shu lid keyin eksportda ham kelsa, panel manbani kartochkaning ko'rinishidan qayta aniqlaydi va bot yuborgan `source` o'rniga o'shani yozadi.
+- **Bot aytgani eksportdan ustun.** Shu lid keyin eksportda ham kelsa, bot yuborgan maydonlar (ism, telefon, yosh, tuman, kurs) kartochkada boshqacha yozilgan yoki umuman bo'lmasa ham, o'chib ketmaydi. Kartochkadan o'qilganlari esa post tahrirlansa, u bilan yangilanadi. `source` ham almashmaydi, faqat `other` o'rniga kartochka ko'rinishidan aniqlangan manba yoziladi.
+- **Eksport tayyorlanib, yuklanguncha** bot yuborgan reaksiyalar ham joyida qoladi: eksportdagi eng oxirgi vaqtdan keyingisini panel «olib tashlangan» deb hisoblamaydi.
 - **Olib tashlangan reaksiyani** API bilan bildirib bo'lmaydi. Uni keyingi guruh eksporti tuzatadi.
 - **O'chirish yo'q:** yuborilgan lid va hodisa panelda qoladi. Sinov uchun alohida o'rnatilgan panel ishlating.
 
@@ -331,7 +333,9 @@ if __name__ == "__main__":
 | `POST /api/tokens/{id}/revoke` | Bekor qilish. Takror bosilsa, hech narsa o'zgarmaydi. Bunday token bo'lmasa — 404 `token_not_found` |
 
 - Tokenda 256 bit tasodifiy qism bor. Bazada faqat SHA-256 xeshi va bosh belgilari turadi. Yaratish va bekor qilish audit jurnaliga yoziladi, token yozilmaydi. Lid yuborilgani jurnalga yozilmaydi: aks holda har lidga bitta qator tushardi.
-- **Navbat.** So'rov importlar bilan bitta qulfni bo'lishadi (`importers/service.py`), shuning uchun ikki yozuvchi bir-biriga xalaqit bermaydi. 20 soniyada navbat kelmasa, 503 qaytadi va hech narsa saqlanmaydi.
+- **Navbat.** So'rov importlar bilan bitta qulfni bo'lishadi (`importers/service.py`), shuning uchun ikki yozuvchi bir-biriga xalaqit bermaydi. 20 soniyada navbat kelmasa, 503 qaytadi va hech narsa saqlanmaydi. Navbat kelganda token yana bir marta tekshiriladi.
+- **Bot aytgan maydonlar** `leads.parse_format` da belgilanadi, masalan `api+name+district`: bu ikkisi kartochkadagidan boshqacha. Bunday lid importga tegishli bo'lmaydi (`import_batch_id` bo'sh). Import ham, sozlama o'zgargandagi qayta hisoblash ham faqat qolgan maydonlarni kartochkadan o'qiydi (`services/leads_writer.py`).
+- **Reaksiya vaqtlari** uchun qoida bitta joyda: `LeadWriter`, import va API uchun bir xil.
 - **Qayta hisoblash** importdagi tartibda, lekin faqat o'zgargan lidlar va ularning kunlari bo'yicha: holat → takror arizalar → solishtirish → `kpi_daily`. Hodisalar takror ariza va solishtirishga ta'sir qilmaydi, u qadamlar bajarilmaydi.
 
 **O'lchov** (2026-12-22, sintetik 200 ming lid, 440 ming hodisa, 1 500 fuqaro; 2 yadro):

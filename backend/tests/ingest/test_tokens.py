@@ -11,8 +11,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import ApiToken, AuditLog, User
+from app.models import ApiToken, AuditLog, Lead, User
 from app.models.enums import Role, TokenScope
+from app.services import ingest
 from tests.auth.helpers import bearer, error_of
 from tests.auth.test_access_matrix import EXPECTED
 from tests.factories import make_operator, make_user
@@ -144,6 +145,24 @@ def test_revoked_token_stops_at_once(panel: Panel, client: TestClient) -> None:
     response = bot.leads(LEAD)
     assert error_of(response) == (401, "token_invalid", {})
     assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_token_revoked_while_the_request_waits(
+    panel: Panel, client: TestClient, monkeypatch: pytest.MonkeyPatch, db: Session
+) -> None:
+    """The token was good when the request came. Its turn comes after an import, up to 20 seconds later."""
+    created = panel.create().json()
+    wait = ingest._wait_for_turn
+
+    def revoke_meanwhile() -> None:
+        panel.revoke(created["id"])
+        wait()
+
+    monkeypatch.setattr(ingest, "_wait_for_turn", revoke_meanwhile)
+    assert error_of(Bot(client, created["token"]).leads(LEAD)) == (401, "token_invalid", {})
+    monkeypatch.undo()
+    assert db.scalars(select(Lead)).all() == []
+    assert counts(Bot(client, panel.create().json()["token"]).leads(LEAD)) == (1, 0, 0)  # nothing is locked
 
 
 @pytest.mark.parametrize(

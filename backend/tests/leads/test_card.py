@@ -369,6 +369,46 @@ def test_first_names_that_are_districts_too(phrase: str, name: str, district: st
     assert (card.raw_name, card.raw_district, card.raw_course) == (name, district, "massaj")
 
 
+@pytest.mark.parametrize(
+    ("phrase", "name", "course"),
+    [
+        ("Malika kompyuter savodxonligi", "Malika", "kompyuter savodxonligi"),
+        ("Malika Rahimova komp savodxonlik kursi", "Malika Rahimova", "komp savodxonlik kursi"),
+        ("bichish tikish Malika", "Malika", "bichish tikish"),
+        ("Malika massaj kursi", "Malika", "massaj kursi"),
+        ("kompyuter savodxonligi va massaj", "", "kompyuter savodxonligi va massaj"),
+        # Nobody knows this course, so nobody can tell where its name begins.
+        ("Malika kompyuter grafikasi kursi", "", "Malika kompyuter grafikasi kursi"),
+    ],
+)
+def test_name_beside_a_course_of_several_words(phrase: str, name: str, course: str) -> None:
+    """Such a course is recognised among other words, too, but the name of the person is no part of it."""
+    card = place_words(parse_card(f"{phrase}, 00 111 22 33"), COURSES, DISTRICTS)
+    assert (card.raw_name, card.raw_course) == (name, course)
+
+
+@pytest.mark.parametrize(
+    ("line", "course"),
+    [
+        ("bu yerda oddiy gap yozilgan " * 48, None),
+        (
+            "bu yerda oddiy gap yozilgan " * 10 + "massaj kursi haqida " + "yana gap " * 90,
+            "massaj kursi haqida",
+        ),
+        ("gap " * 200 + "massaj", None),  # nobody reads that far
+        ("\n".join(["bu yerda oddiy gap yozilgan"] * 60), None),
+        ("a b c d e f g h " * 250, None),
+    ],
+)
+def test_long_free_text_does_not_stop_everybody(line: str, course: str | None) -> None:
+    """Imports and bots share one queue. A line of 240 words took 20 seconds, because every part of it was
+    looked up in the dictionary."""
+    started = time.process_time()
+    card = place_words(parse_card(f"Ism: Malika\nTelefon: 00 111 22 33\n{line}"), COURSES, DISTRICTS)
+    assert time.process_time() - started < 4  # a tenth of a second at rest
+    assert (card.raw_name, numbers(card), card.raw_course) == ("Malika", (PHONE,), course)
+
+
 def test_words_that_no_dictionary_knows_are_kept() -> None:
     card = place_words(parse_card("Malika, 00 111 22 33, ingliz tili"), COURSES, DISTRICTS)
     assert card.words == ("ingliz tili",)

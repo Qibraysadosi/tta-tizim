@@ -29,6 +29,7 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    oom_score_adj: 500 # when a small server runs out of memory: rather a large import than the database or a bot
     logging: &logging
       driver: json-file
       options: { max-size: 10m, max-file: "5" }

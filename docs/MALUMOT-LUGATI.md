@@ -256,7 +256,7 @@ Panelning asosiy jadvali: lidlar kanalidagi kartochkalar.
 | `received_day` | sana | `received_at` ning Toshkent kuni; davr filtri va guruhlash shu bo'yicha |
 | `raw_text` | matn | Kartochkaning to'liq matni, o'zgarishsiz (ichida telefon ham bor). Parser yaxshilansa, lid shundan qayta o'qiladi |
 | `parse_state` | kod | Kartochka qanchalik tushunilgani |
-| `parse_format` | matn? | Tanilgan kartochka formatining nomi, masalan `meta_forma`. Ma'lum formatga o'xshamasa: `labelled` — maydon nomlari bor, `short` — nomsiz qisqa yozuv. Bo'sh — kartochka tanilmagan yoki lid API dan tayyor maydonlar bilan kelgan |
+| `parse_format` | matn? | Tanilgan kartochka formatining nomi, masalan `meta_forma`. Ma'lum formatga o'xshamasa: `labelled` — maydon nomlari bor, `short` — nomsiz qisqa yozuv. `api+name+district` — lid API dan kelgan va shu maydonlarni yuboruvchining o'zi aytgan (kartochkadagidan boshqacha): import va qayta hisoblash ularni o'zgartirmaydi. Bo'sh — kartochka tanilmagan |
 | `raw_name` | matn | Kartochkadagi ism, qanday yozilgan bo'lsa shunday; ism yo'q bo'lsa — bo'sh matn |
 | `full_name` | matn | Ekranda ko'rinadigan tozalangan ism: lotin yozuvida, familiya — ism — otasining ismi tartibida |
 | `last_name` | matn? | Familiya; ajratib bo'lmasa — bo'sh |
@@ -728,7 +728,7 @@ Egasi Sozlamalar sahifasida o'zgartiradigan qoidalar.
 | `cards` | Lid kartochkasini o'qish so'zlari (ism, telefon, kurs … qanday yozilishi) va manbani bildiradigan ko'rinishlar |
 | `freshness` | Har bir manba necha kundan keyin eskirgan sanalishi |
 
-Jadvalda yana bitta xizmat qatori bor, kaliti `recalculation` (`services/recalculate.py`): sozlama o'zgargach nimalar qayta hisoblanishi kerakligi, oxirgi hisoblash qachon boshlanib, qanday tugagani. Uni foydalanuvchi o'zgartirmaydi.
+Jadvalda yana bitta xizmat qatori bor, kaliti `recalculation` (`services/recalculate.py`): sozlama o'zgargach nimalar qayta hisoblanishi kerakligi, oxirgi hisoblash qachon boshlanib, qanday tugagani. Server hisoblash paytida to'xtab qolsa, u qayta ishga tushganda o'zi boshlanadi, ketma-ket ko'pi bilan 3 marta. Uni foydalanuvchi o'zgartirmaydi.
 
 ### `api_tokens`
 
@@ -806,10 +806,10 @@ Kim, qachon, nima qilgani: kirish, import, eksport, sozlama va hisoblar o'zgaris
 | `id` | butun son, PK | Ichki raqam |
 | `at` | vaqt | Harakat vaqti |
 | `user_id` | → users? | Kim qilgani; bo'sh — noma'lum login bilan urinish yoki server buyruq qatoridan bajarilgan ish |
-| `action` | matn | Harakat nomi, masalan `login`, `login_failed`, `import_done`, `user_updated` |
+| `action` | matn | Harakat nomi, masalan `login`, `login_failed`, `phone_search`, `import_done`, `user_updated` |
 | `object_type` | matn? | Nima ustida bajarilgani, masalan `user` yoki `import_batch` |
-| `object_id` | matn? | O'sha narsaning `id` si yoki kaliti. Kirish urinishlarida — loginning xeshi: odamlar login o'rniga parol yoki telefon yozib yuborishi mumkin |
+| `object_id` | matn? | O'sha narsaning `id` si yoki kaliti. Kirish urinishlarida — loginning xeshi: odamlar login o'rniga parol yoki telefon yozib yuborishi mumkin. Operator to'liq raqam qidirganda (`phone_search`) — raqamning xeshi |
 | `ip` | matn? | So'rov kelgan manzil: IPv4 to'liq, IPv6 esa tarmog'i bilan (`/64`), chunki bitta qurilma manzilini tez-tez almashtiradi. Buyruq qatoridan bo'lsa — bo'sh |
 | `detail` | JSON | Qo'shimcha tafsilot, masalan nimalar o'zgargani. Parol va token yozilmaydi, telefonga o'xshash raqamlar yashiriladi |
 
-**Muhim indekslar:** `action` + `at` — kirish urinishlarini cheklash va tur bo'yicha filtr; `at`, `user_id` — jurnalni ko'rish.
+**Muhim indekslar:** `action` + `at` — kirish urinishlari va telefon qidirishni cheklash, tur bo'yicha filtr; `at`, `user_id` — jurnalni ko'rish.

@@ -9,14 +9,14 @@ from __future__ import annotations
 import logging
 import re
 import threading
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
 from datetime import date, datetime
 from typing import Any, TypeVar
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
@@ -25,18 +25,27 @@ from app.core.chunks import chunked
 from app.models import ApiToken, Lead, LeadEvent
 from app.models.enums import EventKind, ParseState
 from app.schemas.ingest import EventRecord, IngestResult, LeadRecord, RecordError, Wrong
-from app.services.api_tokens import note_use
+from app.services.api_tokens import use_token
 from app.services.app_settings import AppSettings, load_settings
 from app.services.dictionaries import Dictionaries, load_dictionaries
 from app.services.duplicates import _connected, link_duplicates
 from app.services.importers.service import DATABASE_LOCK, _one_at_a_time
-from app.services.importers.telegram_export import COPY_DELAY
-from app.services.leads_card import AGES, guess_source, parse_card, place_words
+from app.services.importers.telegram_export import COPY_DELAY, comparable
+from app.services.leads_card import AGES, guess_source, parse_card, place_words, with_stated
 from app.services.leads_state import refresh_leads
-from app.services.leads_writer import EventDraft, LeadDraft, LeadWriter, Outcome
+from app.services.leads_writer import (
+    REACTION_MARK,
+    STATED,
+    EventDraft,
+    LeadDraft,
+    LeadWriter,
+    Outcome,
+    emoji_key,
+    stated_format,
+)
 from app.services.matching import recompute_matches
 from app.services.metrics.daily import rebuild_daily
-from app.services.normalize import split_phones
+from app.services.normalize import PhoneValue, split_phones
 
 logger = logging.getLogger(__name__)
 
@@ -46,12 +55,11 @@ RETRY_AFTER = 10  # seconds
 MAX_WAITING = 20
 _waiting = threading.BoundedSemaphore(MAX_WAITING)
 
-# `place_words` tries every part of a phrase: an unlabelled line of 240 words takes it 20 seconds, and all the
-# others would have to wait. The name of a course or a district is never that long.
-MAX_PHRASE_WORDS = 12
-
 _BOT_CHAT_ID = re.compile(r"^tg:-100(?=\d+:)")
-_TELEGRAM_ID = re.compile(r"\d{1,16}", re.ASCII)
+_TELEGRAM_ID = re.compile(r"(?:user)?(?P<person>\d{1,16})", re.ASCII)
+_REACTION_ID = re.compile(
+    rf"(?P<message>tg:\d+:\d+{REACTION_MARK})(?P<emoji>[^:]+):(?:user)?(?P<person>\d{{1,16}})", re.ASCII
+)
 
 R = TypeVar("R")
 
@@ -62,8 +70,7 @@ R = TypeVar("R")
 def add_leads(db: Session, token: ApiToken, records: Sequence[LeadRecord | Wrong]) -> IngestResult:
     """Store new leads and update known ones, all in one transaction that is committed here."""
     right, wrong = _split(records)
-    with _exclusively(db):
-        note_use(token)
+    with _exclusively(db, token):
         settings, dictionaries = load_settings(db), load_dictionaries(db)
         writer = LeadWriter(db, dictionaries, settings)
         known = writer.lead_ids({_export_id(record.external_id) for record in right.values()})
@@ -92,8 +99,7 @@ def add_leads(db: Session, token: ApiToken, records: Sequence[LeadRecord | Wrong
 def add_events(db: Session, token: ApiToken, records: Sequence[EventRecord | Wrong]) -> IngestResult:
     """Store reactions and comments of known leads, all in one transaction that is committed here."""
     right, wrong = _split(records)
-    with _exclusively(db):
-        note_use(token)
+    with _exclusively(db, token):
         settings = load_settings(db)
         writer = LeadWriter(db, load_dictionaries(db), settings)
         drafts = [_event_draft(record) for record in right.values()]
@@ -102,7 +108,7 @@ def add_events(db: Session, token: ApiToken, records: Sequence[EventRecord | Wro
         known = writer.lead_ids({*owners, *(draft.lead_external_id for draft in drafts)})
         days = _days_of(db, known.values())
 
-        outcomes = writer.upsert_events(_keep_earlier_times(db, drafts, known)).outcomes
+        outcomes = writer.upsert_events(drafts).outcomes
         for (index, record), outcome in zip(right.items(), outcomes, strict=True):
             if outcome == Outcome.NO_LEAD:
                 wrong[index] = Wrong(record.external_id, "lead_not_found", "lead_external_id")
@@ -143,7 +149,7 @@ def _result(outcomes: Collection[Outcome], wrong: Mapping[int, Wrong]) -> Ingest
 
 
 @contextmanager
-def _exclusively(db: Session) -> Iterator[None]:
+def _exclusively(db: Session, token: ApiToken) -> Iterator[None]:
     """A transaction of its own that no import and no other request can interleave with.
 
     Two writers at once could both add the same lead or count the same day, so the locks of the imports are
@@ -157,6 +163,7 @@ def _exclusively(db: Session) -> Iterator[None]:
             if db.get_bind().dialect.name == "postgresql":
                 db.execute(select(func.set_config("lock_timeout", f"{MAX_WAIT}s", True)))
                 db.execute(select(func.pg_advisory_xact_lock(DATABASE_LOCK)))
+            use_token(db, token)
             yield
     except OperationalError as error:  # another process holds a lock, or the database is out of reach
         logger.warning("Ingest request put off: %s", type(error.orig).__name__)
@@ -206,30 +213,34 @@ def _lead_draft(
     """
     external_id = _export_id(record.external_id)
     text = record.raw_text or stored_texts.get(external_id, "")
-    lookup = dictionaries.courses, dictionaries.districts
-    card = parse_card(text, settings.cards)
-    phrases = tuple(phrase for phrase in card.words if len(phrase.split()) <= MAX_PHRASE_WORDS)
-    card = place_words(replace(card, words=phrases), *lookup)
+    card = place_words(parse_card(text, settings.cards), dictionaries.courses, dictionaries.districts)
     given: dict[str, Any] = {
-        "raw_name": record.full_name,
+        "name": record.full_name,
         "phones": split_phones("\n".join(record.phones or ())),
         "age": record.age if record.age in AGES else None,
-        "raw_district": record.district,
-        "raw_course": record.course,
+        "district": record.district,
+        "course": record.course,
     }
-    given = {name: value for name, value in given.items() if value}
-    # With nothing left to place, the second call only judges the state of the completed card.
-    card = replace(card, **given, words=(), name_guessed=False, course_guessed=False)
-    card = place_words(card, *lookup)
+    if _numbers(given["phones"]) == _numbers(card.phones):
+        del given["phones"]
+    # Only what the card does not say itself has to be remembered as the word of the sender.
+    stated = {name: value for name, value in given.items() if value and value != getattr(card, STATED[name])}
+    card = with_stated(card, {STATED[name]: value for name, value in stated.items()})
     if card.state == ParseState.UNRECOGNIZED and not text:
         return None
-    return LeadDraft.from_card(
+    draft = LeadDraft.from_card(
         card,
         external_id=external_id,
         received_at=record.received_at,
         raw_text=text,
         source=record.source or guess_source(text, formats=settings.cards),
+        is_source_guess=record.source is None,
     )
+    return replace(draft, parse_format=stated_format(stated)) if stated else draft
+
+
+def _numbers(phones: Sequence[PhoneValue]) -> list[str]:
+    return [phone.e164 or phone.raw for phone in phones]
 
 
 def _join_copies(db: Session, drafts: list[LeadDraft], known: Mapping[str, int]) -> list[LeadDraft]:
@@ -246,77 +257,43 @@ def _join_copies(db: Session, drafts: list[LeadDraft], known: Mapping[str, int])
     }
     if not posts:
         return drafts
-    moments = [post.received_at for post in posts.values()]
-    query = select(Lead.thread_external_id, Lead.received_at, Lead.raw_text).where(
-        Lead.external_id == Lead.thread_external_id,
-        Lead.received_at.between(min(moments) - COPY_DELAY, max(moments) + COPY_DELAY),
-        Lead.raw_text.in_({post.raw_text for post in posts.values()}),
-    )
-    copies = db.execute(query).tuples().all()
-    found: dict[str, str | None] = {}
+    # Not one period from the first to the last post: a bot may send a few leads of half a year.
+    moments = {post.received_at for post in posts.values()}
+    near = or_(*(Lead.received_at.between(at - COPY_DELAY, at + COPY_DELAY) for at in moments))
+    query = select(Lead.thread_external_id, Lead.received_at, Lead.raw_text)
+    copies: defaultdict[str, list[tuple[datetime, str]]] = defaultdict(list)
+    for copy_id, copied_at, text in db.execute(
+        query.where(Lead.external_id == Lead.thread_external_id, near)
+    ):
+        copies[comparable(text)].append((copied_at, copy_id))
+    found: dict[str, str] = {}
     for post in posts.values():
-        near = [
-            (delay, copy_id)
-            for copy_id, copied_at, text in copies
-            if text == post.raw_text
-            and (delay := abs(copied_at - post.received_at)) <= COPY_DELAY
-            and copy_id not in found.values()
-        ]
-        if near:
-            found[post.external_id] = min(near)[1]
+        same_text = copies[comparable(post.raw_text)]
+        options = [copy for copy in same_text if abs(copy[0] - post.received_at) <= COPY_DELAY]
+        if options:
+            closest = min(options, key=lambda copy: abs(copy[0] - post.received_at))
+            same_text.remove(closest)
+            found[post.external_id] = closest[1]
     return [replace(draft, thread_external_id=found.get(draft.external_id)) for draft in drafts]
 
 
 def _event_draft(record: EventRecord) -> EventDraft:
-    is_telegram_id = record.actor is not None and _TELEGRAM_ID.fullmatch(record.actor) is not None
+    external_id, person = _export_id(record.external_id), _TELEGRAM_ID.fullmatch(record.actor or "")
+    if record.kind == EventKind.REACTION and (parts := _REACTION_ID.fullmatch(external_id)):
+        # The id is built from the emoji as somebody has typed it, with or without a variation selector, and
+        # names the person better than a @username, which the panel may not know.
+        external_id = f"{parts['message']}{emoji_key(parts['emoji'])}:{parts['person']}"
+        person = person or parts
     return EventDraft(
-        external_id=_export_id(record.external_id),
+        external_id=external_id,
         lead_external_id=_export_id(record.lead_external_id),
         kind=record.kind,
         occurred_at=record.occurred_at,
         text=record.text or None,
         emoji=record.emoji or None,
         actor=record.actor or None,
-        actor_id=record.actor if is_telegram_id else None,
+        actor_id=person["person"] if person else None,
     )
-
-
-def _keep_earlier_times(db: Session, drafts: list[EventDraft], known: Collection[str]) -> list[EventDraft]:
-    """Make room for reactions that were taken off and set again, usually after another call.
-
-    They come under the same id with a later time. As in the imports, only the latest one keeps the id and
-    the earlier ones stay in the history as `<id>@<unix time>`: the first answer to a lead must not move.
-    """
-    times = [
-        (draft.external_id, _unix(draft.occurred_at))
-        for draft in drafts
-        if draft.kind == EventKind.REACTION and draft.lead_external_id in known  # the others are refused
-    ]
-    query = select(LeadEvent.id, LeadEvent.external_id, LeadEvent.occurred_at).where(
-        LeadEvent.external_id.in_({external_id for external_id, _ in times}),
-        LeadEvent.time_estimated.is_(False),  # a guess of an import is corrected, not kept
-    )
-    stored = [(row_id, external_id, _unix(at)) for row_id, external_id, at in db.execute(query)]
-    latest: dict[str, int] = {}
-    for external_id, at in (*times, *(row[1:] for row in stored)):
-        latest[external_id] = max(at, latest.get(external_id, at))
-    earlier = {
-        f"{external_id}@{at}": row_id for row_id, external_id, at in stored if at < latest[external_id]
-    }
-    kept = set(db.scalars(select(LeadEvent.external_id).where(LeadEvent.external_id.in_(earlier))))
-    for earlier_id in earlier.keys() - kept:
-        rename = update(LeadEvent).where(LeadEvent.id == earlier[earlier_id]).values(external_id=earlier_id)
-        db.execute(rename, execution_options={"synchronize_session": False})
-    return [
-        replace(draft, external_id=f"{draft.external_id}@{at}")
-        if (at := _unix(draft.occurred_at)) < latest.get(draft.external_id, at)
-        else draft
-        for draft in drafts
-    ]
-
-
-def _unix(moment: datetime) -> int:
-    return int(moment.timestamp())
 
 
 # --- What a request has changed ---------------------------------------------------------------------------

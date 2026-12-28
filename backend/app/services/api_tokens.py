@@ -61,8 +61,14 @@ def find_token(db: Session, secret: str) -> ApiToken | None:
     )
 
 
-def note_use(token: ApiToken) -> None:
-    """Remember when the token was used, to the minute: bots may send many requests in a row."""
+def use_token(db: Session, token: ApiToken) -> None:
+    """Remember when the token was used, to the minute: bots may send many requests in a row.
+
+    It is looked at once more: a request may have waited for its turn while the admin revoked the token.
+    """
+    db.refresh(token)
+    if token.revoked_at is not None:
+        raise ApiError(401, "token_invalid")
     now = utc_now()
     if token.last_used_at is None or now - token.last_used_at >= USE_PRECISION:
         token.last_used_at = now

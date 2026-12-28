@@ -20,12 +20,15 @@ COPY backend/app ./app
 COPY sintetik /srv/sintetik
 COPY deploy/entrypoint.sh /usr/local/bin/panel-entrypoint
 COPY --from=frontend /src/dist /srv/frontend/dist
+# COPY keeps the modes of the checkout. On a server with a strict umask nobody but root could read the code.
+RUN chmod -R a+rX /srv /usr/local/bin/panel-entrypoint
 
 USER panel
 ENV ENVIRONMENT=prod DATA_DIR=/data
 VOLUME /data
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+# The long start period is for migrations of a large database. It does not hide a crash: that shows at once.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=300s --retries=3 \
     CMD ["python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
 ENTRYPOINT ["sh", "/usr/local/bin/panel-entrypoint"]
 # One process on purpose: background imports and their lock live in its memory (docs/ARXITEKTURA.md).

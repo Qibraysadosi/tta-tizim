@@ -2,26 +2,29 @@
 
 A stored row is what one advert did on one day; a less detailed report gives one row per ad set or campaign.
 Two things matter more than all others. No money is counted twice: a report may hold sums of its own rows,
-split an advert by age or placement, or repeat days that were imported at another level. And nothing is
-guessed: an amount for several days belongs to no single day, and results that are no leads are not stored as
-leads. The names of the columns and where they were checked are listed in docs/IMPORT.md.
+split an advert by age or placement, or repeat days that were imported at another level or under other names.
+And none is lost or guessed without a word: an amount for several days belongs to no single day, a row whose
+campaign is not named goes into the report of errors, and results that are no leads are not stored as leads.
+The names of the columns and where they were checked are listed in docs/IMPORT.md.
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
-from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections import Counter, defaultdict
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from sqlalchemy import delete, select
+from sqlalchemy.engine import RowMapping
 from sqlalchemy.orm import Session
 
 from app.core.chunks import chunked
+from app.core.clock import local_today
 from app.models import AdSpend, Course
 from app.models.enums import ImportKind
 from app.services.dictionaries import entries
@@ -44,9 +47,19 @@ _LINK_CLICKS = r"^(link clicks|kliki (po ssilke|na ssilku))$"
 _ALL_CLICKS = r"^(clicks all|kliki vse)$"
 
 _CURRENCY = re.compile(r"\(([A-Z]{3})\)")  # "Amount spent (USD)"
+# Tables made by hand: "Sarf, usd", "Sarf ($)", "12.50 USD", "150 000 so'm".
+_CURRENCY_MARKS = {
+    "USD": re.compile(r"\$|\busd\b|\bdollar", re.IGNORECASE),
+    "EUR": re.compile(r"€|\beur\b|\bevro\b", re.IGNORECASE),
+    "RUB": re.compile(r"₽|\brub|\bруб", re.IGNORECASE),
+    "UZS": re.compile(r"\buzs\b|\bso['ʻ‘’`]?m\b|\bсум\b|\bсўм\b", re.IGNORECASE),
+}
 _LEADS = re.compile(r"\b(lead|lid)")  # "Leads (form)", "actions:onsite_conversion.lead_grouped", "Лиды"
 _SLASHES = re.compile(r"(\d{1,2})/(\d{1,2})/\d")
-_RANGE = re.compile(r"\s+[-–—]\s+")  # "2026-12-01 - 2026-12-07"
+# "2026-12-01 - 2026-12-07", "01.12.2026–07.12.2026", "2026-12-01 to 2026-12-07"
+_RANGE = re.compile(r"\s*[–—]\s*|\s+(?:[-/]|to|po|по)\s+")
+_ALL_NUMBERS = re.compile(r"\s*\d{1,4}[./-]\d{1,2}[./-]\d")
+_TIME = re.compile(r"[T\s]+\d{1,2}:\d{2}(:\d{2})?([.,]\d+)?\s*(Z|[+-]\d{2}:?\d{2})?$")
 
 _NOTHING = frozenset({"", "-", "–", "—"})
 _NOTHING_OR_ZERO = _NOTHING | {"0"}
@@ -58,6 +71,8 @@ MAX_SPEND = 10**12
 MAX_COUNT = 10**8
 MAX_NAME = 400  # characters: longer texts do not fit into the index of the table
 MAX_LISTED = 50
+FIRST_DAY = date(2004, 2, 4)  # when Facebook began; an earlier day is a mistake
+_COUNTED = ("impressions", "clicks", "reported_leads")  # columns that a report may lack
 
 # In the name of a campaign this is the form of the advert, although leads mean "Videomontaj" by it.
 _FORMAT_WORDS = frozenset({"video"})
@@ -106,6 +121,7 @@ class AdsImporter(TabularImporter):
             for reader in readers:
                 # Sheets are not added up: a workbook may hold the same report twice, raw and formatted.
                 found |= reader.read()
+            told = {name for reader in readers for name in reader.told}
         if not found:
             periods = [reader.period for reader in readers if reader.period]
             if periods:
@@ -116,9 +132,14 @@ class AdsImporter(TabularImporter):
         rows_read = sum(reader.rows for reader in readers)
         sum_rows = sum(reader.sums for reader in readers) + len(found) - len(ads)
         ctx.report.skipped += rows_read - len(ads)
-        replaced = _remove_other_levels(ctx.db, ads)
         courses = _courses_of(ctx.db, ads)
         rows = {ad.row_key: _values(ad, numbers, courses[ad.place]) for ad, numbers in ads.items()}
+        stored = _stored_on_the_same_days(ctx.db, ads)
+        replaced = _remove(ctx.db, _at_other_levels(stored, ads) | _under_former_names(stored, ads, rows))
+        for row in stored.values():  # a report with fewer columns does not make unknown what is known
+            if values := rows.get(row["row_key"]):
+                values |= {name: row[name] for name in _COUNTED if name not in told}
+                values["currency"] = values["currency"] or row["currency"]
         upsert(ctx, AdSpend, rows)
         without_course = sorted({ad.campaign for ad in ads if courses[ad.place] is None})
         ctx.report.summary |= {
@@ -210,6 +231,10 @@ class _SheetReader:
         self.title_currency = _currency_in_title(table)
         self.needs_end = _may_be_periods(table)
         self.day_first = _is_day_first(self.table)
+        self.told = {name for name in ("impressions", "clicks") if table.has(name)}
+        if table.has("leads") or table.has("results"):
+            self.told.add("reported_leads")
+        self.nameless: list[tuple[int, date | None, Decimal | None]] = []  # row number, day, amount
         self.rows = 0  # rows that are not wrong
         self.sums = 0  # those of them that only add up others
         self.period: tuple[str, str | None] | None = None  # of the first row that is about several days
@@ -224,13 +249,38 @@ class _SheetReader:
                 self.report.fail(record.row, problem.code, problem.column, sheet=self.table.name)
             else:
                 self.rows += 1
+        self._judge_nameless(ads)
         return ads
+
+    def _judge_nameless(self, ads: Mapping[_Ad, _Numbers]) -> None:
+        """Rows without any name are sums: of the whole report or, if they have a day, of that day. Any other
+        would be money that nobody misses, for example below merged cells that name the campaign only once."""
+        amounts: defaultdict[date | None, list[Decimal]] = defaultdict(list)
+        for ad, numbers in _most_detailed(ads).items():
+            amounts[ad.day].append(numbers.spend)
+            amounts[None].append(numbers.spend)
+
+        def adds_up(day: date | None, spend: Decimal) -> bool:
+            parts = amounts.get(day, [])
+            return bool(parts) and abs(sum(parts) - spend) <= CENT * len(parts)  # each of them is rounded
+
+        dated = [(row, day, spend) for row, day, spend in self.nameless if day and spend]
+        are_sums = all(adds_up(day, spend) for _row, day, spend in dated) or (
+            len(amounts[None]) > 1 and all(adds_up(None, spend) for _row, _day, spend in dated)
+        )
+        if not are_sums:
+            for row, _day, _spend in dated:
+                self.report.fail(row, "campaign_missing", "campaign", sheet=self.table.name)
+            self.rows -= len(dated)
+        self.sums = len(self.nameless) - (0 if are_sums else len(dated))
 
     def _take(self, record: Record, ads: dict[_Ad, _Numbers]) -> None:
         """Add a row to the others. An advert split by age, placement or hour is put together again."""
         campaign, ad_set, ad = (_name(record, field) for field in ("campaign", "ad_set", "ad"))
         if not (campaign or ad_set or ad):
-            self.sums += 1
+            first, *others = self._days(record)
+            day = first if all(last == first for last in others) else None
+            self.nameless.append((record.row, day, parse_number(record.get("spend"))))
             return
         if campaign is None:
             raise _WrongRow("campaign_missing", "campaign")
@@ -242,11 +292,15 @@ class _SheetReader:
             numbers = ads[about].plus(numbers)
         ads[about] = numbers
 
-    def _day(self, record: Record) -> date:
-        """The day of a row. An amount for several days is refused: how it was spread is not known."""
+    def _days(self, record: Record) -> list[date | None]:
+        """The day of a row, or the first and the last one if it is about a period."""
         cells = [record.get("day"), record.get("last_day")] if self.needs_end else [record.get("day")]
         parts = [part for cell in cells for part in (_RANGE.split(cell) if isinstance(cell, str) else [cell])]
-        first, *others = map(self._date, parts)
+        return [self._date(part) for part in parts]
+
+    def _day(self, record: Record) -> date:
+        """The day of a row. An amount for several days is refused: how it was spread is not known."""
+        first, *others = self._days(record)
         if first is None:
             raise _WrongRow("day_invalid", "day")
         for last in others:
@@ -256,8 +310,20 @@ class _SheetReader:
         return first
 
     def _date(self, cell: Cell) -> date | None:
-        is_unclear = isinstance(cell, str) and _SLASHES.match(cell) and not self.day_first
-        return None if is_unclear else parse_date(cell)
+        """A day that an advert can have had. A text has to be one date and nothing else: `parse_date` is
+        content with the beginning of "2026-12-01-2026-12-07"."""
+        if isinstance(cell, str):
+            cell = _TIME.sub("", cell)
+            numbers = re.findall(r"\d+", cell)
+            expected = 3 if _ALL_NUMBERS.match(cell) else 2  # "01.12.2026" or "Dec 1, 2026"
+            is_excel_day = numbers == [cell]
+            if (len(numbers) != expected and not is_excel_day) or (
+                _SLASHES.match(cell) and not self.day_first
+            ):
+                return None
+        day = parse_date(cell)
+        # One typing error such as 2062 would make all days until then look like days without any spend.
+        return day if day and FIRST_DAY <= day <= local_today() + timedelta(days=1) else None
 
     def _numbers(self, record: Record) -> _Numbers:
         return _Numbers(
@@ -276,7 +342,7 @@ class _SheetReader:
             self._note(record, "currency_invalid", "currency")
         if code and self.title_currency and code != self.title_currency:
             raise _WrongRow("currency_conflict", "currency")
-        return code or self.title_currency
+        return code or self.title_currency or _currency_in(record.text("spend"))
 
     def _count(self, record: Record, name: str) -> int | None:
         """A whole number. An empty cell is a zero: the report has the column and counted nothing."""
@@ -330,8 +396,15 @@ def _with_all_campaigns(table: MappedTable) -> MappedTable:
 
 def _currency_in_title(table: MappedTable) -> str:
     titles = {header.key: header.title for header in table.table.headers}
-    found = _CURRENCY.search(titles[table.columns["spend"]])
-    return found[1] if found else ""
+    return _currency_in(titles[table.columns["spend"]])
+
+
+def _currency_in(text: str) -> str:
+    """The code of the currency that a title or an amount names; "" when it names none or several."""
+    if found := _CURRENCY.search(text):
+        return found[1]
+    codes = [code for code, mark in _CURRENCY_MARKS.items() if mark.search(text)]
+    return codes[0] if len(codes) == 1 else ""
 
 
 def _may_be_periods(table: MappedTable) -> bool:
@@ -368,31 +441,112 @@ def _spend(record: Record) -> Decimal:
 # --- Levels -----------------------------------------------------------------------------------------------
 
 
+def _is_same_money(one: _Ad, other: _Ad) -> bool:
+    """Do two rows of different levels hold the same money? The line of a campaign holds that of all its ad
+    sets, and the line of an ad set that of its own adverts, but not that of the ad set beside it."""
+    return (
+        one.level != other.level
+        and (one.day, one.campaign) == (other.day, other.campaign)
+        and (one.ad_set == other.ad_set or None in (one.ad_set, other.ad_set))
+        and (one.ad == other.ad or None in (one.ad, other.ad))
+    )
+
+
+def _by_campaign_and_day(ads: Iterable[_Ad]) -> dict[tuple[date, str], list[_Ad]]:
+    groups: defaultdict[tuple[date, str], list[_Ad]] = defaultdict(list)
+    for ad in ads:
+        groups[ad.day, ad.campaign].append(ad)
+    return dict(groups)
+
+
 def _most_detailed(ads: Mapping[_Ad, _Numbers]) -> dict[_Ad, _Numbers]:
     """Without rows that add up others: the line of a campaign above the lines of its ad sets."""
-    levels: defaultdict[tuple[date, str], int] = defaultdict(int)
-    for ad in ads:
-        levels[ad.day, ad.campaign] = max(levels[ad.day, ad.campaign], ad.level)
-    return {ad: numbers for ad, numbers in ads.items() if ad.level == levels[ad.day, ad.campaign]}
+    sums: set[_Ad] = set()
+    for group in _by_campaign_and_day(ads).values():
+        if len({ad.level for ad in group}) > 1:
+            sums.update(
+                ad for ad in group for part in group if ad.level < part.level and _is_same_money(ad, part)
+            )
+    return {ad: numbers for ad, numbers in ads.items() if ad not in sums}
 
 
-def _remove_other_levels(db: Session, ads: Iterable[_Ad]) -> int:
-    """Delete what is stored for the same day and campaign at another level: it is the same money.
+Stored = dict[int, RowMapping]
+_Names = tuple[str, str | None, str | None]
 
-    Stored rows of the same level stay even if the file does not have them: it may contain only some adverts.
+
+def _stored_on_the_same_days(db: Session, ads: Iterable[_Ad]) -> Stored:
+    """Known rows of the period that the report covers, by their ids."""
+    days = {ad.day for ad in ads}
+    names = ("id", "row_key", "day", "campaign", "ad_set", "ad", "spend", "currency", *_COUNTED)
+    query = select(*(getattr(AdSpend, name) for name in names))
+    rows = db.execute(query.where(AdSpend.day.between(min(days), max(days)))).mappings()
+    return {row["id"]: row for row in rows if row["day"] in days}
+
+
+def _ad_of(row: Mapping[Any, Any]) -> _Ad:
+    return _Ad(row["day"], row["campaign"], row["ad_set"], row["ad"])
+
+
+def _at_other_levels(stored: Stored, ads: Iterable[_Ad]) -> set[int]:
+    """Stored rows with the same money at another level: they give way to the newer report.
+
+    Rows of the same level stay even if the file does not have them: it may contain only some adverts.
     """
-    levels = {(ad.day, ad.campaign): ad.level for ad in ads}
-    days = [day for day, _campaign in levels]
-    query = select(AdSpend.id, AdSpend.day, AdSpend.campaign, AdSpend.ad_set, AdSpend.ad)
-    outdated = []
-    for row_id, *about in db.execute(query.where(AdSpend.day.between(min(days), max(days)))):
-        stored = _Ad(*about)
-        if levels.get((stored.day, stored.campaign), stored.level) != stored.level:
-            outdated.append(row_id)
-    for ids in chunked(outdated):
+    groups = _by_campaign_and_day(ads)
+    return {
+        row_id
+        for row_id, row in stored.items()
+        if any(_is_same_money(_ad_of(row), ad) for ad in groups.get((row["day"], row["campaign"]), ()))
+    }
+
+
+def _under_former_names(stored: Stored, ads: Iterable[_Ad], rows: Mapping[str, Values]) -> set[int]:
+    """Stored rows of campaigns, ad sets and adverts that have another name by now.
+
+    Ads Manager exports past days with the names of today, so the same money would be there twice. Something
+    was renamed when its old name is missing from the report, the new one was unknown on these days, and both
+    have the same numbers on at least half of them. Not on all: Meta corrects the latest days.
+    """
+    reported = {ad: rows[ad.row_key] for ad in ads}
+    names_reported, names_stored = (
+        {ad[1:] for ad in group} for group in (reported, map(_ad_of, stored.values()))
+    )
+    unknown_until_now: defaultdict[date, list[_Ad]] = defaultdict(list)
+    for ad in reported:
+        if ad[1:] not in names_stored:
+            unknown_until_now[ad.day].append(ad)
+    gone: defaultdict[_Names, list[RowMapping]] = defaultdict(list)
+    for row in stored.values():
+        if (names := _ad_of(row)[1:]) not in names_reported and row["day"] in unknown_until_now:
+            gone[names].append(row)
+    renamed: set[int] = set()
+    for former in gone.values():
+        equal = Counter(
+            ad[1:]
+            for row in former
+            for ad in unknown_until_now[row["day"]]
+            if ad.level == _ad_of(row).level and _has_same_numbers(row, reported[ad])
+        )
+        for names, count in equal.most_common(1):
+            common = [row["id"] for row in former if _Ad(row["day"], *names) in reported]
+            if count * 2 >= len(common):
+                renamed.update(common)
+    return renamed
+
+
+def _has_same_numbers(one: Mapping[Any, Any], other: Mapping[Any, Any]) -> bool:
+    """Is it the same advert? Equal amounts alone prove nothing, for two may have the same daily budget. The
+    numbers of impressions and clicks are never equal by chance on many days."""
+    pairs = [(one[name], other[name]) for name in _COUNTED[:2]]
+    known = [pair for pair in pairs if None not in pair]
+    return bool(one["spend"] == other["spend"] > 0) and any(map(max, known)) and all(a == b for a, b in known)
+
+
+def _remove(db: Session, row_ids: Collection[int]) -> int:
+    for ids in chunked(row_ids):
         statement = delete(AdSpend).where(AdSpend.id.in_(ids))
         db.execute(statement, execution_options={"synchronize_session": False})
-    return len(outdated)
+    return len(row_ids)
 
 
 # --- Courses and totals -----------------------------------------------------------------------------------

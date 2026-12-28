@@ -243,6 +243,27 @@ def test_older_data_only_fills_gaps(db: Session) -> None:
     assert writer(db).upsert_leads([old_post], refresh=False).outcomes == [Outcome.UNCHANGED]
 
 
+@pytest.mark.parametrize(
+    ("known", "draft_values", "source"),
+    [
+        (
+            SourceCode.INSTAGRAM_BOT,
+            {"source": SourceCode.META_FORM, "is_source_guess": True},
+            "instagram_bot",
+        ),
+        (SourceCode.OTHER, {"source": SourceCode.META_FORM, "is_source_guess": True}, "meta_form"),
+        (SourceCode.INSTAGRAM_BOT, {"source": SourceCode.SITE}, "site"),  # somebody has said so
+        (SourceCode.INSTAGRAM_BOT, {"source": SourceCode.OTHER}, "instagram_bot"),
+    ],
+)
+def test_guess_replaces_only_an_unknown_source(
+    db: Session, known: SourceCode, draft_values: dict[str, Any], source: str
+) -> None:
+    writer(db).upsert_leads([draft(source=known)])
+    writer(db).upsert_leads([draft(**draft_values)])
+    assert the_lead(db).source.code == source
+
+
 # --- comments -------------------------------------------------------------------------------------------
 
 
@@ -391,6 +412,115 @@ def test_reaction_set_again_keeps_the_first_time(db: Session) -> None:
     first = int((NOON + HOUR).timestamp())
     assert history(db) == [(f"🆒:501@{first}", 1, 30), ("🆒:501", 30, None)]
     assert react(db, Reaction("🆒", 1, (by(AZIZA, 30),)), seen=32) == (0, 0, False)
+
+
+def event_of(emoji: str, hours: float, person: tuple[str, str] = AZIZA) -> EventDraft:
+    """The same reaction as a bot tells it, at once and with its exact time."""
+    return comment(
+        external_id=f"tg:2:10:r:{emoji}:{person[1].removeprefix('user')}",
+        kind=EventKind.REACTION,
+        occurred_at=NOON + timedelta(hours=hours),
+        emoji=emoji,
+        text=None,
+        actor=person[0],
+        actor_id=person[1],
+    )
+
+
+def tell(db: Session, *events: EventDraft) -> list[Outcome]:
+    if db.scalar(select(func.count(Lead.id))) == 0:
+        writer(db).upsert_leads([draft()])
+    return writer(db).upsert_events(events).outcomes
+
+
+def test_export_says_nothing_about_later_reactions(db: Session) -> None:
+    """The bot has reported them after the last message of the export, which is uploaded only now."""
+    tell(db, event_of("🆒", 1), event_of("👍", 5))
+    assert react(db, Reaction("🆒", 1, (by(AZIZA, 1),)), seen=3) == (0, 0, False)
+    assert history(db) == [("🆒:501", 1, None), ("👍:501", 5, None)]
+    # Two people had chosen 🆒 by then. The later one of Sardor cannot be the nameless second one.
+    tell(db, event_of("🆒", 6, SARDOR))
+    react(db, Reaction("🆒", 2, (by(AZIZA, 1),)), seen=3)
+    assert history(db)[2:] == [("🆒:502", 6, None), ("🆒:#1", 2, None)]
+    assert react(db, seen=7) == (0, 4, True)  # an export of the evening shows that all of them are gone
+
+
+def test_export_knows_only_the_first_time_of_a_reaction_that_was_set_again(db: Session) -> None:
+    first = int((NOON + HOUR).timestamp())
+    tell(db, event_of("🆒", 30))
+    assert react(db, Reaction("🆒", 1, (by(AZIZA, 1),)), seen=3) == (1, 0, True)
+    assert history(db) == [("🆒:501", 30, None), (f"🆒:501@{first}", 1, 30)]
+    assert react(db, Reaction("🆒", 1, (by(AZIZA, 1),)), seen=3) == (0, 0, False)
+
+
+@pytest.mark.parametrize("hours", [1, 1.01])
+def test_repeated_event_does_not_bring_a_reaction_back(db: Session, hours: float) -> None:
+    """A bot repeats what it has told already when no answer has come. That is no news of the reaction."""
+    tell(db, event_of("👍", 1))
+    react(db, seen=8)
+    assert tell(db, event_of("👍", hours)) == [Outcome.UNCHANGED]
+    assert history(db) == [("👍:501", 1, 8)]
+
+
+def test_event_that_is_late_was_over_when_the_export_was_made(db: Session) -> None:
+    first, last = (int((NOON + hours * HOUR).timestamp()) for hours in (1, 5))
+    tell(db, event_of("👍", 1))
+    react(db, seen=8)
+    assert tell(db, event_of("👍", 5)) == [Outcome.NEW]
+    assert history(db) == [(f"👍:501@{first}", 1, 5), ("👍:501", 5, 8)]
+    assert tell(db, event_of("👍", 9)) == [Outcome.NEW]  # but this one is news
+    assert history(db) == [(f"👍:501@{first}", 1, 5), (f"👍:501@{last}", 5, 8), ("👍:501", 9, None)]
+
+
+@pytest.mark.parametrize("order", [(1, 30, 50), (50, 30, 1), (30, 50, 1), (30, 1, 50)])
+def test_times_of_a_reaction_in_any_order(db: Session, order: tuple[int, ...]) -> None:
+    """The result is that of three exports, one after every call."""
+    writer(db).upsert_leads([draft()])
+    for hours in sorted(order):
+        react(db, Reaction("🆒", 1, (by(AZIZA, hours),)), seen=hours)
+    expected = sorted(history(db))
+    assert [removed for _, _, removed in expected] == [None, 30, 50]
+    db.query(LeadEvent).delete()
+
+    assert tell(db, *(event_of("🆒", hours) for hours in order)) == [Outcome.NEW] * 3
+    assert sorted(history(db)) == expected
+    db.query(LeadEvent).delete()
+    for hours in order:
+        assert tell(db, event_of("🆒", hours)) == [Outcome.NEW]
+    assert sorted(history(db)) == expected
+    assert tell(db, *(event_of("🆒", hours) for hours in order)) == [Outcome.UNCHANGED] * 3
+
+
+def test_two_clocks_tell_of_one_reaction(db: Session) -> None:
+    """A bot may look at its own clock. The time of Telegram, which is in the export, stays."""
+    tell(db, event_of("🆒", 1.01))
+    assert react(db, Reaction("🆒", 1, (by(AZIZA, 1),))) == (0, 0, True)
+    assert history(db) == [("🆒:501", 1, None)]
+    assert tell(db, event_of("🆒", 1.01)) == [Outcome.UNCHANGED]
+
+
+def test_exact_time_of_a_nameless_reaction_is_not_moved(db: Session) -> None:
+    """A guess in the first minute takes over the time of the comment, a fact does not."""
+    fast = replace(event_of("👍", 0.01), actor=None, actor_id=None, external_id="x:1")
+    tell(db, fast, comment(occurred_at=NOON + 3 * HOUR))
+    for _ in range(2):
+        saver = writer(db)
+        saver.upsert_events([fast])
+        saver.touched.add(the_lead(db).id)
+        saver.infer_operators()
+        reaction_, _ = the_events(db)
+        assert (reaction_.occurred_at, reaction_.operator_inferred) == (NOON + 0.01 * HOUR, True)
+
+
+def test_known_person_is_not_forgotten(db: Session) -> None:
+    """An export has told the id of somebody whose @username the panel does not know."""
+    writer(db).upsert_leads([draft()])
+    writer(db).upsert_events([comment(actor="Aziza", actor_id="user501")])
+    assert writer(db).upsert_events([comment(actor="@boshqa_nom", actor_id=None)]).outcomes == [
+        Outcome.UNCHANGED
+    ]
+    [saved] = the_events(db)
+    assert (saved.operator and saved.operator.display_name, saved.raw_actor_id) == ("Aziza", "501")
 
 
 def test_reactions_without_names(db: Session) -> None:
