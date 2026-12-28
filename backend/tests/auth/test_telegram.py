@@ -13,6 +13,7 @@ from pydantic import SecretStr
 
 from app.core.config import get_settings
 from app.models.enums import Role
+from app.services import users
 from app.services.telegram_auth import InitDataError, sign, telegram_user_id
 from app.services.users import MINI_APP
 from tests.auth.conftest import AddUser, Clock, Trail
@@ -125,6 +126,19 @@ def test_unknown_telegram_user_learns_the_id_to_be_linked(client: TestClient, bo
 def test_deactivated_user_is_treated_as_unknown(client: TestClient, add_user: AddUser, bot: Clock) -> None:
     add_user(telegram_id=TELEGRAM_ID, is_active=False)
     assert error_of(_sign_in(client, init_data()))[:2] == (403, "telegram_not_linked")
+
+
+def test_forgeries_from_many_addresses_do_not_fill_the_trail(
+    client: TestClient, trail: Trail, bot: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "trusted_proxy_count", 1)
+    monkeypatch.setattr(users, "MAX_FORGERIES", 3)
+    for _ in range(2):  # the next window has room again
+        for number in range(5):
+            answer = _sign_in(client, init_data(hash="0"), {"X-Forwarded-For": f"203.0.113.{number}"})
+            assert error_of(answer)[:2] == (401, "telegram_data_invalid")
+        bot.advance(minutes=16)
+    assert [line.ip for line in trail("login_failed")] == [f"203.0.113.{number}" for number in range(3)] * 2
 
 
 @pytest.mark.parametrize("token", [None, SecretStr("")])

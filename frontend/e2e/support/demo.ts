@@ -1,7 +1,7 @@
 /** What every test of a page needs: the demo accounts, a strict browser and the API's own answers to compare with. */
 import { test as base, expect, type Page } from "@playwright/test";
 
-const PASSWORD = process.env.E2E_PASSWORD ?? "demo-parol-2026";
+export const PASSWORD = process.env.E2E_PASSWORD ?? "demo-parol-2026";
 
 /** The accounts of `python -m app.cli demo`, one per role. */
 export type Account = "admin" | "rahbar" | "operator";

@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.models.enums import MatchFlag, MatchRule, VoucherStatus
 from app.schemas.common import Page
-from app.schemas.indicators import Named, NamedDistrict, SearchText
+from app.schemas.indicators import Named, NamedDistrict, Result, SearchText
 from app.services.matching import NotFoundReason
 
 
@@ -101,8 +101,25 @@ class MatchCounts(BaseModel):
     found: int | None = Field(description="null, here and below: no voucher list was imported yet")
     not_found: int | None
     to_check: int | None = Field(description="Part of `found`: the rules were not sure")
+    several: int | None = Field(
+        description="Another part of `found`: several people fitted equally well. Without both parts the "
+        "answers are certain"
+    )
     rules: dict[MatchRule, int] | None = Field(description="Part of `found`: which rule decided")
+
+
+class MatchRules(Result):
+    """The settings the rules work with, so that the explanations can name them (TZ 4.6)."""
+
+    added_since: date = Field(description="Q2 only looks at people added to the system on this day or later")
+    voucher_since: date = Field(description="Q3 only looks at vouchers issued on this day or later")
+    q3_enabled: bool
+    q3_only_incomplete: bool = Field(
+        description="true: Q3 is only for people whose surname is not written; false: for everybody whom Q1 "
+        "did not find"
+    )
 
 
 class MatchPage(Page[MatchRow]):
     counts: MatchCounts
+    rules: MatchRules

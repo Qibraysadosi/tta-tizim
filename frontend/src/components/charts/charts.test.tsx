@@ -144,6 +144,15 @@ test("HorizontalBars prints every value and its share of the sum", () => {
   expect(screen.getByRole("link")).toHaveAttribute("href", "/lidlar?course_id=1");
 });
 
+test("HorizontalBars: when a thing may be in several items, the shares are of the given total", () => {
+  const items = [
+    { key: "phone", name: "Telefoni yo'q", value: 3 },
+    { key: "course", name: "Kursi yo'q", value: 2 },
+  ];
+  renderApp(<HorizontalBars label="Nuqsonlar" showShare total={8} items={items} />);
+  expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Telefoni yo'q337,5%", "Kursi yo'q225%"]);
+});
+
 test("FunnelChart shows what passed from stage to stage and what is left of the start", () => {
   renderApp(
     <FunnelChart

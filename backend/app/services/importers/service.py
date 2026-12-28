@@ -52,6 +52,7 @@ from app.services.importers.base import (
 )
 from app.services.importers.detect import detect
 from app.services.importers.files import MB
+from app.services.importers.freshness import DATA_UNTIL, last_day_inside
 from app.services.importers.mapping import FileTables, TabularImporter
 from app.services.importers.registry import get_importer
 from app.services.importers.snapshot import FULL_SNAPSHOT
@@ -61,6 +62,9 @@ logger = logging.getLogger(__name__)
 
 WAITING = (ImportStatus.UPLOADED, ImportStatus.NEEDS_MAPPING)
 LEFTOVER_AGE = timedelta(days=7)
+# Option of a file that still waits: the user wants to choose the columns again although they are known. The
+# question about the kind of the file comes first, and that answer must not make the panel forget the wish.
+REMAP = "remap"
 MAX_FILE_NAME = 150
 
 # Imports run one after another, so that two recalculations never interleave: the lock serves this process,
@@ -109,11 +113,12 @@ def create_batch(
         sha256=stored.sha256,
         stored_name=stored.name,
         uploaded_by_id=user.id if user else None,
+        options={REMAP: True} if remap else {},
     )
     db.add(batch)
     db.flush()
     _record(db, "import_uploaded", batch, user, request, file_name=batch.file_name)
-    _advance(db, batch, remap=remap)
+    _advance(db, batch)
     return Upload(batch, is_duplicate=False)
 
 
@@ -178,7 +183,7 @@ def _imported_before(db: Session, sha256: str, kind: ImportKind | None) -> Impor
 # --- Kind and columns -------------------------------------------------------------------------------------
 
 
-def _advance(db: Session, batch: ImportBatch, *, remap: bool = False) -> None:
+def _advance(db: Session, batch: ImportBatch) -> None:
     """Leave `uploaded`: recognise the file, then start the job or ask for the columns."""
     try:
         path = _file_of(batch)
@@ -188,7 +193,7 @@ def _advance(db: Session, batch: ImportBatch, *, remap: bool = False) -> None:
         importer = get_importer(batch.kind)
         if isinstance(importer, TabularImporter):
             with mapping.open_tables(path, importer.fields) as source:
-                saved = None if remap else _known_mapping(db, importer, source)
+                saved = None if batch.options.get(REMAP) else _known_mapping(db, importer, source)
             if saved is None:
                 batch.status = ImportStatus.NEEDS_MAPPING
                 return
@@ -204,7 +209,7 @@ def _known_mapping(db: Session, importer: TabularImporter, source: FileTables) -
     """The answer given for the same columns earlier, unless the file holds something it does not cover."""
     headers = source.headers()
     saved = mapping.find_mapping(db, importer.kind, headers.values())
-    if saved is None or not set(saved.columns.values()) <= headers.keys():
+    if saved is None or not set(saved.columns.values()) <= headers.keys() or _has_failed(db, saved):
         return None
     tables = source.mapped(saved.columns)
     for spec in importer.fields:
@@ -213,6 +218,15 @@ def _known_mapping(db: Session, importer: TabularImporter, source: FileTables) -
             if texts.keys() - saved.value_map.get(spec.name, {}).keys():
                 return None
     return saved
+
+
+def _has_failed(db: Session, saved: ImportMapping) -> bool:
+    """Could not a single row be read with this answer the last time? Then the wizard offers it once more, but
+    nothing is imported with it: the same file would fail again and again without a question."""
+    ended = ImportBatch.status.in_((ImportStatus.DONE, ImportStatus.FAILED))
+    query = select(ImportBatch.summary).where(ImportBatch.mapping_id == saved.id, ended)
+    summary = db.scalar(query.order_by(ImportBatch.id.desc()).limit(1))
+    return summary is not None and summary.get("code") == "all_rows_failed"
 
 
 def get_batch(db: Session, batch_id: int, *, lock: bool = False) -> ImportBatch:
@@ -373,9 +387,25 @@ def _import(db: Session, batch: ImportBatch, report: ImportReport) -> None:
     batch.rows_total = report.total
     batch.errors = [error.as_json() for error in report.errors]
     batch.summary = report.summary
+    _note_last_day(db, batch)
     _finish(batch, ImportStatus.DONE)
     counts = {"new": report.new, "updated": report.updated, "skipped": report.skipped, "error": report.failed}
     _record(db, "import_done", batch, batch.uploaded_by, None, **counts)
+
+
+def _note_last_day(db: Session, batch: ImportBatch) -> None:
+    """For services/importers/freshness.py. The last reading of a file counts: an earlier one had perhaps
+    taken another column for the day."""
+    assert batch.kind
+    is_earlier = (
+        ImportBatch.sha256 == batch.sha256,
+        ImportBatch.kind == batch.kind,
+        ImportBatch.id != batch.id,
+    )
+    for earlier in db.scalars(select(ImportBatch).where(*is_earlier)):
+        earlier.options = {name: value for name, value in earlier.options.items() if name != DATA_UNTIL}
+    if last_day := last_day_inside(batch.kind, batch.summary):
+        batch.options = {**batch.options, DATA_UNTIL: last_day.isoformat()}
 
 
 def _finish(batch: ImportBatch, status: ImportStatus) -> None:

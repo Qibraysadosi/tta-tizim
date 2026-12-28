@@ -6,18 +6,24 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import select, text
+from fastapi.testclient import TestClient
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.models import Course, Lead, Setting
+from app.db.session import get_sessionmaker
+from app.main import create_app
+from app.models import Course, Lead, Match, Setting
 from app.models.enums import ImportStatus, SourceCode
 from app.schemas.dictionaries import CourseUpdate, OperatorUpdate
 from app.services import recalculate
+from app.services.app_settings import AppSettings
 from app.services.dictionary_admin import update_course, update_operator, wait_for_other_edits
 from app.services.importers import service as import_service
+from app.services.matching import recompute_matches
 from app.services.recalculate import Change, State, Status, read_state, request, run
 from tests.factories import make_course, make_event, make_lead, make_operator, make_source
 from tests.importers.conftest import Imports
@@ -344,6 +350,79 @@ def test_restart_in_the_middle_of_a_run(
     run(session_factory)
     assert runs == [{Change.COURSES, Change.WORK}]
     assert state(session_factory).status == "idle"
+
+
+def test_start_of_the_server_finishes_what_the_last_stop_has_cut_off(
+    session_factory: Sessions,
+    ask: Callable[..., None],
+    runs: list[set[Change]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert recalculate.on_startup(session_factory) is None  # usually there is nothing to do
+    ask(Change.COURSES, Change.WORK)
+    assert recalculate.on_startup(session_factory) is None  # this process will do it anyway
+    restart(monkeypatch)
+    assert state(session_factory).error == "interrupted"
+    job = recalculate.on_startup(session_factory)
+    assert job is not None
+    job.join(30)
+    assert runs == [{Change.COURSES, Change.WORK}]
+    after = state(session_factory)
+    assert (after.status, after.changes, after.restarts) == ("idle", [], 0)
+
+
+def test_an_update_with_other_matching_rules_looks_everybody_up_again(
+    session_factory: Sessions, db: Session
+) -> None:
+    lead = make_lead(db)
+    db.commit()
+    recompute_matches(db, AppSettings().matching)
+    db.commit()
+    assert recalculate.on_startup(session_factory) is None
+    current = db.scalars(select(Match.rules_version)).one()
+    db.execute(update(Match).values(rules_version="0-of an older panel"))
+    db.commit()
+
+    job = recalculate.on_startup(session_factory)
+    assert job is not None
+    job.join(30)
+    db.expire_all()
+    match = db.scalars(select(Match)).one()
+    assert (match.lead_id, match.rules_version) == (lead.id, current)
+    assert state(session_factory).status == "idle"
+    assert recalculate.on_startup(session_factory) is None
+
+
+def test_a_job_that_stops_the_server_every_time_is_left_to_a_person(
+    session_factory: Sessions, ask: Callable[..., None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without a limit the panel would never come up again on a server with too little memory."""
+    ask(Change.COURSES)
+    monkeypatch.setattr(recalculate, "run", lambda _sessions: None)  # it never gets to the end
+    for number in range(recalculate.MAX_RESTARTS):
+        monkeypatch.setattr(recalculate, "_PROCESS", f"process {number}")
+        assert recalculate.on_startup(session_factory) is not None
+    restart(monkeypatch)
+    assert recalculate.on_startup(session_factory) is None
+    assert state(session_factory).error == "interrupted"  # the page offers its button
+    ask(Change.COURSES)
+    assert state(session_factory).restarts == 0
+
+
+def test_the_application_looks_for_it_when_it_starts(
+    session_factory: Sessions,
+    data_dir: Path,
+    ask: Callable[..., None],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ask(Change.COURSES)
+    restart(monkeypatch)
+    begun = threading.Event()
+    monkeypatch.setattr(recalculate, "run", lambda _sessions: begun.set())
+    app = create_app()
+    app.dependency_overrides[get_sessionmaker] = lambda: session_factory
+    with TestClient(app):
+        assert begun.wait(30)
 
 
 def test_state_is_no_section_of_the_settings(page: Page, db: Session, runs: list[set[Change]]) -> None:

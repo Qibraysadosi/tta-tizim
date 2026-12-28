@@ -8,8 +8,11 @@ import { QueryView } from "@/components/ui/states";
 import { useToday } from "@/hooks/useToday";
 import { hasMessage, t, tn, type MessageKey } from "@/i18n";
 import { type Day, daysBetween, toTashkent } from "@/lib/dates";
-import { formatDateTime } from "@/lib/format";
+import { formatDay } from "@/lib/format";
 import { IMPORT_KINDS } from "./api";
+
+/** From which day the age of a source is counted. */
+const ageFrom = ({ as_of: day }: Freshness, last: string): Day => day ?? toTashkent(new Date(last)).day;
 
 /** When each source was last updated; a tap tells where its file comes from. */
 export function SourceList() {
@@ -39,6 +42,20 @@ export function SourceList() {
   );
 }
 
+/** "yuklangan 29-dekabr, ma'lumot 20-dekabrgacha": an old export is old also on the day on which it was uploaded. */
+function Age({ source: { kind, data_until: until }, last }: { source: Freshness; last: string }) {
+  const uploaded = t("import.source.uploaded", { day: formatDay(toTashkent(new Date(last)).day) });
+  if (!until) return <span className="block text-small text-ink-2">{uploaded}</span>;
+  const inside = kind === "voucher" ? "import.source.until.voucher" : "import.source.until";
+  return (
+    <span className="block text-small text-ink-2">
+      {/* Each half in one piece: a narrow phone would break "29-dekabr" after its hyphen */}
+      <span className="inline-block">{uploaded},</span>{" "}
+      <span className="inline-block">{t(inside, { day: formatDay(until) })}</span>
+    </span>
+  );
+}
+
 function SourceRow({ source, now, onOpen }: { source: Freshness; now: Day; onOpen: () => void }) {
   const { kind, last_import_at: last, is_stale: isStale, limit_days: limit } = source;
   return (
@@ -48,21 +65,19 @@ function SourceRow({ source, now, onOpen }: { source: Freshness; now: Day; onOpe
       className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-sunken focus-visible:-outline-offset-2 active:bg-sunken lg:px-5"
     >
       <span className="min-w-0 flex-1">
-        <span className="block font-medium">{t(`source.${kind}`)}</span>
+        {/* On a phone the badge goes under the name: beside the text it would leave no room for it */}
+        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="font-medium">{t(`source.${kind}`)}</span>
+          {last === null ? (
+            <Badge tone="warn">{t("import.source.never")}</Badge>
+          ) : (
+            isStale && <Badge tone="warn">{tn("import.source.stale", daysBetween(ageFrom(source, last), now))}</Badge>
+          )}
+        </span>
+        {last !== null && <Age source={source} last={last} />}
         <span className="block text-small text-ink-3">
           {limit === 1 ? t("import.source.every_day") : tn("import.source.every", limit)}
         </span>
-      </span>
-      <span className="shrink-0 text-right">
-        {last === null ? (
-          <Badge tone="warn">{t("import.source.never")}</Badge>
-        ) : isStale ? (
-          <Badge tone="warn">
-            {tn("import.source.stale", daysBetween(toTashkent(new Date(last)).day, now))}
-          </Badge>
-        ) : (
-          <span className="text-small text-ink-2">{formatDateTime(last)}</span>
-        )}
       </span>
       <Icon name="chevron-right" className="size-4 text-ink-3" />
     </button>

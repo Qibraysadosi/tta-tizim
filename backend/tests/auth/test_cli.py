@@ -103,6 +103,7 @@ def test_generated_passwords_differ() -> None:
         ("shohida", "Ism", "", "Parol kamida 8 belgidan iborat bo'lsin."),
         ("shohida", "Ism", "Shohida", "Parol kamida 8 belgidan iborat bo'lsin."),
         ("shohida.s", "Ism", "Shohida.S", "Parol login bilan bir xil bo'lmasin."),
+        ("shohida", "Ism", "12345678", cli.MESSAGES["password_too_simple"]),
         ("shohida", "Ism", "x" * 201, "Parol 200 belgidan oshmasin."),
         ("a b", "Ism", PASSWORD, "Login 3-64 belgi: lotin harflari, raqamlar va . _ @ + - belgilari."),
         ("shohida", " ", PASSWORD, "Ism bo'sh bo'lmasin va 200 belgidan oshmasin."),

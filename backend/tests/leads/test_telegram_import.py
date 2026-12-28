@@ -23,7 +23,9 @@ from app.services.dictionaries import load_dictionaries
 from app.services.importers import telegram_export, telegram_reader
 from app.services.importers.base import ImportContext, ImportFailed
 from app.services.importers.registry import get_importer
-from app.services.importers.telegram_reader import is_export
+from app.services.importers.telegram_reader import is_export, read_message
+from app.services.leads_state import refresh_leads
+from app.services.recalculate import Change, recompute
 from tests.factories import make_course, make_district, make_operator, make_source
 from tests.leads.exports import (
     AZIZA,
@@ -171,6 +173,9 @@ def test_channel_then_group(db: Session, tmp_path: Path) -> None:
         "reactions": {},
         "skipped": {"service": 1},
         "unknown_emoji": {},
+        "missing": {},
+        "unknown_labels": {},
+        "other_people": 0,
     }
     lead = leads(db)[LEAD_1]
     assert (lead.full_name, lead.age, lead.parse_state) == ("Karimova Dilnoza", 24, ParseState.OK)
@@ -375,6 +380,13 @@ def test_card_edited_between_the_two_exports(db: Session, tmp_path: Path) -> Non
     assert leads(db)[LEAD_1].phones[0].e164 == "+998000030000"
 
 
+def test_stars_are_no_people() -> None:
+    """One person has paid with a hundred stars: that is one reaction and not a hundred nameless ones."""
+    stars = {"type": "paid", "count": 100}
+    message = read_message({"id": 1, "type": "message", "date_unixtime": "1790037716", "reactions": [stars]})
+    assert [(reaction.emoji, reaction.count) for reaction in message.reactions] == [("⭐", 1)]
+
+
 def test_reaction_changed_between_two_exports(db: Session, tmp_path: Path) -> None:
     def group(*reactions: Any) -> Path:
         copy = Group().copy(101, SECOND, FIRST, reactions=list(reactions))
@@ -455,12 +467,38 @@ def test_answers_to_answers_and_to_pictures(db: Session, tmp_path: Path) -> None
     assert [row[1] for row in history(db)] == [
         "birinchi",
         "ikkinchi",
+        "?",  # the picture itself
         "uchinchi",
         "Ism: Lola\nTel: 00 777 77 77",
         "o'z chatimiz",
     ]
-    assert ctx.report.summary["skipped"] == {"chat": 2, "media": 1}
+    assert ctx.report.summary["skipped"] == {"chat": 2}
     assert set(leads(db)) == {COPY_1}
+
+
+def test_voice_message_under_a_lead_is_work_on_it(db: Session, tmp_path: Path) -> None:
+    """Many operators do not type: without this their leads would look neglected."""
+    picture = {"photo": "(File not included.)", "width": 1, "height": 1}
+    group = Group().copy(101, SECOND, FIRST).copy(102, 5, OTHER)
+    group.reply(103, 101, 12, "", media_type="voice_message", file="(File not included.)")
+    for number in (104, 105, 106):  # one answer: an album of three pictures
+        group.reply(number, 102, 20, "", by=SARDOR, **picture)
+    group.reply(107, 102, 20 + 5 * SECOND, "", by=SARDOR, **picture)
+    group.add(108, 30, "", by=AZIZA, **picture)  # not under a lead
+    group.reply(109, 103, 31, "tinglab ko'ring", by=SARDOR)
+    path = save(tmp_path, group)
+    ctx = run(db, path)
+    assert history(db) == [
+        (COPY_1, "?", "Aziza", 12),
+        (COPY_2, "?", "Sardor", 20),
+        (COPY_2, "?", "Sardor", 20 + 5 * SECOND),
+        (COPY_1, "tinglab ko'ring", "Sardor", 31),
+    ]
+    assert ctx.report.summary["skipped"] == {"media": 3}
+    refresh_leads(db, load_settings(db), ctx.touched_leads)
+    db.expire_all()
+    assert [lead.first_response_at for lead in leads(db).values()] == [at(12), at(20)]
+    assert rows(run(db, path))[:2] == (0, 0)
 
 
 def test_answer_from_the_group_to_the_channel_post_itself(db: Session, tmp_path: Path) -> None:
@@ -499,7 +537,181 @@ def test_nameless_reactions_get_the_author_of_the_nearest_comment(db: Session, t
     assert (COPY_1, "👍", "Sardor", 41) in history(db)
 
 
+def test_people_who_are_not_counted_get_no_reactions(db: Session, tmp_path: Path) -> None:
+    """A bot answers under every post at once. If it got the nameless reactions of the channel, they would not
+    be counted either, and the leads would have no status."""
+    bot = Person("Yordamchi bot", "user7000000003")
+    make_operator(db, "Yordamchi bot", telegram_id=7000000003, counts_in_reports=False)
+    db.commit()
+    run(
+        db,
+        save(
+            tmp_path,
+            Channel()
+            .post(11, 0, FIRST, reactions=[reaction("👍", count=1)])
+            .post(12, 5, OTHER, reactions=[reaction("👎", count=1)]),
+        ),
+    )
+    group = Group().copy(101, SECOND, FIRST).reply(102, 101, 3 * SECOND, "Lid qabul qilindi", by=bot)
+    group.copy(103, 5 + SECOND, OTHER).reply(104, 103, 5 + 3 * SECOND, "Lid qabul qilindi", by=bot)
+    group.reply(105, 101, 40, "keladi", by=SARDOR)
+    ctx = run(db, save(tmp_path, group))
+    assert (LEAD_1, "👍", "Sardor", 40) in history(db)
+    assert (LEAD_2, "👎", None, 5) in history(db)
+    refresh_leads(db, load_settings(db), ctx.touched_leads)
+    db.expire_all()
+    assert {key: lead.current_status for key, lead in leads(db).items()} == {
+        LEAD_1: LeadStatus.KELADI,
+        LEAD_2: LeadStatus.RAD_ETDI,
+    }
+
+
+def test_person_who_is_not_counted_any_more(db: Session, tmp_path: Path) -> None:
+    """The bot is found out only after the first import: the settings page corrects what it has got."""
+    bot = Person("Yordamchi bot", "user7000000003")
+    operator = make_operator(db, "Yordamchi bot", telegram_id=7000000003)
+    run(db, save(tmp_path, Channel().post(11, 0, FIRST, reactions=[reaction("👍", count=1)])))
+    group = Group().copy(101, SECOND, FIRST).reply(102, 101, 3 * SECOND, "Lid qabul qilindi", by=bot)
+    run(db, save(tmp_path, group.reply(103, 101, 40, "keladi", by=SARDOR)))
+    assert (LEAD_1, "👍", "Yordamchi bot") in [row[:3] for row in history(db)]
+    operator.counts_in_reports = False
+    db.flush()
+    recompute(db, [Change.OPERATORS])
+    db.commit()
+    db.expire_all()
+    assert (LEAD_1, "👍", "Sardor") in [row[:3] for row in history(db)]
+    assert leads(db)[LEAD_1].current_status == LeadStatus.KELADI
+
+
+def test_nameless_reaction_that_was_replaced(db: Session, tmp_path: Path) -> None:
+    """The export of the group is newer than that of the channel, and the first reaction has the time of a
+    comment that the channel cannot know. It is gone all the same."""
+
+    def channel(emoji: str) -> Path:
+        return save(
+            tmp_path, Channel().post(11, 0, FIRST, reactions=[reaction(emoji, count=1)]).post(12, 5, OTHER)
+        )
+
+    run(db, channel("👍"))
+    run(db, save(tmp_path, Group().copy(101, SECOND, FIRST).reply(102, 101, 40, "keladi")))
+    assert (LEAD_1, "👍", "Aziza", 40) in history(db)
+    run(db, channel("👎"))
+    assert [row[1] for row in history(db) if row[1] != "keladi"] == ["👎"]
+
+
 # --- which messages are leads ---------------------------------------------------------------------------
+
+
+def test_lead_that_is_forwarded_in_the_channel_once_more(db: Session, tmp_path: Path) -> None:
+    """Nobody has called, so the post is sent again. That is a post of its own with a copy of its own: the
+    work under it belongs to it."""
+    again = {"forwarded_from": THE_CHANNEL.name, "forwarded_from_id": THE_CHANNEL.id}
+    channel = Channel().post(11, 0, FIRST).post(12, 600, FIRST, **again)
+    group = Group().copy(101, SECOND, FIRST)
+    group.copy(102, 600 + SECOND, FIRST, reactions=[reaction("👍", (AZIZA, 620))])
+    for files in ((channel, group), (group, channel)):
+        for file in files:
+            run(db, save(tmp_path, file))
+        assert copies(db) == {LEAD_1: COPY_1, LEAD_2: COPY_2}
+        assert history(db) == [(LEAD_2, "👍", "Aziza", 620)]
+        forget_everything(db)
+
+
+def test_post_that_is_no_card_any_more(db: Session, tmp_path: Path) -> None:
+    """Somebody has written "dubl" in place of the card. The lead stays, and so does the work on it."""
+    run(db, save(tmp_path, Group().copy(101, SECOND, FIRST)))
+    group = Group().copy(
+        101, SECOND, "❌ dubl", reactions=[reaction("👎", (AZIZA, 30))], **Group().edited(29)
+    )
+    group.reply(102, 101, 31, "bu odam bor edi").copy(103, 40, "Hammaga salom").reply(104, 103, 41, "salom")
+    ctx = run(db, save(tmp_path, group))
+    assert ctx.report.summary["skipped"] == {"not_card": 2, "chat": 1}
+    assert history(db) == [(COPY_1, "👎", "Aziza", 30), (COPY_1, "bu odam bor edi", "Aziza", 31)]
+    assert leads(db)[COPY_1].raw_text == FIRST
+
+
+@pytest.mark.parametrize("is_newer_first", [True, False])
+def test_archive_with_two_exports_of_one_chat(db: Session, tmp_path: Path, is_newer_first: bool) -> None:
+    """All folders of the last days in one ZIP: the order of the files says nothing about their age."""
+    old = Group().copy(101, SECOND, FIRST, reactions=[reaction("👍", (AZIZA, 30))])
+    new = Group().copy(101, SECOND, card("Dilnoza Rahimova", 3), reactions=[reaction("👎", (AZIZA, 90))])
+    run(db, save_zip(tmp_path, [new, old] if is_newer_first else [old, new]))
+    assert leads(db)[COPY_1].full_name == "Rahimova Dilnoza"
+    assert history(db) == [(COPY_1, "👎", "Aziza", 90)]
+
+
+CENTRE = "00 555 55 55"
+ADVERTS = [
+    f"🎓 BEPUL KURSLAR!\nMassaj va vizaj kurslariga qabul bor.\nManzil: Yunusobod\nTelefon: {CENTRE}",
+    f"Massaj kursiga qabul ochildi!\nTel: {CENTRE}",
+    f"Kurs: Vizaj\nDavomiyligi: 1 oy\nManzil: Yunusobod tumani\nTelefon: {CENTRE}",
+]
+
+
+def adverts(**values: Any) -> Channel:
+    channel = Channel(**values)
+    for number in range(12):
+        channel.post(number + 1, number * 60, ADVERTS[number % len(ADVERTS)])
+    return channel
+
+
+def test_public_channel_of_the_centre_is_refused(db: Session, tmp_path: Path) -> None:
+    """Its adverts have a phone, a course and a district, as cards do. Nobody could take these leads back."""
+    assert failure(db, save(tmp_path, adverts())) == "telegram_no_cards"
+    tests_of_the_bot, short_cards = Channel(), Channel()
+    for number in range(12):
+        tests_of_the_bot.post(number + 1, number, FIRST)
+        own = f"Lola\n00 {number:03d} 11 11\nmassaj"
+        short_cards.post(number + 101, number, f"Markaz raqami: {CENTRE}\n{own}")
+    assert rows(run(db, save(tmp_path, tests_of_the_bot))) == (12, 0, 0, 0)
+    assert rows(run(db, save(tmp_path, short_cards))) == (12, 0, 0, 0)
+
+
+def test_whole_account_without_adverts_and_vacancies(db: Session, tmp_path: Path) -> None:
+    vacancies = Channel(id=81, name="Bo'sh ish o'rinlari", type="public_channel")
+    for number in range(12):
+        phone = f"00 9{number:02d} 00 00"
+        vacancies.post(number + 1, number, f"Vizajist kerak!\nManzil: Yunusobod\nTelefon: {phone}")
+    chats = account(adverts(id=80, name="TTA rasmiy", type="public_channel"), vacancies, small_channel())
+    ctx = run(db, save(tmp_path, chats))
+    assert [chat["id"] for chat in ctx.report.summary["chats"]] == [str(CHANNEL_ID)]
+    assert set(leads(db)) == {LEAD_1, LEAD_2}
+
+
+def test_channel_that_had_another_purpose_at_first(
+    db: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(telegram_export, "SAMPLE", 5)
+    channel = Channel()
+    for number in range(1, 131):
+        channel.post(number, number, "Bugungi yangiliklar" if number <= 30 else card("Lola", number))
+    ctx = run(db, save(tmp_path, account(small_group(), channel)))
+    assert {chat["id"] for chat in ctx.report.summary["chats"]} == {str(CHANNEL_ID), str(GROUP_ID)}
+    assert len(leads(db)) == 102  # and the two of the group
+
+
+def test_what_new_cards_do_not_tell(db: Session, tmp_path: Path) -> None:
+    """Only then can somebody teach the panel the word that a new bot uses for the course."""
+
+    def strange(number: int, wish: str) -> str:
+        person = f"Ism: Lola\nTel: 00 {number:03d} 00 00\nTuman: Yunusobod\nJinsi: ayol"
+        return f"{person}\nQiziqishi: {wish}\nPlatforma: ig\nID: 712345678\nhttps://t.me/lola"
+
+    channel = Channel().post(1, 0, FIRST).post(2, 1, "Ism: Lola\nTel: 00 900 00 00\nOnasining gapi: yo'q")
+    for number in range(3):
+        channel.post(number + 11, number, strange(number, "ingliz tili"))
+    channel.post(21, 30, strange(9, "Massaj"))  # its value explains the strange label
+    channel.post(22, 31, f"{FIRST}\n\n{OTHER}").post(23, 32, "Lola 00 777 77 77\nVali 00 888 88 88 vizaj")
+    path = save(tmp_path, channel)
+    summary = run(db, path).report.summary
+    assert summary["missing"] == {"course": 4, "district": 2}
+    assert summary["unknown_labels"] == {"Jinsi": 3, "Qiziqishi": 3}
+    assert summary["other_people"] == 2
+    course = leads(db)[f"tg:{CHANNEL_ID}:21"].course
+    assert course is not None
+    assert course.name == "Massaj"
+    again = run(db, path).report.summary  # known leads are not told about every day
+    assert (again["missing"], again["unknown_labels"], again["other_people"]) == ({}, {}, 0)
 
 
 def test_posts_that_are_no_cards(db: Session, tmp_path: Path) -> None:

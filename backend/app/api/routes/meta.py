@@ -14,6 +14,7 @@ from app.schemas.indicators import Named
 from app.schemas.meta import DistrictOption, Meta, Option, OrganizationName
 from app.services.app_settings import load_settings
 from app.services.importers.freshness import source_freshness
+from app.services.metrics.filters import has_work_data
 
 Viewer = Annotated[CurrentUser, Depends(require(Permission.OVERVIEW_VIEW))]
 
@@ -42,5 +43,6 @@ def show_meta(db: Db, user: Viewer) -> Meta:
         operators=[Option(id=row.id, name=row.display_name, is_active=row.is_active) for row in operators],
         first_day=first_day,
         last_day=last_day,
+        has_work=has_work_data(db),
         freshness=source_freshness(db, load_settings(db).freshness),
     )

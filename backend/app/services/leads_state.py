@@ -49,16 +49,21 @@ class EventFacts:
 def _current_status(events: Sequence[EventFacts], priority: Sequence[LeadStatus]) -> EventFacts | None:
     """The status reaction that describes the lead now.
 
-    With exact times the latest reaction wins. Exports of channels do not say when a reaction was set;
-    as soon as one time is a guess, the agreed order of statuses decides instead.
+    With exact times the latest reaction wins, and of two that were set in the same second the one that stands
+    earlier in the agreed order of statuses. Exports of channels do not say when a reaction was set; as soon
+    as one time is a guess, that order decides alone. `metrics.operators.work_pairs` has the same rule.
     """
     active = [e for e in events if e.kind == EventKind.REACTION and e.status_code and not e.is_removed]
     if not active:
         return None
+    rank = {status: position for position, status in enumerate(priority)}
+
+    def place(event: EventFacts) -> int:
+        return rank[LeadStatus(event.status_code or "")]
+
     if any(e.time_estimated for e in active):
-        rank = {status: position for position, status in enumerate(priority)}
-        return min(active, key=lambda e: (rank[LeadStatus(e.status_code or "")], -e.occurred_at.timestamp()))
-    return max(active, key=lambda e: e.occurred_at)
+        return min(active, key=lambda e: (place(e), -e.occurred_at.timestamp()))
+    return max(active, key=lambda e: (e.occurred_at, -place(e)))
 
 
 def derive(

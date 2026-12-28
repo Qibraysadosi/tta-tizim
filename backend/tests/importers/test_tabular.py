@@ -543,6 +543,26 @@ def test_identity_documents_are_never_offered(title: str) -> None:
     assert "AA0000000" not in str(table.samples())
 
 
+@pytest.mark.parametrize(
+    ("title", "cells", "is_private"),
+    [
+        ("Sanasi", ["15.03.1998", "01.12.2004", "-"], True),
+        ("Sanasi", [excel_time(1998, 3, 15), excel_time(2004, 12, 1), None], True),
+        ("Sanasi", ["15.03.98", "01.12.75", "02.02.99"], True),  # read as 2098, 2075, 2099
+        ("Yili", [1998, "2004", 1975], True),
+        ("Sanasi", ["15.03.2026", "01.12.2026", "02.02.1999"], False),
+        ("O'quv yili", [2026, 2026, 2027], False),
+        ("Ariza raqami", [1998, 1999, 2000], False),
+        ("Sarf", [25000, "31000", 36500], False),  # as day numbers of Excel these are 1968, 1984 and 1999
+    ],
+)
+def test_dates_of_birth_are_known_by_their_age(title: str, cells: list[Cell], is_private: bool) -> None:
+    """Whoever agreed with every suggestion would store them as the day of the application."""
+    rows = [(f"Aliyev Vali {chr(65 + n) * 3}", cell, 7) for n, cell in enumerate(cells)]
+    table = found(("F.I.Sh.", title, "Soat"), *rows)
+    assert len(table.headers) == (2 if is_private else 3)
+
+
 # --- Rows -------------------------------------------------------------------------------------------------
 
 

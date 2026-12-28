@@ -1,8 +1,11 @@
-/** Hours of a student against the hours the exam asks for, in words (docs/KORSATKICHLAR.md, «Xavf ostidagilar»). */
+/**
+ * Hours of a student against the hours the exam asks for, in words (docs/KORSATKICHLAR.md, «Xavf ostidagilar»). What they
+ * can still become is worked out by the API.
+ */
 import type { Schema } from "@/api/types";
 import type { MeterTone } from "@/components/ui/Meter";
 import { t } from "@/i18n";
-import { formatDay, formatNumber } from "@/lib/format";
+import { EMPTY, formatDay, formatNumber } from "@/lib/format";
 
 export type Group = Schema<"GroupRow">;
 export type Student = Schema<"StudentRow">;
@@ -16,28 +19,21 @@ export type Mark = Schema<"ExamMark">;
 export const roundDown = (hours: number) => Math.floor(hours * 10 + 1e-6) / 10;
 export const roundUp = (hours: number) => Math.ceil(hours * 10 - 1e-6) / 10;
 
-const hoursText = (hours: number) => formatNumber(hours, 1);
-
-/** Hours that the group still has before it. */
-export const hoursLeft = ({ held_hours: held }: Pick<Student, "held_hours">, { group_hours: total }: Limits) =>
-  Math.max(0, total - held);
+const hoursText = (hours: number | null) => formatNumber(hours, 1);
+const atMost = (hours: number | null) => hoursText(hours === null ? null : roundDown(hours));
+const atLeast = (hours: number | null) => hoursText(hours === null ? null : roundUp(hours));
 
 /** Why a student will not be admitted, or may not be; null for somebody without a problem. */
-export function describeShortage(student: Student, limits: Limits): string | null {
-  const { attended_hours: attended, held_hours: held, mark } = student;
-  const { min_attendance_hours: needed, group_hours: total } = limits;
-  const left = hoursLeft(student, limits);
+export function describeShortage(student: Student, { min_attendance_hours: needed }: Limits): string | null {
+  const { mark, missing_hours: missing } = student;
   if (mark === "not_admitted") {
-    return t("groups.reason.not_admitted", { needed: hoursText(needed), missing: hoursText(roundUp(needed - attended)) });
+    return t("groups.reason.not_admitted", { needed: hoursText(needed), missing: atLeast(missing) });
   }
   if (mark === "impossible") {
-    return t("groups.reason.impossible", { left: hoursText(left), best: hoursText(roundDown(attended + left)) });
+    return t("groups.reason.impossible", { left: hoursText(student.left_hours), best: atMost(student.reachable_hours) });
   }
   if (mark === "pace") {
-    return t("groups.reason.pace", {
-      projected: hoursText(roundDown((attended / held) * total)),
-      must: hoursText(roundUp(needed - attended)),
-    });
+    return t("groups.reason.pace", { projected: atMost(student.projected_hours), must: atLeast(missing) });
   }
   return null;
 }
@@ -49,16 +45,12 @@ export const TONES: Record<Mark, MeterTone> = {
   good: "accent",
 };
 
-/** "104 / 120". The end is that of the exam rule: a group is finished when it has held so many hours. */
-export const describeHours = ({ held_hours: held }: Pick<Group, "held_hours">, { group_hours: total }: Limits) =>
-  t("groups.hours_of", { held: hoursText(held), total: hoursText(total) });
-
 /**
- * The API sends the newest groups first. Of those that are still studying, the ones with the fewest lessons left come
- * first: there the time to do something runs out. Equal rows keep their order, so a group stays in one piece.
+ * "104 / 120". The end is that of the exam rule: a group is finished when it has held so many hours. A dash without
+ * attendance: "0 / 120" would say that it has not begun.
  */
-export const endingSoonFirst = <Row extends Pick<Group, "held_hours">>(rows: readonly Row[]): Row[] =>
-  [...rows].sort((a, b) => b.held_hours - a.held_hours);
+export const describeHours = ({ held_hours: held }: Pick<Group, "held_hours">, { group_hours: total }: Limits) =>
+  held === null ? EMPTY : t("groups.hours_of", { held: hoursText(held), total: hoursText(total) });
 
 /** When a group ends or ended; null when that is not known. */
 export function describeEnd({ is_finished, days_left: days, last_lesson_on, ends_on }: Group): string | null {

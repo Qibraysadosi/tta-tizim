@@ -42,7 +42,7 @@ export default function AdsPage() {
   );
 }
 
-/** Reports usually end yesterday. Then every figure below is about fewer days than the filter says. */
+/** Reports and leads usually end yesterday, or on different days. Then every figure below is about fewer days. */
 function Coverage({ summary, period }: Pick<Ads, "summary" | "period">) {
   const { first_day, last_day } = summary;
   if (!first_day || !last_day || isCovered(summary, period)) return null;

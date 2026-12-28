@@ -14,17 +14,44 @@ afterEach(() => vi.useRealTimers());
 
 const limits: Limits = { group_hours: 120, min_attendance_hours: 60, recent_days: 30 };
 
+/** What the API says about the hours of a student. */
+const hours = (attended_hours: number, held_hours: number) => {
+  const left_hours = limits.group_hours - held_hours;
+  return {
+    attended_hours,
+    held_hours,
+    attendance: attended_hours / held_hours,
+    left_hours,
+    missing_hours: Math.max(limits.min_attendance_hours - attended_hours, 0),
+    reachable_hours: attended_hours + left_hours,
+    projected_hours: (attended_hours / held_hours) * limits.group_hours,
+  };
+};
+
 const student = (patch: Partial<Student> = {}): Student => ({
   id: 875,
   full_name: "Olimov Sirojiddin G'ayrat o'g'li",
   group: { id: 27, code: "SMM-03" },
   course: { id: 6, name: "SMM" },
-  attended_hours: 52,
-  held_hours: 120,
+  ...hours(52, 120),
   last_lesson_on: "2026-12-21",
   mark: "not_admitted",
   ...patch,
 });
+
+/** A group without any attendance, and what is known about its students. */
+const SILENT = { held_hours: null, average_attendance: null, problems: null, last_lesson_on: null, is_finished: null };
+const UNKNOWN = {
+  attended_hours: null,
+  held_hours: null,
+  attendance: null,
+  left_hours: null,
+  missing_hours: null,
+  reachable_hours: null,
+  projected_hours: null,
+  last_lesson_on: null,
+  mark: null,
+};
 
 const group = (patch: Partial<Group> = {}): Group => ({
   id: 25,
@@ -44,8 +71,8 @@ const group = (patch: Partial<Group> = {}): Group => ({
 });
 
 describe("why the hours are not enough", () => {
-  const reason = (mark: Mark | null, attended_hours: number, held_hours: number) =>
-    describeShortage(student({ mark, attended_hours, held_hours }), limits);
+  const reason = (mark: Mark | null, attended: number, held: number) =>
+    describeShortage(student({ mark, ...hours(attended, held) }), limits);
 
   test("in words and numbers", () => {
     expect(reason("not_admitted", 52, 120)).toBe("60 soat kerak edi, 8 soat yetmadi.");
@@ -53,7 +80,7 @@ describe("why the hours are not enough", () => {
     expect(reason("pace", 12, 28)).toBe("Shu sur'atda 51,4 soat bo'ladi, yana 48 soat kerak.");
     expect(reason("pace", 0, 4)).toBe("Shu sur'atda 0 soat bo'ladi, yana 60 soat kerak.");
     expect(reason("good", 80, 104)).toBeNull();
-    expect(reason(null, 0, 104)).toBeNull();
+    expect(describeShortage(student(UNKNOWN), limits)).toBeNull();
   });
 
   test("rounding never makes too few hours look like enough", () => {
@@ -81,6 +108,8 @@ test("the address says which list is open, in the words of the API", () => {
   };
   expect(read("")).toEqual(["active", []]);
   expect(read("progress=finished")).toEqual(["finished", []]);
+  expect(read("progress=unknown")).toEqual(["unknown", []]);
+  expect(read("progress=boshqa")).toEqual(["active", []]);
   expect(read("mark=not_admitted")).toEqual(["not_admitted", ["not_admitted"]]);
   expect(read("mark=pace")).toEqual(["at_risk", ["pace"]]);
   expect(read("mark=pace&mark=impossible")).toEqual(["at_risk", ["impossible", "pace"]]);
@@ -96,13 +125,15 @@ describe("the page", () => {
     operators: [],
     first_day: "2026-07-01",
     last_day: "2026-12-22",
+    has_work: true,
     freshness: [{ kind: "attendance", last_import_at: "2026-12-22T04:00:00Z", is_stale: false, limit_days: 7 }],
   };
-  const groupPage = (items: Group[], total = items.length): Schema<"GroupPage"> => ({
+  const groupPage = (items: Group[], known: Partial<Schema<"GroupCounts">> = {}): Schema<"GroupPage"> => ({
     items,
-    total,
+    total: items.length,
     page: 1,
     page_size: 200,
+    counts: { active: 10, finished: 30, unknown: 0, ...known },
     limits,
   });
   const counts = { not_admitted: 27, impossible: 8, pace: 22 };
@@ -114,11 +145,11 @@ describe("the page", () => {
     counts: known,
     limits,
   });
-  /** What the page always asks, whichever list is open. */
+  /** What the page asks beside the open list: the numbers of the others. */
   const NUMBERS = {
     "/api/meta": meta,
-    "/api/groups?progress=active&page=1&page_size=200": groupPage([group()], 10),
-    "/api/groups?progress=finished&page=1&page_size=200": groupPage([group()], 30),
+    "/api/groups?progress=active&page=1&page_size=200": groupPage([group()]),
+    "/api/groups?page=1&page_size=1": groupPage([group()]),
     "/api/groups/exam?page=1&page_size=1": studentPage([student()]),
     "/api/groups/exam?all_groups=true&page=1&page_size=1": studentPage([student()], { ...counts, impossible: 11 }),
   };
@@ -126,9 +157,9 @@ describe("the page", () => {
     renderApp(<GroupsPage />, { at, role, data: { ...NUMBERS, ...answers } });
   const figures = () => screen.getAllByRole("radio").map((radio) => radio.closest("label")?.textContent);
 
-  test("starts with the groups that are studying now, the last lessons first, and the numbers of all four lists", () => {
-    const unknown = group({ id: 26, code: "BUX-06", course: null, held_hours: 4, average_attendance: null, problems: null });
-    open({ "/api/groups?progress=active&page=1&page_size=200": groupPage([unknown, group()], 10) });
+  test("starts with the groups that are studying now, as the API orders them, and the numbers of all lists", () => {
+    const nameless = group({ id: 26, code: "BUX-06", course: null, held_hours: 4, average_attendance: null, problems: null });
+    open({ "/api/groups?progress=active&page=1&page_size=200": groupPage([group(), nameless]) });
     expect(figures()).toEqual(["10O'qiyotgan guruhlar", "30Tugagan guruhlar", "27Imtihonga qo'yilmaydi", "30Xavf ostida"]);
     const rows = within(screen.getByRole("list", { name: "O'qiyotgan guruhlar" })).getAllByRole("listitem");
     expect(rows[0]).toHaveTextContent(/^TIK-03 Tikuvchilik2 ta xavf ostida.*6 kun qoldi104 \/ 120 soat$/);
@@ -138,17 +169,58 @@ describe("the page", () => {
     expect(within(screen.getByRole("group", { name: "Filtrlar" })).getAllByRole("button")).toHaveLength(1);
   });
 
+  test("groups without attendance are a list of their own: they are neither running nor at 0 hours", async () => {
+    const silent = group({ id: 33, code: "VIZ-02", course: null, ...SILENT });
+    const { router } = open({
+      "/api/groups?progress=active&page=1&page_size=200": groupPage([group()], { unknown: 2 }),
+      "/api/groups?progress=unknown&page=1&page_size=200": groupPage([silent], { unknown: 2 }),
+    });
+    expect(figures()).toEqual([
+      "10O'qiyotgan guruhlar",
+      "30Tugagan guruhlar",
+      "2Davomati yo'q",
+      "27Imtihonga qo'yilmaydi",
+      "30Xavf ostida",
+    ]);
+    await userEvent.click(screen.getByRole("radio", { name: /Davomati yo'q/ }));
+    expect(router.state.location.search).toBe("?progress=unknown");
+    const row = within(screen.getByRole("list", { name: "Davomati yo'q" })).getByRole("listitem");
+    expect(row).toHaveTextContent(/^VIZ-02 kursi tanilmagan26 o'quvchi.*6 kun qoldi$/);
+    expect(row).not.toHaveTextContent(/120|soat|davomat/);
+  });
+
+  test("with the voucher list alone nobody can tell which groups are running", () => {
+    const counts = { active: 0, finished: 0, unknown: 40 };
+    open(
+      {
+        "/api/groups?progress=active&page=1&page_size=200": groupPage([], counts),
+        "/api/groups/exam?page=1&page_size=1": studentPage([], null),
+      },
+      "/guruhlar",
+      "admin",
+    );
+    expect(figures()).toEqual([
+      "—O'qiyotgan guruhlar",
+      "—Tugagan guruhlar",
+      "40Davomati yo'q",
+      "—Imtihonga qo'yilmaydi",
+      "—Xavf ostida",
+    ]);
+    expect(screen.getByRole("heading", { name: "Davomat yuklanmagan" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Import sahifasini ochish" })).toHaveAttribute("href", "/import");
+  });
+
   test("a tap on a figure opens its list: who, in which group, and why", async () => {
     const { router } = open({
       "/api/groups/exam?mark=not_admitted&page=1&page_size=200": studentPage([
         student(),
-        student({ id: 1005, full_name: "Usmonova Oydin Alisher qizi", attended_hours: 36 }),
+        student({ id: 1005, full_name: "Usmonova Oydin Alisher qizi", ...hours(36, 120) }),
         student({
           id: 717,
           full_name: "Davlatov Ravshan Mirzo o'g'li",
           group: { id: 29, code: "BUX-04" },
           course: null,
-          attended_hours: 44,
+          ...hours(44, 120),
           last_lesson_on: "2026-12-18",
         }),
       ]),
@@ -168,18 +240,18 @@ describe("the page", () => {
   });
 
   test("those at risk can be narrowed to the hopeless ones and widened to old groups", async () => {
-    const hopeless = student({ mark: "impossible", attended_hours: 36, held_hours: 104 });
-    const slow = student({ id: 2, group: { id: 31, code: "SMM-04" }, mark: "pace", attended_hours: 12, held_hours: 28 });
+    const hopeless = student({ mark: "impossible", ...hours(36, 104) });
+    const slow = student({ id: 2, group: { id: 31, code: "SMM-04" }, mark: "pace", ...hours(12, 28) });
     const exam = (own: string) => `/api/groups/exam?${own}&page=1&page_size=200`;
     const { router } = open(
       {
-        [exam("mark=impossible&mark=pace")]: studentPage([slow, hopeless]),
+        [exam("mark=impossible&mark=pace")]: studentPage([hopeless, slow]),
         [exam("mark=impossible")]: studentPage([hopeless]),
         [exam("mark=impossible&all_groups=true")]: studentPage([hopeless], { ...counts, impossible: 11 }),
       },
       "/guruhlar?mark=impossible&mark=pace",
     );
-    // The API sends the newest group first; the one that ends first needs somebody first
+    // In the order of the API: the group that ends first needs somebody first
     expect(screen.getAllByRole("link", { name: /soat$/ }).map((heading) => heading.textContent)).toEqual([
       "SMM-03 SMM104 / 120 soat",
       "SMM-04 SMM28 / 120 soat",
@@ -223,15 +295,13 @@ describe("one group", () => {
     id: 3,
     full_name: "Aliyeva Nozima Shavkat qizi",
     mark: "good",
-    attended_hours: 98.5,
-    held_hours: 104,
+    ...hours(98.5, 104),
   });
   const hopeless = student({
     id: 4,
     full_name: "Xolmatov Kamron Azizbek o'g'li",
     mark: "impossible",
-    attended_hours: 10,
-    held_hours: 104,
+    ...hours(10, 104),
   });
 
   test("shows how far it has got and everybody with the hours, the fewest first", async () => {
@@ -249,9 +319,9 @@ describe("one group", () => {
   });
 
   test("without attendance nobody has zero hours: they are not known", () => {
-    const unknown = student({ mark: null, attended_hours: 0, held_hours: 0, last_lesson_on: null });
-    const silent = group({ held_hours: 0, average_attendance: null, problems: null, last_lesson_on: null });
-    open({ group: silent, students: [unknown], limits });
+    open({ group: group(SILENT), students: [student(UNKNOWN)], limits });
+    const tile = screen.getByText("O'tilgan soat").parentElement?.parentElement;
+    expect(tile).toHaveTextContent(/^O'tilgan soat—6 kun qoldi$/); // not "0 / 120 soat"
     expect(screen.getByText("Davomat yuklanmaguncha kim imtihonga qo'yilishini aytib bo'lmaydi.")).toBeInTheDocument();
     expect(screen.getByRole("listitem")).toHaveTextContent(/^Olimov Sirojiddin G'ayrat o'g'li—$/);
   });

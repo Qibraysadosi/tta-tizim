@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from typing import Annotated
 from urllib.parse import quote
 
@@ -44,7 +45,21 @@ MEDIA_TYPES = {
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, summary="Make a document")
+def _may_wait(db: Db, _user: Exporter) -> None:
+    """Strangers are refused before the queue. In it nobody holds a connection to the database."""
+    db.commit()
+
+
+async def _queue(_permission: Annotated[None, Depends(_may_wait)]) -> AsyncIterator[None]:
+    yield
+
+
+# The largest table takes a minute; three of them at once took four minutes each and the memory of a small
+# server. Whoever has lost patience and asks again waits here. Two, so that a short document can overtake.
+two_at_a_time = Depends(_queue, max_concurrency=2, scope="function")
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, dependencies=[two_at_a_time], summary="Make a document")
 def create_report(body: ReportIn, request: Request, db: Db, user: Exporter) -> ReportOut:
     """Makes the file and keeps it; download it from `/reports/{id}/file`.
 

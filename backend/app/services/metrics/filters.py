@@ -8,14 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased
 
-from app.core.clock import day_bounds
+from app.core.clock import day_bounds, local_day
 from app.models import KpiDaily, Lead, LeadEvent, Operator
 from app.models.enums import KpiDimension, LeadStatus, ParseState
 
@@ -33,6 +33,8 @@ class Filters:
     district_ids: tuple[int, ...] = ()
     source_ids: tuple[int, ...] = ()
     operator_ids: tuple[int, ...] = ()
+    # Leads and work as they stood at this moment, see `shifted`. None: the whole of the last day.
+    until: datetime | None = None
 
     def __post_init__(self) -> None:
         if self.last < self.first:
@@ -54,18 +56,25 @@ class Filters:
     def each_day(self) -> list[date]:
         return [self.first + timedelta(days=offset) for offset in range(self.days)]
 
-    def previous(self) -> Filters:
+    def previous(self, as_of: datetime | None = None) -> Filters:
         """The period to compare with: of equal length, with the same filters, directly before this one.
 
         Less than a week is compared with the same days of the week before. A Monday and a Tuesday would look
-        far too good or far too bad beside a weekend (QARORLAR 57).
+        far too good or far too bad beside a weekend (QARORLAR 57). For `as_of` see `shifted`.
         """
-        return self.shifted(-max(self.days, 7))
+        return self.shifted(-max(self.days, 7), as_of)
 
-    def shifted(self, days: int) -> Filters:
-        """The same period that many days later, or earlier when the number is negative."""
+    def shifted(self, days: int, as_of: datetime | None = None) -> Filters:
+        """The same period that many days later, or earlier when the number is negative.
+
+        `as_of` is the moment of the data (`leads.data_as_of`). When it lies in this period, the period is not
+        over yet, and the other one stops at the same time of the same day: every morning would look like a
+        collapse beside the whole of yesterday.
+        """
         shift = timedelta(days=days)
-        return replace(self, first=self.first + shift, last=self.last + shift)
+        is_open = as_of is not None and self.first <= local_day(as_of) <= self.last
+        until = as_of + shift if as_of is not None and is_open else None
+        return replace(self, first=self.first + shift, last=self.last + shift, until=until)
 
 
 class GroupBy(StrEnum):
@@ -111,6 +120,8 @@ def lead_conditions(filters: Filters, *, with_unrecognized: bool = False) -> lis
     `with_unrecognized` is for the data-quality indicators, which look at every card of the channel.
     """
     conditions = [Lead.received_day.between(filters.first, filters.last), *_traits(filters)]
+    if filters.until is not None:
+        conditions.append(Lead.received_at <= filters.until)
     if not with_unrecognized:
         conditions.append(RECOGNIZED)
     if filters.operator_ids:
@@ -123,6 +134,8 @@ def event_conditions(filters: Filters) -> list[ColumnElement[bool]]:
     """Conditions on `LeadEvent` that select the work done in the period."""
     in_period = LeadEvent.occurred_day.between(filters.first, filters.last)
     conditions = [in_period, COUNTED_EVENT, ON_A_LEAD]
+    if filters.until is not None:
+        conditions.append(LeadEvent.occurred_at <= filters.until)
     if traits := _traits(filters):
         conditions.append(LeadEvent.lead_id.in_(select(Lead.id).where(*traits)))
     if filters.operator_ids:
@@ -135,6 +148,8 @@ def answer_conditions(filters: Filters) -> list[ColumnElement[bool]]:
     start, end = day_bounds(filters.first, filters.last)
     in_period = and_(Lead.first_response_at >= start, Lead.first_response_at < end)
     conditions = [in_period, RECOGNIZED, *_traits(filters)]
+    if filters.until is not None:
+        conditions.append(Lead.first_response_at <= filters.until)
     if filters.operator_ids:
         conditions.append(_one_of(Lead.responder_id, filters.operator_ids))
     return conditions
@@ -143,8 +158,11 @@ def answer_conditions(filters: Filters) -> list[ColumnElement[bool]]:
 def precomputed(filters: Filters, dimensions: Collection[KpiDimension]) -> Select[Any] | None:
     """Rows of `kpi_daily` that hold the answer, or None when it has to be counted.
 
-    They hold it for a single value of one of the given dimensions, and for all leads together.
+    They hold it for a single value of one of the given dimensions, and for all leads together, but only by
+    whole days.
     """
+    if filters.until is not None:
+        return None
     chosen = [
         *((KpiDimension.COURSE, i) for i in filters.course_ids),
         *((KpiDimension.DISTRICT, i) for i in filters.district_ids),
@@ -181,6 +199,12 @@ def nothing_done(db: Session, filters: Filters) -> bool:
     """The same for the work of operators: no reaction and no comment of anybody in the period."""
     in_period = LeadEvent.occurred_day.between(filters.first, filters.last)
     return db.scalar(select(LeadEvent.id).where(in_period).limit(1)) is None
+
+
+def has_work_data(db: Session) -> bool:
+    """False until the first reaction or comment is loaded. They come with a file of their own, the history of
+    the discussion group: without it "nobody has called" would be a guess, not a zero (TZ 4.7)."""
+    return db.scalar(select(LeadEvent.id).limit(1)) is not None
 
 
 def share(part: float | None, whole: float | None) -> float | None:

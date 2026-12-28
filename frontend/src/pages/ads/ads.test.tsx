@@ -27,6 +27,7 @@ const meta: Meta = {
   operators: [],
   first_day: "2026-07-01",
   last_day: "2026-12-22",
+  has_work: true,
   freshness: [{ kind: "ads", last_import_at: "2026-12-22T04:00:00Z", is_stale: false, limit_days: 3 }],
 };
 
@@ -59,7 +60,7 @@ const week: Ads = {
   previous_period: { first_day: "2026-12-09", last_day: "2026-12-15" },
   summary: { costs: [dollars], ...whole("2026-12-16", "2026-12-22") },
   previous: { costs: [{ ...dollars, spend: "24.00", per_lead: "3.75", per_keladi: "8.00" }], ...whole("2026-12-09", "2026-12-15") },
-  leads: { leads: 8, keladi: 3, found: 2, to_check: 1 },
+  leads: { leads: 8, keladi: 3, found: 2, to_check: 1, several: 1 },
   days: Array.from({ length: 7 }, (_, index) => ({ day: addDays("2026-12-16", index), leads: 1, spend: { USD: "4.00" } })),
   campaigns: [massage, vizaj],
 };
@@ -85,26 +86,44 @@ describe("the price of one person", () => {
     open(week);
     expect(tile("Bitta «keladi» narxi")).toBe("Bitta «keladi» narxi10$3 ta lid «keladi» holatidaoldingi davrdan 25% qimmat");
     expect(tile("Bitta lid narxi")).toBe("Bitta lid narxi3,75$8 ta lido'zgarmagan");
-    expect(screen.queryByText(/reklama faylida yo'q/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/reklama fayli yoki lidlari yuklanmagan/)).not.toBeInTheDocument();
+  });
+
+  test("a dearer person stands in the colour of a bad change, a cheaper one in that of a good one", () => {
+    const cheaper = { ...week.previous, costs: [{ ...dollars, per_lead: "5.00", per_keladi: "8.00" }] };
+    open({ ...week, previous: cheaper });
+    expect(screen.getByText("25% qimmat")).toHaveClass("text-danger");
+    expect(screen.getByText("25% arzon")).toHaveClass("text-success");
+  });
+
+  test("is not compared when a part of it is in another currency", () => {
+    const { unmount } = open({ ...week, summary: { ...week.summary, costs: [dollars, sums] } });
+    expect(tile("Bitta «keladi» narxi")).not.toMatch(/qimmat|arzon|davrdan/);
+    unmount();
+    open({ ...week, previous: { ...week.previous, costs: [dollars, sums] } });
+    expect(tile("Bitta «keladi» narxi")).not.toMatch(/qimmat|arzon|davrdan/);
   });
 
   test("of a voucher says how many answers are doubtful, and is not compared then", () => {
     open(week);
-    expect(tile("Bitta vaucher narxi")).toBe("Bitta vaucher narxi15$2 ta lid1 tasi tekshirilsin");
+    expect(tile("Bitta vaucher narxi")).toBe(
+      "Bitta vaucher narxi15$2 ta lid1 tasi tekshirilsin, 1 tasida bir nechta nomzod",
+    );
   });
 
   test("is a dash with a reason when there is nobody to divide by", () => {
     const texts = (leads: Ads["leads"]) =>
       (["per_lead", "per_keladi", "per_voucher"] as const).map((price) => plain(describePeople(leads, price)));
     expect(texts(null)).toEqual(Array(3).fill("bu kunlarda lid kelmagan"));
-    expect(texts({ leads: 1240, keladi: 0, found: null, to_check: null })).toEqual([
+    expect(texts({ leads: 1240, keladi: 0, found: null, to_check: null, several: null })).toEqual([
       "1 240 ta lid",
       "hali hech kim «keladi» holatida emas",
       "vaucher ro'yxati yuklanmagan",
     ]);
-    expect(texts({ leads: 5, keladi: 1, found: 0, to_check: 0 })[2]).toBe("vaucher tizimida hech kim topilmadi");
+    expect(texts({ leads: 5, keladi: 1, found: 0, to_check: 0, several: 0 })[2]).toBe("vaucher tizimida hech kim topilmadi");
+    expect(texts({ leads: 5, keladi: null, found: 0, to_check: 0, several: 0 })[1]).toBe("muhokama guruhi yuklanmagan");
 
-    open({ ...week, summary: { ...week.summary, costs: [{ ...dollars, per_keladi: null }] }, leads: { leads: 8, keladi: 0, found: 2, to_check: 0 } });
+    open({ ...week, summary: { ...week.summary, costs: [{ ...dollars, per_keladi: null }] }, leads: { leads: 8, keladi: 0, found: 2, to_check: 0, several: 0 } });
     expect(tile("Bitta «keladi» narxi")).toBe("Bitta «keladi» narxi—hali hech kim «keladi» holatida emas");
   });
 
@@ -132,7 +151,7 @@ describe("the price of one person", () => {
 describe("the days", () => {
   test("a report that ends early: the page says which days its figures are about, and does not compare the sums", () => {
     open({ ...week, summary: { ...week.summary, last_day: "2026-12-20" } });
-    expect(screen.getByText("Faqat 16–20-dekabr bo'yicha: qolgan kunlar reklama faylida yo'q.")).toBeInTheDocument();
+    expect(screen.getByText("Faqat 16–20-dekabr bo'yicha: qolgan kunlarning reklama fayli yoki lidlari yuklanmagan.")).toBeInTheDocument();
     expect(screen.queryByText(/^oldingi davrda /)).not.toBeInTheDocument();
   });
 
@@ -157,7 +176,7 @@ test("currencies are never added up: the second price stands beside the first wi
     campaigns: [massage, { ...massage, currency: "UZS", spend: "480000.00", per_reported_lead: "80000.00" }],
   });
   expect(tile("Bitta «keladi» narxi")).toBe(
-    "Bitta «keladi» narxi10$+ 160 000 so'm3 ta lid «keladi» holatidaoldingi davrdan 25% qimmat",
+    "Bitta «keladi» narxi10$+ 160 000 so'm3 ta lid «keladi» holatida",
   );
   const cards = screen.getAllByRole("heading", { name: "Sarf" }).map((heading) => plain(heading.closest("header")?.textContent));
   expect(cards).toEqual(["Sarfoldingi davrda 24 $30 $", "Sarf480 000 so'm"]);
@@ -249,6 +268,17 @@ describe("when nothing can be shown, the page says why and offers the way on", (
     unmount();
     open(nothing("no_data"));
     expect(screen.queryByRole("link", { name: "Import sahifasini ochish" })).not.toBeInTheDocument();
+  });
+
+  test("days whose leads are not loaded yet: it is not the money that is missing", () => {
+    const { unmount } = open(nothing("leads_not_loaded"), { role: "admin" });
+    expect(title()).toBe("Bu kunlarning lidlari hali yuklanmagan");
+    expect(screen.getByText(/^16–22-dekabr: reklama sarfi bor, lekin/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Import sahifasini ochish" })).toHaveAttribute("href", "/import");
+    unmount();
+    // Also for a course: taking the filter away would not bring the leads
+    open(nothing("leads_not_loaded"), { at: "/reklama?course_id=3", query: `${DAYS}&course_id=3` });
+    expect(title()).toBe("Bu kunlarning lidlari hali yuklanmagan");
   });
 
   test("no report at all", () => {

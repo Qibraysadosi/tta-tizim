@@ -1,16 +1,27 @@
 import { StatTile, TileGrid } from "@/components/ui/StatTile";
 import { t } from "@/i18n";
 import { moneyParts } from "@/lib/format";
-import { type Ads, describePeople, isComparable, otherCurrencies, type Price, priceChange } from "./prices";
+import {
+  type Ads,
+  describeDoubts,
+  describePeople,
+  isComparable,
+  otherCurrencies,
+  type Price,
+  priceChange,
+} from "./prices";
 
 /** What one person cost. The first figure is the one the owner judges advertising by (TZ 2.6). */
 export function PriceTiles({ ads }: { ads: Ads }) {
   const { summary, previous, leads } = ads;
   const [main] = summary.costs;
   if (!main) return null;
-  const before = isComparable(ads) ? previous.costs.find(({ currency }) => currency === main.currency) : undefined;
+  // With a second currency the first is only a part of the price: "20% arzon" could stand above a person who cost more.
+  const isWhole = summary.costs.length === 1 && previous.costs.length === 1;
+  const before =
+    isWhole && isComparable(ads) ? previous.costs.find(({ currency }) => currency === main.currency) : undefined;
 
-  const tile = (price: Price, warning?: string) => {
+  const tile = (price: Price, warning: string | null = null) => {
     const others = otherCurrencies(summary.costs, price);
     return {
       label: t(`ads.${price}`),
@@ -28,13 +39,12 @@ export function PriceTiles({ ads }: { ads: Ads }) {
         : ({ value: priceChange(main[price], before?.[price]), kind: "price", goodWhen: "down" } as const),
     };
   };
-  const toCheck = leads?.to_check ? t("ads.to_check", { count: leads.to_check }) : undefined;
 
   return (
     <TileGrid>
       <StatTile size="lead" {...tile("per_keladi")} />
       <StatTile {...tile("per_lead")} />
-      <StatTile {...tile("per_voucher", toCheck)} />
+      <StatTile {...tile("per_voucher", describeDoubts(leads))} />
     </TileGrid>
   );
 }

@@ -236,6 +236,19 @@ def test_password_reset_signs_the_user_out(
     assert "yangi" not in str(line.detail)
 
 
+def test_lost_phone_is_out_at_once(panel: Panel, db: Session, add_user: AddUser) -> None:
+    """The Mini App would go on with its access token until that expires."""
+    user = add_user(Role.RAHBAR, "bekzod")
+    headers = bearer(user)
+    assert panel.change(user, telegram_id=77).status_code == 200
+    assert panel.client.get("/api/auth/me", headers=headers).status_code == 200  # a new link disturbs nobody
+    for telegram_id in (78, None):  # another phone, then none
+        db.refresh(user)
+        headers = bearer(user)
+        assert panel.change(user, telegram_id=telegram_id).status_code == 200
+        assert panel.client.get("/api/auth/me", headers=headers).status_code == 401
+
+
 def test_deactivation_ends_sessions_for_good(panel: Panel, db: Session, add_user: AddUser) -> None:
     user = add_user(Role.RAHBAR, "bekzod")
     headers = bearer(user)

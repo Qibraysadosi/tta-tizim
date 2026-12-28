@@ -8,6 +8,8 @@ export const operators = {
 
   // The number stands before these words
   "operators.handled_leads": "ta lidga ishlov berildi",
+  // Every other page counts by the day the lead arrived
+  "operators.by_work_day": "Ish qilingan kun bo'yicha: lidning o'zi oldinroq kelgan bo'lishi mumkin.",
   "operators.total_note": "{comments} ta izoh, o'rtacha javob vaqti {time} (ish vaqti hisobida)",
   "operators.comments_written": "{count} ta izoh yozilgan",
   "operators.chart": "Kunlik ish",
@@ -28,7 +30,8 @@ export const operators = {
   "operators.leads": "Ishlov berilgan lidlar",
   "operators.all_leads": "Hammasi, {count} ta lid",
   "operators.speed": "Javob tezligi",
-  "operators.speed_note": "Birinchi bo'lib shu operator javob bergan {count} ta lid bo'yicha.",
+  "operators.speed_of_operator": "Birinchi bo'lib shu operator javob bergan {count} ta lid bo'yicha.",
+  "operators.speed_of_everybody": "Shu davrda birinchi marta javob berilgan {count} ta lid bo'yicha.",
   "operators.speed.working": "Ish vaqtida",
   "operators.speed.calendar": "Mijoz kutgani",
   "operators.speed.average": "O'rtacha",

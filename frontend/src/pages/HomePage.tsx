@@ -4,6 +4,7 @@ import type { Schema } from "@/api/types";
 import { FilterBar } from "@/components/filters/FilterBar";
 import { Page } from "@/components/layout/Page";
 import { Card } from "@/components/ui/Card";
+import { ImportStrip, StripText } from "@/components/ui/ImportStrip";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StaleBanner } from "@/components/ui/StaleBanner";
 import { NoData, QueryCards } from "@/components/ui/states";
@@ -13,9 +14,12 @@ import { useFilters } from "@/hooks/useFilters";
 import { useOpenLink } from "@/hooks/useOpenLink";
 import { useToday } from "@/hooks/useToday";
 import { t } from "@/i18n";
+import { toTashkent } from "@/lib/dates";
 import { FILTER_FIELDS, type Period } from "@/lib/filters";
+import { formatDateTime, formatPeriod } from "@/lib/format";
 import { Alerts } from "./home/Alerts";
 import { DailyChart, type DayResult } from "./home/DailyChart";
+import { DataQuality } from "./home/DataQuality";
 import type { Alert } from "./home/describe";
 import { firstFigure, knownDays, leadsToday } from "./home/figures";
 import { OverviewTiles, WorkTiles } from "./home/Tiles";
@@ -49,10 +53,15 @@ interface ContentProps {
 
 function HomeContent({ overview, period }: ContentProps) {
   if (overview.as_of !== null) {
-    return overview.work ? (
-      <WorkContent overview={overview} work={overview.work} period={period} />
-    ) : (
-      <OverviewContent overview={overview} period={period} />
+    return (
+      <Stack>
+        {overview.tiles.leads.value === null && <NothingArrived period={overview.period} asOf={overview.as_of} />}
+        {overview.work ? (
+          <WorkContent overview={overview} work={overview.work} period={period} />
+        ) : (
+          <OverviewContent overview={overview} period={period} />
+        )}
+      </Stack>
     );
   }
   return (
@@ -62,6 +71,21 @@ function HomeContent({ overview, period }: ContentProps) {
       </Card>
       {overview.alerts.length > 0 && <AlertCard alerts={overview.alerts} />}
     </Stack>
+  );
+}
+
+/** Why most figures below are dashes: the data end before the chosen days, or have a hole there. */
+function NothingArrived({ period, asOf }: { period: Schema<"Period">; asOf: string }) {
+  const days = formatPeriod(period.first_day, period.last_day);
+  const isLater = toTashkent(new Date(asOf)).day < period.first_day;
+  return (
+    <ImportStrip>
+      <StripText>
+        {isLater
+          ? t("home.period_not_loaded", { days, moment: formatDateTime(asOf).toLowerCase() })
+          : t("home.period_empty", { days })}
+      </StripText>
+    </ImportStrip>
   );
 }
 
@@ -114,6 +138,7 @@ function OverviewContent({ overview, period }: ContentProps) {
           <TopGroups by="district" />
         </div>
       )}
+      {tiles.leads.value !== null && <DataQuality />}
     </Stack>
   );
 }

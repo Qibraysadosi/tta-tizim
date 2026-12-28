@@ -112,7 +112,7 @@ def test_q3_covers_full_names_that_q1_did_not_find_but_asks_to_check() -> None:
     result = match(subject, citizens)
     assert (result.rule, result.citizen_id, result.flags) == (Q3, 1, (CHECK,))
     assert not match(subject, citizens, q3_only_incomplete=True).is_found
-    assert match(lead("Dilnoza", courses=[MASSAJ]), citizens, q3_only_incomplete=True).flags == ()
+    assert match(lead("Dilnoza", courses=[MASSAJ]), citizens, q3_only_incomplete=True).flags == (CHECK,)
 
 
 # --- likeness of names --------------------------------------------------------------------------------
@@ -166,6 +166,25 @@ def test_the_closest_name_wins_over_a_common_phone() -> None:
 def test_alphabet_order_and_spelling_do_not_matter(written: str, official: str) -> None:
     result = match(lead(written), [citizen(1, official)])
     assert (result.rule, result.confidence, result.flags) == (Q1, 1.0, ())
+
+
+@pytest.mark.parametrize(
+    "written", ["Dilnoza Dilnoza", "Dilnoza qizim uchun", "Дилноза 24 лет", "Имя: Дилноза"]
+)
+def test_words_around_a_first_name_do_not_make_it_a_full_name(written: str) -> None:
+    result = match(lead(written, A), [citizen(1, "Каримова Дилноза", A, added=D1)])
+    assert (result.rule, result.citizen_id, result.flags) == (Q2A, 1, ())
+
+
+def test_an_initial_is_not_the_father() -> None:
+    result = match(lead("Karimova Dilnoza A. qizi"), [citizen(1, "Каримова Дилноза Алишер қизи")])
+    assert (result.rule, result.confidence, result.flags) == (Q1, 1.0, ())
+
+
+def test_a_slip_with_the_same_father_is_closer_than_an_equal_name_with_another_one() -> None:
+    citizens = [citizen(1, "Каримова Дилноза Ботир қизи"), citizen(2, "Каримива Дилноза Алишер қизи")]
+    result = match(lead("Karimova Dilnoza Alisher qizi"), citizens)
+    assert (result.citizen_id, result.confidence, result.flags) == (2, 0.94, (CHECK,))
 
 
 def test_first_names_are_compared_in_any_alphabet() -> None:
@@ -268,7 +287,7 @@ def test_somebody_who_applied_twice_is_still_the_only_one_with_the_first_name() 
         citizen(2, "Каримова Дилноза Алишер қизи", C, added=D1 + DAY),
     ]
     result = match(lead("Dilnoza", A), twice)
-    assert (result.rule, result.citizen_id, result.flags) == (Q2B, 2, ())
+    assert (result.rule, result.citizen_id, result.flags) == (Q2B, 2, (CHECK,))
     assert not match(lead("Dilnoza", A), [*twice, citizen(3, "Каримова Дилноза", added=D1)]).is_found
 
 
@@ -297,7 +316,59 @@ def test_several_people_on_the_course_are_marked() -> None:
     full_name = match(lead("Umarova Dilnoza", courses=[MASSAJ]), people)
     assert (full_name.rule, full_name.citizen_id, full_name.flags) == (Q3, 1, (CHECK, MULTIPLE))
     once_more = [people[0], citizen(3, "Раҳимова Дилноза", A, course=MASSAJ, voucher=D1)]
-    assert match(lead("Dilnoza", courses=[MASSAJ]), once_more).flags == ()
+    assert match(lead("Dilnoza", courses=[MASSAJ]), once_more).flags == (CHECK,)
+
+
+# --- a first name alone -------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("written", "official", "flags"),
+    [
+        ("Dilnoza", "Каримова Дилноза", ()),
+        ("Dilnozaxon", "Каримова Дилноза", (CHECK,)),
+        ("Dilnoza", "Каримова Дилнозахон", (CHECK,)),
+        ("Umid jon", "Каримов Умид", (CHECK,)),
+        ("Dilniza", "Каримова Дилноза", (CHECK,)),  # one wrong letter
+        ("Qodir", "Каримов Кадыр", (CHECK,)),  # Russian spelling
+        ("Dilfuza", "Каримова Дилноза", None),  # Q1-taqiq: only the phone is common
+        ("Nodira", "Каримов Нодир", None),
+        ("Hasan", "Каримов Ҳусан", None),
+    ],
+)
+def test_q2a_forgives_what_q1_forgives(
+    written: str, official: str, flags: tuple[MatchFlag, ...] | None
+) -> None:
+    result = match(lead(written, A), [citizen(1, official, A, added=D1)])
+    assert (result.is_found, result.rule, result.flags) == (
+        (flags is not None, Q2A if flags is not None else None, flags or ())
+    )
+    assert not match(lead(written, A), [citizen(1, official, A, added=D1 - DAY)]).is_found
+
+
+def test_q2a_prefers_the_equal_first_name() -> None:
+    citizens = [
+        citizen(1, "Каримова Дилнозахон", A, added=D1 + DAY),
+        citizen(2, "Раҳимова Дилноза", A, added=D1),
+    ]
+    result = match(lead("Dilnoza", A), citizens)
+    assert (result.rule, result.citizen_id, result.flags) == (Q2A, 2, ())
+    assert not match(lead("Dilnozabek", A), citizens, check_threshold=0.95).is_found
+
+
+def test_an_ending_does_not_help_without_the_phone() -> None:
+    citizens = [citizen(1, "Каримова Дилноза", B, course=MASSAJ, added=D1, voucher=D1)]
+    assert not match(lead("Dilnozaxon", A, courses=[MASSAJ]), citizens).is_found
+
+
+def test_a_first_name_alone_asks_to_check_unless_the_phone_agrees() -> None:
+    citizens = [citizen(1, "Каримова Дилноза", B, course=MASSAJ, added=D1 - DAY, voucher=D2)]
+    assert match(lead("Dilnoza", A, courses=[MASSAJ]), citizens).flags == (CHECK,)
+    assert match(lead("Dilnoza", courses=[MASSAJ]), citizens).flags == (CHECK,)
+    same_phone = match(lead("Dilnoza", B, courses=[MASSAJ]), citizens)
+    assert (same_phone.rule, same_phone.flags) == (Q3, ())
+    assert "similarity" not in same_phone.detail
+    assert match(lead("Umarova Dilnoza", B, courses=[MASSAJ]), citizens).flags == (CHECK,)
 
 
 # --- choice among equally good citizens ---------------------------------------------------------------
@@ -403,7 +474,7 @@ def test_nameless_people_never_match_each_other() -> None:
         (
             lead("Umarova Dilnoza", A, courses=[MASSAJ]),
             Q3,
-            {"others": 0, "phone": True, "date": "voucher_since"},
+            {"others": 0, "phone": True, "similarity": 0.0, "date": "voucher_since"},
         ),
     ],
 )

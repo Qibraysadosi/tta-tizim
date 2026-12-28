@@ -49,6 +49,7 @@ export const sampleMeta: Meta = {
   operators: named(["Dilnoza", "Sardor", "Malika", "Jasur"]),
   first_day: addDays(now, -180),
   last_day: now,
+  has_work: true,
   freshness: [
     { kind: "telegram", last_import_at: daysAgo(0), is_stale: false, limit_days: 2 },
     { kind: "sheet", last_import_at: daysAgo(2), is_stale: false, limit_days: 7 },

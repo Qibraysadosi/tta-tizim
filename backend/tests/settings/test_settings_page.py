@@ -176,6 +176,15 @@ def problem(field: str, code: str, **params: Any) -> dict[str, Any]:
         # Our own rules: every validator of app_settings.py has its own code here.
         ("status_map", {"reactions": {" ": "keladi"}}, [problem("reactions", "not_an_emoji")]),
         ("status_map", {"reactions": {"custom": "keladi"}}, [problem("reactions", "not_an_emoji")]),
+        ("status_map", {"reactions": {"👍\0": "keladi"}}, [problem("reactions", "not_an_emoji")]),
+        # The skin tone is dropped when a reaction is read: every thumb would mean "rad etdi".
+        (
+            "status_map",
+            {"reactions": {"👍": "keladi", "👍🏻": "rad_etdi"}},
+            [problem("reactions", "same_emoji_twice")],
+        ),
+        # PostgreSQL cannot store this character in any text, whatever section it is in.
+        ("cards", {"name": ["ism", "f.i\0sh"]}, [problem("name.1", "invisible_character")]),
         ("status_map", {"priority": ["keladi"]}, [problem("priority", "priority_incomplete")]),
         ("matching", {"check_threshold": 0.99}, [problem("check_threshold", "above_exact_threshold")]),
         ("work", {"days": []}, [problem("days", "no_working_days")]),

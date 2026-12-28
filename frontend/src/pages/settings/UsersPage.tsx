@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { Link } from "react-router-dom";
 import type { Role } from "@/api/auth";
 import { api } from "@/api/client";
 import { useMeta } from "@/api/meta";
@@ -13,7 +14,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Select, TextField } from "@/components/ui/fields";
 import { QueryView } from "@/components/ui/states";
 import { Switch } from "@/components/ui/Switch";
-import { useAuth, useUser } from "@/hooks/useAuth";
+import { useAuth, useCan, useUser } from "@/hooks/useAuth";
 import { t, tn } from "@/i18n";
 import { formatDateTime } from "@/lib/format";
 import { type Account, refusalText, useChange, USERS } from "./api";
@@ -152,10 +153,12 @@ interface Draft {
 }
 
 const LOGIN = /^[A-Za-z0-9._@+-]{3,64}$/;
+/** Longest password that the server takes. */
+const LONGEST_PASSWORD = 200;
 
 function mistakesOf(draft: Draft) {
   return {
-    full_name: draft.full_name.trim() ? null : t("settings.empty_name"),
+    full_name: draft.full_name.trim() ? null : t("settings.empty_person"),
     login: LOGIN.test(draft.login.trim()) ? null : t("settings.users.login.wrong"),
     operator_id: draft.role === "operator" && draft.operator_id === null ? t("error.operator_required") : null,
     telegram_id: isTelegramId(draft.telegram_id) ? null : t("settings.operators.telegram_id.wrong"),
@@ -176,6 +179,7 @@ function NewAccount({ onClose, onSecret }: FormProps) {
   const [password, setPassword] = useState(makePassword);
   const [isChecked, setChecked] = useState(false);
   const mistakes = mistakesOf(draft);
+  const isTooLong = password.length > LONGEST_PASSWORD;
   const save = useChange((body: Schema<"UserCreate">) => api.post<Account>(USERS, body));
   return (
     <EntryForm
@@ -185,7 +189,7 @@ function NewAccount({ onClose, onSecret }: FormProps) {
       onClose={onClose}
       onSubmit={() => {
         setChecked(true);
-        if (Object.values(mistakes).some(Boolean)) return;
+        if (isTooLong || Object.values(mistakes).some(Boolean)) return;
         const body = {
           full_name: tidy(draft.full_name),
           login: draft.login.trim().toLowerCase(),
@@ -199,12 +203,22 @@ function NewAccount({ onClose, onSecret }: FormProps) {
       }}
     >
       <AccountFields draft={draft} onChange={setDraft} mistakes={isChecked ? mistakes : null} isNew />
-      <PasswordChoice password={password} onChange={setPassword} />
+      <PasswordChoice
+        password={password}
+        error={isTooLong ? t("settings.problem.string_too_long", { max_length: String(LONGEST_PASSWORD) }) : null}
+        onChange={setPassword}
+      />
     </EntryForm>
   );
 }
 
-function PasswordChoice({ password, onChange }: { password: string; onChange: (password: string) => void }) {
+interface PasswordChoiceProps {
+  password: string;
+  error: string | null;
+  onChange: (password: string) => void;
+}
+
+function PasswordChoice({ password, error, onChange }: PasswordChoiceProps) {
   return (
     <div className="flex items-start gap-2">
       <div className="min-w-0 flex-1">
@@ -212,6 +226,7 @@ function PasswordChoice({ password, onChange }: { password: string; onChange: (p
           label={t("settings.users.password")}
           hint={t("settings.users.password.hint")}
           value={password}
+          error={error}
           autoCapitalize="none"
           autoComplete="off"
           autoCorrect="off"
@@ -327,6 +342,7 @@ interface AccountFieldsProps {
 
 function AccountFields({ draft, onChange, mistakes, isMe = false, isNew = false }: AccountFieldsProps) {
   const { data: meta } = useMeta();
+  const operators = (meta?.operators ?? []).filter(({ id, is_active: isActive }) => isActive || id === draft.operator_id);
   const set = (patch: Partial<Draft>) => onChange({ ...draft, ...patch });
   return (
     <>
@@ -364,6 +380,7 @@ function AccountFields({ draft, onChange, mistakes, isMe = false, isNew = false 
           }))}
         />
       )}
+      {draft.role === "operator" && meta && operators.length === 0 && <NoOperators />}
       {draft.role === "operator" && (
         <Select
           label={t("settings.users.operator")}
@@ -373,9 +390,7 @@ function AccountFields({ draft, onChange, mistakes, isMe = false, isNew = false 
           onChange={(event) => set({ operator_id: event.target.value ? Number(event.target.value) : null })}
           options={[
             { value: "", label: t("settings.users.operator.none") },
-            ...(meta?.operators ?? [])
-              .filter(({ id, is_active: isActive }) => isActive || id === draft.operator_id)
-              .map(({ id, name }) => ({ value: String(id), label: name })),
+            ...operators.map(({ id, name }) => ({ value: String(id), label: name })),
           ]}
         />
       )}
@@ -389,6 +404,24 @@ function AccountFields({ draft, onChange, mistakes, isMe = false, isNew = false 
         onChange={(event) => set({ telegram_id: event.target.value })}
       />
     </>
+  );
+}
+
+/** An account of an operator needs the operator first, and those are found among the people of the group. */
+function NoOperators() {
+  const canManage = useCan()("settings:manage");
+  return (
+    <div className="rounded-control bg-warn-soft px-3.5 py-3">
+      <p>{t("settings.users.operator.empty")}</p>
+      {canManage && (
+        <Link
+          to="/sozlamalar/tanilmaganlar?tur=odamlar"
+          className="inline-flex min-h-11 items-center font-medium text-accent underline underline-offset-2"
+        >
+          {t("settings.users.operator.find")}
+        </Link>
+      )}
+    </div>
   );
 }
 

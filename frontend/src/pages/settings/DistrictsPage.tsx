@@ -12,7 +12,7 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { EmptyState, QueryView } from "@/components/ui/states";
 import { Switch } from "@/components/ui/Switch";
 import { t, tn } from "@/i18n";
-import { type District, DISTRICTS, isAbout, refusalText, useChange, useDistricts } from "./api";
+import { changedOf, type District, DISTRICTS, isAbout, refusalText, useChange, useDistricts } from "./api";
 import { EntryForm } from "./EntryForm";
 import { matchesSearch } from "./search";
 import { SettingsFrame } from "./SettingsFrame";
@@ -168,15 +168,20 @@ const draftOf = ({ name, name_cyr, region, aliases, is_active }: Draft): Draft =
 });
 
 function DistrictForm({ district, regions, firstRegion, onClose }: DistrictFormProps) {
-  const first = draftOf(
-    district ?? { name: "", name_cyr: "", region: firstRegion || (regions[0] ?? ""), aliases: [], is_active: true },
+  // As it was when the window was opened, although the list behind it may be read again meanwhile.
+  const [first] = useState(() =>
+    draftOf(
+      district ?? { name: "", name_cyr: "", region: firstRegion || (regions[0] ?? ""), aliases: [], is_active: true },
+    ),
   );
   const [draft, setDraft] = useState(first);
   const [isChecked, setChecked] = useState(false);
   const set = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
   const save = useChange(
     (body: Schema<"DistrictCreate">) =>
-      district ? api.patch<District>(`${DISTRICTS}/${district.id}`, body) : api.post<District>(DISTRICTS, body),
+      district
+        ? api.patch<District>(`${DISTRICTS}/${district.id}`, changedOf(body, first))
+        : api.post<District>(DISTRICTS, body),
     { done: ({ name }) => t("settings.courses.saved", { name }) },
   );
   const name = tidy(draft.name);

@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import Depends
 from sqlalchemy import Engine, create_engine, event
-from sqlalchemy.engine import make_url
+from sqlalchemy.engine import ExceptionContext, make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
@@ -24,10 +24,18 @@ def _enable_sqlite_pragmas(connection: Any, _record: Any) -> None:
     cursor.close()
 
 
+def _without_the_row(context: ExceptionContext) -> None:
+    """PostgreSQL explains a refusal by quoting the row: "DETAIL: Failing row contains (…)"."""
+    for error in (context.original_exception, context.sqlalchemy_exception):
+        if error and error.args and isinstance(error.args[0], str):
+            error.args = (error.args[0].partition("\nDETAIL:")[0], *error.args[1:])
+
+
 def build_engine(url: str) -> Engine:
     """Create an engine; SQLite gets foreign keys and WAL, PostgreSQL gets connection health checks.
 
-    `hide_parameters` keeps names and phone numbers out of the logs when a statement fails.
+    `hide_parameters` and `_without_the_row` keep names and phone numbers out of the logs when a statement
+    fails.
     """
     parsed = make_url(url)
     if parsed.get_backend_name() == "sqlite":
@@ -36,7 +44,9 @@ def build_engine(url: str) -> Engine:
         engine = create_engine(url, connect_args={"check_same_thread": False}, hide_parameters=True)
         event.listen(engine, "connect", _enable_sqlite_pragmas)
         return engine
-    return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=10, hide_parameters=True)
+    engine = create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=10, hide_parameters=True)
+    event.listen(engine, "handle_error", _without_the_row)
+    return engine
 
 
 @lru_cache

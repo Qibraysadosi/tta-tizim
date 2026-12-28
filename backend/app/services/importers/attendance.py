@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections import defaultdict
-from collections.abc import Collection, Iterable, Iterator, Mapping
+from collections import Counter, defaultdict
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -27,8 +27,24 @@ from app.core.clock import local_today
 from app.models import Attendance, VoucherCitizen, VoucherGroup
 from app.models.enums import CitizenOrigin, ImportKind, VoucherStatus
 from app.services.importers.base import CONFIRMED, ImportContext, ImportFailed, ImportQuestion
-from app.services.importers.mapping import FieldSpec, MappedTable, TabularImporter, open_mapped, value_key
-from app.services.importers.snapshot import FULL_SNAPSHOT, MAX_LOSS, SMALL_LOSS
+from app.services.importers.mapping import (
+    FieldSpec,
+    MappedTable,
+    TabularImporter,
+    group_key,
+    open_mapped,
+    value_key,
+)
+from app.services.importers.snapshot import (
+    FULL_SNAPSHOT,
+    MAX_LOSS,
+    SMALL_LOSS,
+    History,
+    added_by,
+    close_wrong_groups,
+    history,
+    take_note,
+)
 from app.services.importers.tabular import (
     SHEET_NAME,
     Cell,
@@ -40,6 +56,7 @@ from app.services.importers.tabular import (
     parse_number,
 )
 from app.services.normalize import ParsedName, name_similarity, normalize_text, parse_name
+from app.services.normalize.names import ONE_SLIP
 
 # Question of the column wizard: how many hours is a mark such as "+" worth?
 LESSON_HOURS = "lesson_hours"
@@ -55,6 +72,10 @@ _CLOCK = re.compile(r"(\d{1,2}):([0-5]\d)")
 _INITIAL = re.compile(r"(?<!\w)(?:[^\W\d_](?=[.\s]|$)|(?:Sh|Ch|Yu|Ya|Yo)\.)", re.IGNORECASE)
 # Stands in place of a name in a line of totals. As a student it would multiply the hours of the group.
 _TOTAL = re.compile(r"\b(jami|umumiy|itogo|vsego|total|soni|ortacha|foiz\w*|kel(ma)?ganlar)\b")
+
+_STUDENT = r"(oquvchi|tinglovchi|talaba|fuqaro|slushatel|student)"
+# Their names may stand in every row, too: "O'qituvchi F.I.Sh." before "O'quvchi F.I.Sh."
+_STAFF = r"(oqituvchi|ustoz|masul|rahbar|prepodavatel|pedagog|teacher|kurator)"
 
 _GROUP_DATES = ("starts_on", "ends_on")
 _GROUP_HOURS = ("planned_hours", "held_hours")
@@ -80,14 +101,17 @@ class AttendanceImporter(TabularImporter):
         FieldSpec(
             "name",
             (
-                r"\bf ?i ?(sh|o)\b|familiya.*\b(ism|imya)|\bism.*familiya|\bfull name",
+                rf"{_STUDENT}.*\bf ?i ?(sh|o)\b|\bf ?i ?(sh|o)\b.*{_STUDENT}",
+                rf"^(?!.*{_STAFF}).*(\bf ?i ?(sh|o)\b|familiya.*\b(ism|imya)|\bism.*familiya|\bfull name)",
                 r"^(oquvchi|tinglovchi|talaba|slushatel|student)$",
                 r"^(ismi?|imya|(first )?name)$",
             ),
         ),
         FieldSpec("last_name", (r"^familiya(si)?$|^(last name|surname)$",)),
         FieldSpec("middle_name", (r"\botasi(ning)? ism|otchestv|^middle name$", r"^sharifi?$")),
-        FieldSpec("application_no", (r"\bariza\w* (raqam|nomer|kod)|\b(nomer|raqam) (ariza|zayav)",)),
+        FieldSpec(
+            "application_no", (r"\bariza\w* (malumot\w* )?(raqam|nomer|kod)|\b(nomer|raqam) (ariza|zayav)",)
+        ),
         FieldSpec(
             "day",
             (
@@ -171,13 +195,18 @@ def _together(first: Hours, second: Hours) -> Hours:
 # --- Days above the columns -------------------------------------------------------------------------------
 
 _WORDS = re.compile(r"\d+|[^\W\d_]+")
+_WHOLE_DATE = re.compile(r"\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2}")
 _NUMERIC_MONTH = re.compile(r"(?<![\d./-])(?:(\d{1,2})[./](20\d\d)|(20\d\d)[./-](\d{1,2}))(?![./-]?\d)")
 
 Month = tuple[int | None, int]  # the year may be unknown
 
 
 def _stated_month(text: str) -> Month | None:
-    """The month that "12.2026", "2026-yil dekabr" or "Dekabr" is about. A whole date is about a day."""
+    """The month that "12.2026", "2026-yil dekabr" or "Dekabr" is about. A whole date is about a day, but two
+    of them are a period, and "01.12.2026 – 31.12.2026" is a month."""
+    dates = {day for found in _WHOLE_DATE.findall(text) if (day := parse_date(found))}
+    if len(dates) > 1 and len(period := _months_of(dates)) == 1:
+        return next(iter(period))
     if match := _NUMERIC_MONTH.search(text):
         return int(match[2] or match[3]), int(match[1] or match[4])
     words = _WORDS.findall(text)
@@ -271,20 +300,21 @@ class _Groups:
         self._db, self._batch_id = ctx.db, ctx.batch.id
         self._find_course = cache(ctx.dictionaries.courses.find)
         stored = ctx.db.scalars(select(VoucherGroup).order_by(VoucherGroup.id.desc()))
-        self._by_code = {value_key(group.code): group for group in stored}
+        self._by_code = {group_key(group.code): group for group in stored}
         self._directions: dict[VoucherGroup, str] = {}
+        self._readings = history(ctx, "days").readings
         self.used: set[VoucherGroup] = set()
         self.added = 0
 
     def find(self, record: Record, *, may_be_new: bool = True) -> VoucherGroup | None:
         """The group of a row, created if it is new. None when the row names no group, or no known one."""
         code = record.text("group")[: VoucherGroup.code.type.length]
-        group = self._by_code.get(value_key(code))
-        if group is None and not (code and may_be_new):
+        key = group_key(code)
+        group = self._by_code.get(key)
+        if not key or (group is None and not may_be_new):
             return None
         if group is None:
-            group = VoucherGroup(code=code, import_batch_id=self._batch_id)
-            self._by_code[value_key(code)] = group
+            group = self._by_code[key] = VoucherGroup(code=code, import_batch_id=self._batch_id)
             self._db.add(group)
             self.added += 1
         self.used.add(group)
@@ -292,7 +322,8 @@ class _Groups:
         if direction and group not in self._directions:
             self._directions[group] = direction
             course_id = self._find_course(direction)
-            if course_id or not group.course_id:  # an unknown text does not replace a known course
+            # An unknown text does not replace a known course, unless this file has told that one, too.
+            if course_id or not group.course_id or group.import_batch_id in self._readings:
                 group.raw_direction, group.course_id = direction, course_id
         return group
 
@@ -324,13 +355,32 @@ class _Reader:
         self.unnamed_in: set[VoucherGroup] = set()
         self.sheets: list[str] = []
         self.skipped: list[str] = []
+        self._contents: set[int] = set()  # what the sheets say, as hashes
 
     def read(self, table: MappedTable) -> None:
         """Read a sheet according to its shape. One with neither attendance nor groups is left out."""
+        before = len(self.rows), len(self._without_hours)
         if self._read_by_shape(table):
             self.sheets.append(table.name)
+            self._check_content(table, *before)
         else:
             self.skipped.append(table.name)
+
+    def _check_content(self, table: MappedTable, first: int, first_idle: int) -> None:
+        """Two mistakes that no single cell shows. A copy of a sheet would double all hours, and a sheet that
+        marks nobody but the absent says that all others had no lesson either."""
+        rows = self.rows[first:]
+        if not rows:
+            return
+        lines = ((row.group, row.name.raw, row.application_no, frozenset(row.hours.items())) for row in rows)
+        content = hash(frozenset(Counter(lines).items()))
+        if content in self._contents:
+            self._report.skipped += len(rows) + len(self._without_hours) - first_idle
+            self._report.note(None, "sheet_copied", "day", sheet=table.name)
+            del self.rows[first:], self._without_hours[first_idle:]
+        elif all(hours == 0 for row in rows for hours in row.hours.values()):
+            self._report.note(table.table.first_row - 1, "only_absences", "hours", sheet=table.name)
+        self._contents.add(content)
 
     def _read_by_shape(self, table: MappedTable) -> bool:
         if table.has("group", "name", "day", "hours"):
@@ -521,29 +571,38 @@ class _Student:
     is_active: bool = True
     is_rejected: bool = False
     is_from_list: bool = False  # known from the voucher list, not only from attendance
+    # It was an earlier reading of this very file that has put the student into the present group.
+    is_put_by_file: bool = False
     added: VoucherCitizen | None = None  # set when this import adds the student
 
 
 class _Students:
     """Finds the citizen behind a name in a group. Whoever is not in the system yet is added."""
 
-    def __init__(self, ctx: ImportContext, attended: Iterable[tuple[int, int]]) -> None:
+    def __init__(self, ctx: ImportContext, attended: Iterable[tuple[int, int]], earlier: History) -> None:
         """`attended` are pairs of a citizen and a group from the stored attendance."""
         self._db, self._batch_id = ctx.db, ctx.batch.id
+        self._earlier = earlier
+        self._by_group: defaultdict[int, list[_Student]] = defaultdict(list)
         self._by_name: defaultdict[str, list[_Student]] = defaultdict(list)
         self._by_number: dict[str, _Student] = {}
         self._by_row_key: dict[str, _Student] = {}
         self._found: dict[tuple[VoucherGroup, str, str], _Student | None] = {}
         self.by_id: dict[int, _Student] = {}
         self.added: list[_Student] = []
+        self.unproven = 0  # added ones who are perhaps in the voucher list
         self._load()
         for citizen_id, group_id in attended:
             if citizen_id in self.by_id:
                 self.by_id[citizen_id].groups.add(group_id)
+        for student in self.by_id.values():
+            for group_id in student.groups:
+                self._by_group[group_id].append(student)
 
     def _load(self) -> None:
         names = ("id", "row_key", "raw_name", "application_no", "course_id", "group_id", "origin")
-        columns = (getattr(VoucherCitizen, name) for name in (*names, "is_active", "status_code"))
+        more = ("is_active", "status_code", "import_batch_id")
+        columns = (getattr(VoucherCitizen, name) for name in (*names, *more))
         is_ours = VoucherCitizen.is_ours | (VoucherCitizen.origin == CitizenOrigin.ATTENDANCE)
         for row in self._db.execute(select(*columns).where(is_ours).order_by(VoucherCitizen.id)):
             student = _Student(
@@ -555,11 +614,26 @@ class _Students:
                 is_active=row.is_active,
                 is_rejected=row.status_code == VoucherStatus.RAD_ETILGAN,
                 is_from_list=row.origin == CitizenOrigin.VOUCHER,
+                is_put_by_file=row.import_batch_id in self._earlier.readings
+                and row.id not in self._earlier.met_elsewhere,
             )
             self.by_id[row.id] = self._by_row_key[row.row_key] = student
             self._by_name[student.name.key].append(student)
             if number := normalize_text(row.application_no or ""):
                 self._by_number[number] = student
+
+    def other_owner(self, row: _Row) -> _Student | None:
+        """The owner of the row's application number, when not a word of the two names is the same. Numbers
+        that have slipped by a line would give everybody the hours of the neighbour."""
+        owner = self._by_number.get(normalize_text(row.application_no))
+        return owner if owner and _words(owner.name).isdisjoint(_words(row.name)) else None
+
+    def has_lookalike(self, student: _Student) -> bool:
+        """Is there somebody else in the group whose name differs by a letter? Perhaps it is one person."""
+        others = self._by_group[student.group_id or 0]
+        return any(
+            other is not student and name_similarity(other.name, student.name) >= ONE_SLIP for other in others
+        )
 
     def find(self, row: _Row) -> _Student | None:
         """The student of a row; None when it could be several people."""
@@ -576,7 +650,10 @@ class _Students:
         namesakes = [student for student in self._by_name[row.name.key] if _agree(student.name, row.name)]
         members = [student for student in namesakes if row.group.id in student.groups]
         fitting = members or [student for student in namesakes if _may_join(student, row)]
-        return _likeliest(fitting, row) if fitting else self._add(row, row_key)
+        if fitting:
+            return _likeliest(fitting, row)
+        self.unproven += any(_is_unproven(student, row) for student in namesakes)
+        return self._add(row, row_key)
 
     def _add(self, row: _Row, row_key: str) -> _Student:
         """Only people of the system can be in a group, so the next voucher list will tell more about them."""
@@ -600,6 +677,7 @@ class _Students:
         student = _Student(name, group.course_id, group.id, {group.id}, added=citizen)
         self._by_row_key[row_key] = student
         self._by_name[name.key].append(student)
+        self._by_group[group.id].append(student)
         self.added.append(student)
         return student
 
@@ -616,6 +694,10 @@ class _Students:
 def _row_key(row: _Row) -> str:
     parts = ("attendance", value_key(row.group.code), row.name.key, row.name.middle_key)
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
+def _words(name: ParsedName) -> set[str]:
+    return {*name.key.split(), name.middle_key} - {""}
 
 
 def _agree(a: ParsedName, b: ParsedName) -> bool:
@@ -635,7 +717,14 @@ def _may_join(student: _Student, row: _Row) -> bool:
     courses = {student.course_id, row.group.course_id}
     if None in courses:
         return same_father
-    return len(courses) == 1 and (same_father or student.group_id is None)
+    has_group = student.group_id is not None and not student.is_put_by_file
+    return len(courses) == 1 and (same_father or not has_group)
+
+
+def _is_unproven(student: _Student, row: _Row) -> bool:
+    """A namesake in the voucher list who would be the one if only the course of both were known."""
+    is_unknown = None in (student.course_id, row.group.course_id)
+    return is_unknown and student.is_from_list and student.is_active
 
 
 def _likeliest(students: list[_Student], row: _Row) -> _Student | None:
@@ -644,13 +733,14 @@ def _likeliest(students: list[_Student], row: _Row) -> _Student | None:
     In this order: written the same way, the same father, still in the voucher list, not refused there, not
     in another group. The last three tell apart the applications of one person.
     """
-    for is_better in (
+    signs: tuple[Callable[[_Student], bool], ...] = (
         lambda student: student.name.full_name == row.name.full_name,
         lambda student: bool(student.name.middle_key and row.name.middle_key),
         lambda student: student.is_active,
         lambda student: not student.is_rejected,
-        lambda student: student.group_id in (None, row.group.id),
-    ):
+        lambda student: student.is_put_by_file or student.group_id in (None, row.group.id),
+    )
+    for is_better in signs:
         if len(students) > 1:
             students = [student for student in students if is_better(student)] or students
     return students[0] if len(students) == 1 else None
@@ -665,21 +755,27 @@ class _Writer:
     """Brings the stored attendance of the file's groups in line with the file."""
 
     def __init__(self, ctx: ImportContext, reader: _Reader) -> None:
-        self._db, self._report, self._batch_id = ctx.db, ctx.report, ctx.batch.id
+        self._ctx, self._db, self._report, self._batch_id = ctx, ctx.db, ctx.report, ctx.batch.id
         self._reader = reader
+        self._days = history(ctx, "days")  # what earlier readings of this file have brought
         self._is_full: bool = ctx.options[FULL_SNAPSHOT]
         self._is_confirmed: bool = ctx.options.get(CONFIRMED, False)
         self._groups = {row.group.id: row.group for row in reader.rows}
         self._complete = {(row.group.id, *month) for row in reader.rows for month in row.months}
         self._stored = self._load()  # as it was before this import
-        self._students = _Students(ctx, self._stored)
+        self._students = _Students(ctx, self._stored, history(ctx, "students"))
         self._rows: list[tuple[_Row, _Student]] = []
         self._listed: defaultdict[Pair, list[Collection[date]]] = defaultdict(list)
         self._given: defaultdict[Pair, dict[date, Hours]] = defaultdict(dict)
         self._removed: defaultdict[Pair, set[date]] = defaultdict(set)
+        self._taken_back: set[Pair] = set()  # who has lost days that only a wrong column had given
 
     def _load(self) -> dict[Pair, dict[date, tuple[int, Decimal]]]:
-        """Stored days of the file's groups: id of the row and hours."""
+        """Stored days of the file's groups: id of the row and hours.
+
+        A wrong column has perhaps put the days into other groups, so those that only an earlier reading of
+        this file has brought are looked for everywhere.
+        """
         stored: defaultdict[Pair, dict[date, tuple[int, Decimal]]] = defaultdict(dict)
         columns = (
             Attendance.citizen_id,
@@ -688,9 +784,10 @@ class _Writer:
             Attendance.id,
             Attendance.hours,
         )
-        for ids in chunked(self._groups):
-            query = select(*columns).where(Attendance.group_id.in_(ids))
-            for citizen_id, group_id, day, id_, hours in self._db.execute(query):
+        places = [Attendance.group_id.in_(ids) for ids in chunked(self._groups)]
+        places += [Attendance.id.in_(ids) for ids in chunked(self._days.only_here)]
+        for place in places:
+            for citizen_id, group_id, day, id_, hours in self._db.execute(select(*columns).where(place)):
                 stored[citizen_id, group_id][day] = (id_, hours)
         return dict(stored)
 
@@ -703,10 +800,30 @@ class _Writer:
         self._count_rows(moved)
         students = {student for _, student in self._rows}
         self._report.summary |= {
+            "is_part": not self._is_full,
             "students": len(students),
             "new_students": len(self._students.added),
+            "maybe_doubled": self._students.unproven,
             "not_in_list": sum(student.is_from_list and not student.is_active for student in students),
         }
+        lessons = [day for days in self._given.values() for day, hours in days.items() if hours]
+        if lessons:
+            self._report.summary["last_day"] = max(lessons).isoformat()
+        self._take_notes(students)
+        named = {group.id for group in self._reader.groups.used}
+        close_wrong_groups(self._ctx, self._days.readings, named)
+
+    def _take_notes(self, students: Collection[_Student]) -> None:
+        """For the next reading of this file, if a column turns out to be wrong."""
+        known = {
+            id_
+            for pair, stored in self._stored.items()
+            for day, (id_, _) in stored.items()
+            if self._given.get(pair, {}).get(day) is not None
+        }
+        take_note(self._ctx, added_by(self._ctx, Attendance, known), known, "days")
+        added = {student.id for student in self._students.added}
+        take_note(self._ctx, added, {student.id for student in students}, "students")
 
     def _find_students(self) -> None:
         """Link the rows to citizens. Refused: rows that may be about several people, and a second row of the
@@ -717,12 +834,19 @@ class _Writer:
         """
         spellings: dict[tuple[str, int, _Student | None], str] = {}
         for row in self._reader.rows:
+            if owner := self._students.other_owner(row):
+                self._report.fail(row.number, "number_of_another", "application_no", sheet=row.sheet)
+                self._reader.refused_names |= {row.name.key, owner.name.key}
+                continue
+            count = len(self._students.added)
             student = self._students.find(row)
             place, spelling = (row.sheet, row.group.id, student), row.name.full_name
             is_first = place not in spellings
             if student and (is_first or (not row.is_only and spellings[place] == spelling)):
                 spellings[place] = spelling
                 self._rows.append((row, student))
+                if len(self._students.added) > count and self._students.has_lookalike(student):
+                    self._report.note(row.number, "similar_student", "name", sheet=row.sheet)
                 continue
             code = "student_repeated" if student else "student_ambiguous"
             self._report.fail(row.number, code, "name", sheet=row.sheet)
@@ -752,7 +876,7 @@ class _Writer:
 
     def _save_hours(self) -> None:
         struck_out = list(self._struck_out())
-        self._ask_about_loss(len(struck_out))
+        self._ask_about_loss(sum(id_ not in self._days.only_here for id_ in struck_out))
         for ids in chunked(struck_out):
             self._db.execute(delete(Attendance).where(Attendance.id.in_(ids)))
         self._report.summary |= {
@@ -766,7 +890,11 @@ class _Writer:
         if missing <= SMALL_LOSS or self._is_confirmed:
             return
         months = {(day.year, day.month) for days in self._removed.values() for day in days}
-        stored = sum((day.year, day.month) in months for days in self._stored.values() for day in days)
+        stored = sum(
+            (day.year, day.month) in months and id_ not in self._days.only_here
+            for days in self._stored.values()
+            for day, (id_, _) in days.items()
+        )
         if missing > stored * MAX_LOSS:
             raise ImportQuestion("looks_partial", missing=missing, stored=stored)
 
@@ -798,11 +926,16 @@ class _Writer:
 
     def _struck_out(self) -> Iterator[int]:
         """Ids of stored days on which there was no lesson after all, or not for this student."""
+        only_here = self._days.only_here
         for pair, stored in self._stored.items():
+            given = self._given.get(pair, {})
             for day, (id_, _) in stored.items():
-                if day not in self._given.get(pair, {}) and self._is_denied(pair, day):
-                    self._removed[pair].add(day)
-                    yield id_
+                if id_ in only_here and given.get(day) is None:
+                    self._taken_back.add(pair)  # nobody but the wrong reading has ever said so
+                elif day in given or not self._is_denied(pair, day):
+                    continue
+                self._removed[pair].add(day)
+                yield id_
 
     def _is_denied(self, pair: Pair, day: date) -> bool:
         """Does the file say that these hours do not exist, or does it only not mention them?"""
@@ -814,7 +947,7 @@ class _Writer:
     def _is_in_doubt(self, pair: Pair) -> bool:
         """A refused row was perhaps about this student."""
         student = self._students.by_id.get(pair[0])
-        return self._groups[pair[1]] in self._reader.unnamed_in or (
+        return self._groups.get(pair[1]) in self._reader.unnamed_in or (
             student is not None and student.name.key in self._reader.refused_names
         )
 
@@ -826,7 +959,10 @@ class _Writer:
         affected = [
             student
             for student in self._students.by_id.values()
-            if student.id in listed or student.group_id in self._groups
+            if student.id in listed
+            or student.group_id in self._groups
+            or student.is_put_by_file
+            or (student.id, student.group_id) in self._taken_back
         ]
         lessons = self._last_lessons([student.id for student in affected])
         changes: list[dict[str, Any]] = []
@@ -849,21 +985,33 @@ class _Writer:
         name that was misspelt would otherwise stay there for ever, as a student who never came.
         """
         present, is_active = student.group_id, student.is_active
-        has_left = present is not None and self._has_left((student.id, present), last)
+        has_left = present is not None and self._has_left(student, present, last)
         if listed:
             latest = max(listed, key=lambda group_id: last.get(group_id, date.min))
             is_later = date.min < last.get(present or 0, date.min) < last.get(latest, date.min)
             moves = present is None or has_left or is_later
             return latest if moves else present, is_active or not student.is_from_list
         # The voucher list knows students who never came. Only whom attendance has brought here can be out.
-        if has_left and (not student.is_from_list or (student.id, present) in self._removed):
+        is_brought = (
+            not student.is_from_list or student.is_put_by_file or (student.id, present) in self._removed
+        )
+        if has_left and is_brought:
             return None, is_active and (student.is_from_list or bool(last))
         return present, is_active
 
-    def _has_left(self, pair: Pair, last: Mapping[int, date]) -> bool:
-        """The file has the present group without the student, and no lesson there is left."""
-        is_silent = not self._is_full or pair[1] not in self._groups or pair in self._listed
-        return not is_silent and pair[1] not in last and not self._is_in_doubt(pair)
+    def _has_left(self, student: _Student, present: int, last: Mapping[int, date]) -> bool:
+        """The file has the present group without the student, and no lesson there is left.
+
+        About a group that it does not have the file says nothing. But if nothing except an earlier reading of
+        this file has put the student there, then it was a wrong column.
+        """
+        pair = (student.id, present)
+        if pair in self._listed or present in last:
+            return False
+        if present not in self._groups:
+            return student.is_put_by_file or pair in self._taken_back
+        is_silent = not (self._is_full or student.is_put_by_file or pair in self._taken_back)
+        return not is_silent and not self._is_in_doubt(pair)
 
     def _last_lessons(self, citizen_ids: Iterable[int]) -> dict[int, dict[int, date]]:
         """Citizen -> group -> day of the last stored lesson."""
@@ -877,8 +1025,10 @@ class _Writer:
 
     def _save_held_hours(self) -> None:
         """Hours held so far: given by the file, or else the longest attendance of every lesson day."""
+        others = {group_id for _, group_id in self._taken_back} - self._groups.keys()
+        groups = self._groups | {id_: self._db.get_one(VoucherGroup, id_) for id_ in others}
         held: dict[int, Decimal] = {}
-        for ids in chunked(self._groups):
+        for ids in chunked(groups):
             longest = (
                 select(Attendance.group_id, func.max(Attendance.hours).label("hours"))
                 .where(Attendance.group_id.in_(ids))
@@ -887,7 +1037,7 @@ class _Writer:
             )
             query = select(longest.c.group_id, func.sum(longest.c.hours)).group_by(longest.c.group_id)
             held |= dict(self._db.execute(query).tuples().all())
-        for group_id, group in self._groups.items():
+        for group_id, group in groups.items():
             if group not in self._reader.held_hours_given:
                 group.held_hours = held.get(group_id, Decimal(0))
         self._reader.groups.save()

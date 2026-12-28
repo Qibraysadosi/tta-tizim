@@ -130,10 +130,11 @@ describe("NoRows", () => {
     operators: [],
     first_day: "2026-07-01",
     last_day: "2026-12-22",
+    has_work: true,
     freshness: [{ kind: "sheet", last_import_at: "2026-12-20T05:00:00Z", is_stale: false, limit_days: 7 }],
     ...patch,
   });
-  const show = (source: "telegram" | "sheet", patch: Partial<Meta> = {}) => {
+  const show = (source: "telegram" | "sheet" | "work", patch: Partial<Meta> = {}) => {
     const { unmount } = renderApp(<NoRows source={source} onClear={() => undefined} />, {
       data: { "/api/meta": meta(patch) },
     });
@@ -148,5 +149,9 @@ describe("NoRows", () => {
     expect(show("sheet")).toBe("Bu filtr bo'yicha hech narsa yo'q");
     const never = [{ kind: "sheet" as const, last_import_at: null, is_stale: true, limit_days: 7 }];
     expect(show("sheet", { freshness: never })).toBe("Yozilganlar jadvali yuklanmagan");
+    // The work of the operators comes with a file of its own, but the leads have to be there first
+    expect(show("work")).toBe("Bu filtr bo'yicha hech narsa yo'q");
+    expect(show("work", { has_work: false })).toBe("Operatorlar ishi hali yuklanmagan");
+    expect(show("work", { has_work: false, first_day: null })).toBe("Hali lid yo'q");
   });
 });

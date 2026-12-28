@@ -7,7 +7,6 @@ import { type ToggleChip, ToggleChips } from "@/components/ui/ToggleChips";
 import { usePageParams } from "@/hooks/usePageParams";
 import { t } from "@/i18n";
 import { formatNumber } from "@/lib/format";
-import { endingSoonFirst } from "./hours";
 import { examPath, type ProblemListName, readMarks, type Risk, RISKS } from "./lists";
 import { StudentTable } from "./StudentTable";
 
@@ -31,7 +30,7 @@ export function ProblemList({ list, courses }: ProblemListProps) {
               <StudentTable
                 isByGroup
                 caption={t(`groups.list.${list}`)}
-                students={list === "at_risk" ? endingSoonFirst(items) : items}
+                students={items}
                 limits={limits}
               />
             ) : (

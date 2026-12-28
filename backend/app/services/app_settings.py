@@ -7,17 +7,30 @@ documented defaults and an invalid value can never be saved.
 from __future__ import annotations
 
 import re
+import unicodedata
+from collections.abc import Iterator
 from datetime import date, time
 from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from pydantic_core import PydanticCustomError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic_core import InitErrorDetails, PydanticCustomError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Setting
 from app.models.enums import LeadStatus
 from app.services.leads_card import CardFormats
+
+# "1️⃣" is a digit in a key cap, and that is an emoji.
+_KEY_CAP = re.compile("[0-9#*]\ufe0f?\u20e3")
+
+
+def _is_no_emoji(char: str) -> bool:
+    return char.isalnum() or unicodedata.category(char) == "Cc"
+
+
+def _is_emoji(text: str) -> bool:
+    return bool(text.strip()) and len(text) <= 32 and not any(map(_is_no_emoji, _KEY_CAP.sub("", text)))
 
 
 class Section(BaseModel):
@@ -55,9 +68,16 @@ class StatusMapSettings(Section):
     @field_validator("reactions")
     @classmethod
     def _reactions_are_emoji(cls, reactions: dict[str, LeadStatus]) -> dict[str, LeadStatus]:
+        # Imported here: that module needs the settings itself, and there must be one rule for "the same
+        # emoji".
+        from app.services.leads_writer import emoji_key
+
         # Letters are no reaction: with a word such as "custom" the owner would wait for a status in vain.
-        if any(not emoji.strip() or len(emoji) > 32 or any(map(str.isalnum, emoji)) for emoji in reactions):
+        if not all(map(_is_emoji, reactions)):
             raise PydanticCustomError("not_an_emoji", "every reaction must be an emoji")
+        # Skin tones are dropped when a reaction is read. With two statuses for one thumb the last would win.
+        if len({emoji_key(emoji) for emoji in reactions}) < len(reactions):
+            raise PydanticCustomError("same_emoji_twice", "an emoji may stand there only once")
         return reactions
 
     @model_validator(mode="after")
@@ -67,11 +87,16 @@ class StatusMapSettings(Section):
         return self
 
 
+# A year outside of these is a slip of the finger: with 0026 the rule takes everybody, with 2206 nobody.
+FIRST_DAY, LAST_DAY = date(2020, 1, 1), date(2099, 12, 31)
+
+
 class MatchingSettings(Section):
     """Parameters of the owner's rules Q1-Q3 (TZ 4.6)."""
 
-    added_since: date = date(2026, 8, 1)  # D1: Q2 only looks at citizens added on or after this day
-    voucher_since: date = date(2026, 7, 15)  # D2: Q3 only looks at vouchers issued on or after this day
+    # D1: Q2 only looks at citizens added on or after this day. D2: Q3 at vouchers issued since this one.
+    added_since: date = Field(default=date(2026, 8, 1), ge=FIRST_DAY, le=LAST_DAY)
+    voucher_since: date = Field(default=date(2026, 7, 15), ge=FIRST_DAY, le=LAST_DAY)
     q3_enabled: bool = True
     # False: Q3 also covers full-name leads that Q1 did not find (marked for checking, see QARORLAR.md).
     q3_only_incomplete: bool = False
@@ -186,10 +211,31 @@ def load_settings(db: Session) -> AppSettings:
 def save_section(db: Session, key: str, value: dict[str, Any], user_id: int | None = None) -> BaseModel:
     """Validate and store one section (the caller commits). Raises KeyError / ValidationError."""
     section = SECTIONS[key].model_validate(value)
+    stored = section.model_dump(mode="json")
+    refusal = PydanticCustomError("invisible_character", "PostgreSQL cannot store the character U+0000")
+    if problems := [
+        InitErrorDetails(type=refusal, loc=place, input=text)
+        for place, text in _texts(stored)
+        if "\0" in text
+    ]:
+        raise ValidationError.from_exception_data(key, problems)
     row = db.get(Setting, key)
     if row is None:
         row = Setting(key=key)
         db.add(row)
-    row.value = section.model_dump(mode="json")
+    row.value = stored
     row.updated_by_id = user_id
     return section
+
+
+def _texts(value: Any, place: tuple[str | int, ...] = ()) -> Iterator[tuple[tuple[str | int, ...], str]]:
+    """Every text inside a section, keys included, with the path of its field."""
+    if isinstance(value, str):
+        yield place, value
+    elif isinstance(value, dict):
+        for name, item in value.items():
+            yield from _texts(name, place)
+            yield from _texts(item, (*place, name))
+    elif isinstance(value, list):
+        for position, item in enumerate(value):
+            yield from _texts(item, (*place, position))

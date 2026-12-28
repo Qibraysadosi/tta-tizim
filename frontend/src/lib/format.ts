@@ -106,6 +106,12 @@ export function formatDay(day: Maybe<Day>): string {
   return day.slice(0, 4) === today().slice(0, 4) ? text : t("date.with_year", { year: day.slice(0, 4), day: text });
 }
 
+/** "2026-yil 1-avgust": a day that is part of a rule is named with its year. */
+export function formatDayOfYear(day: Maybe<Day>): string {
+  if (!day || !isDay(day)) return EMPTY;
+  return t("date.with_year", { year: day.slice(0, 4), day: dayAndMonth(day, false) });
+}
+
 /** "22-dek", for chart axes. */
 export function formatDayShort(day: Maybe<Day>): string {
   if (!day || !isDay(day)) return EMPTY;

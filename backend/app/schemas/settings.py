@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import Path
 from pydantic import BaseModel, Field
 
+from app.api.errors import InputProblem
 from app.schemas.indicators import Result
 from app.services.app_settings import SECTIONS
 from app.services.recalculate import Change, Status
@@ -24,6 +25,22 @@ class FieldProblem(BaseModel):
     field: str = Field(description='Path inside the section: "layouts.0.source"; "" for all of it')
     code: str = Field(description="Type of a pydantic error (`greater_than_equal`), or a rule of a section")
     params: dict[str, Any] = Field(description='Limits of the value: `{"ge": 0.85}`')
+
+
+class SectionProblems(BaseModel):
+    section: str
+    problems: list[FieldProblem]
+
+
+class SectionReason(BaseModel):
+    code: Literal["settings_invalid"]
+    params: SectionProblems
+
+
+class SectionRefusal(BaseModel):
+    """Values of a section that were not stored."""
+
+    detail: SectionReason | list[InputProblem]
 
 
 class Recalculation(Result):

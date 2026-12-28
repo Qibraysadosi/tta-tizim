@@ -22,12 +22,13 @@ interface Verdict {
 const same: Verdict = { isSame: true, text: t("vouchers.same") };
 const other: Verdict = { isSame: false, text: t("vouchers.other") };
 
-/** How the names compare. Without the mark "tekshirib ko'ring" a rule was sure of what it had compared. */
-function compareNames({ rule, to_check: toCheck }: Match): Verdict {
-  if (rule === "Q1") return toCheck ? { isSame: false, text: t("vouchers.alike") } : same;
-  return toCheck
-    ? { isSame: false, text: t("vouchers.other.surname") }
-    : { isSame: true, text: t("vouchers.same.first_name") };
+/** How the names compare. The mark "tekshirib ko'ring" may have another reason: the phone (Q2b and Q3). */
+function compareNames({ rule, to_check: toCheck, similarity }: Match): Verdict {
+  if (toCheck && (rule === "Q1" || rule === "Q2a")) return { isSame: false, text: t("vouchers.alike") };
+  if (rule === "Q1") return same;
+  // Only a full name has a likeness, see `explainMatch`
+  if (rule === "Q3" && similarity !== null) return { isSame: false, text: t("vouchers.other.surname") };
+  return { isSame: true, text: t("vouchers.same.first_name") };
 }
 
 function comparePhones({ has_same_phone: isSame }: Match, person: Person, citizen: Citizen): Verdict | null {

@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/Card";
 import { hasMessage, t } from "@/i18n";
 import type { AppSettings } from "./api";
+import { STANDARD_WORDS } from "./card-words";
 import { SettingsForm } from "./SettingsForm";
 import { SettingsFrame } from "./SettingsFrame";
 import { WordList } from "./WordList";
@@ -31,7 +32,7 @@ export default function CardsPage() {
     <SettingsFrame title={t("settings.page.cards")} intro={t("settings.cards.intro")}>
       <SettingsForm sections={["cards"]}>
         {({ values, set, errorOf }) => (
-          <Card title={t("settings.cards.lists")} note={t("settings.cards.hint")}>
+          <Card title={t("settings.cards.lists")} note={`${t("settings.cards.hint")} ${t("settings.cards.reread")}`}>
             <div className="space-y-7 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-8 lg:space-y-0">
               {LISTS.map((name) => (
                 <WordList
@@ -40,11 +41,13 @@ export default function CardsPage() {
                   hint={hintOf(name)}
                   placeholder={t("settings.cards.word")}
                   words={values.cards[name]}
+                  standard={STANDARD_WORDS[name]}
                   error={errorOf("cards", name) ?? (values.cards[name].length === 0 ? t("settings.cards.empty") : null)}
                   onChange={(words) => set("cards", { [name]: words })}
                 />
               ))}
             </div>
+            <p className="mt-6 max-w-prose rounded-control bg-sunken px-3.5 py-3 text-ink-2">{t("settings.cards.after")}</p>
           </Card>
         )}
       </SettingsForm>

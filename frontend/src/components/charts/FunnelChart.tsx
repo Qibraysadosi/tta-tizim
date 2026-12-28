@@ -34,9 +34,11 @@ export function FunnelChart({ label, stages }: { label: string; stages: readonly
     <ol aria-label={label}>
       {stages.map(({ key, name, value, note, step, isWeakest = false }, index) => {
         const previous = stages[index - 1];
+        // After a stage that nobody can tell there is nothing to say about the way from there
+        const hasStep = value !== null && ratio(value, previous?.value) !== null;
         return (
-          <li key={key} className={cx(previous && value === null && "pt-3")}>
-            {previous && value !== null && (
+          <li key={key} className={cx(previous && !hasStep && "pt-3")}>
+            {previous && hasStep && (
               <p className={cx("flex items-center gap-1 py-1.5 text-small", isWeakest ? "font-semibold text-warn" : "text-ink-2")}>
                 <Icon name="arrow-down" className={cx("size-3.5", !isWeakest && "text-ink-3")} strokeWidth={2.25} />
                 {step ?? t("funnel.passed", { percent: formatPercent(ratio(value, previous.value)) })}

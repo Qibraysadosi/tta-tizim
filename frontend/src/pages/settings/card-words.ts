@@ -1,0 +1,60 @@
+import type { AppSettings } from "./api";
+
+/**
+ * The words with which a new panel reads lead cards, as they stand in `CardFormats` of the backend: a list that somebody
+ * has spoiled can be taken back to them. codes.test.ts compares the two.
+ */
+export const STANDARD_WORDS = {
+  name: ["ism familiya", "f.i.sh", "f.i.o", "ism", "full name", "name", "имя", "mijoz"],
+  surname: ["familiya", "last name"],
+  patronymic: ["otasining ismi", "sharif", "отчество"],
+  phone: ["telefon", "raqam", "tel", "nomer", "номер", "mobil", "phone", "aloqa", "bog'lanish"],
+  extra_contact: [
+    "qo'shimcha",
+    "ikkinchi raqam",
+    "boshqa raqam",
+    "ota ona",
+    "onasi",
+    "otasi",
+    "доп",
+    "дополнительный",
+  ],
+  age: ["yosh", "возраст", "age"],
+  district: [
+    "tuman",
+    "район",
+    "hudud",
+    "manzil",
+    "yashash",
+    "yashaysiz",
+    "адрес",
+    "shahar",
+    "shahr",
+    "город",
+    "city",
+    "viloyat",
+    "область",
+  ],
+  course: ["kurs", "tanlagan kurs", "yo'nalish", "направление", "course", "mutaxassislik", "специальность", "kasb"],
+  headings: [
+    "yangi lid",
+    "yangi ariza",
+    "yangi mijoz",
+    "yangi murojaat",
+    "lid",
+    "ariza",
+    "keldi",
+    "tushdi",
+    "новая заявка",
+    "новый лид",
+    "new lead",
+    "instagram",
+    "facebook",
+    "telegram",
+    "sayt",
+    "assalomu alaykum",
+    "salom",
+    "hurmatli",
+    "diqqat",
+  ],
+} as const satisfies Partial<Record<keyof AppSettings["cards"], readonly string[]>>;

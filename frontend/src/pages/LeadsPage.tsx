@@ -1,3 +1,4 @@
+import { useMeta } from "@/api/meta";
 import { useApiQuery } from "@/api/query";
 import type { Schema } from "@/api/types";
 import { FilterBar } from "@/components/filters/FilterBar";
@@ -5,6 +6,7 @@ import { Page } from "@/components/layout/Page";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Select } from "@/components/ui/fields";
+import { ImportStrip, StripText } from "@/components/ui/ImportStrip";
 import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { StaleBanner } from "@/components/ui/StaleBanner";
@@ -15,8 +17,8 @@ import { useFilters } from "@/hooks/useFilters";
 import { patchParams, usePageParams } from "@/hooks/usePageParams";
 import { t, tn } from "@/i18n";
 import { countActive, FILTER_FIELDS } from "@/lib/filters";
-import { formatDateTime } from "@/lib/format";
 import { LEAD_STATUSES } from "@/lib/statuses";
+import { describeMoment } from "./leads/describe";
 import { LeadTable } from "./leads/LeadTable";
 import { chipParams, LEAD_CHIPS, type LeadChip, type LeadSearch, readSearch } from "./leads/search";
 
@@ -71,6 +73,13 @@ export default function LeadsPage() {
     <Page title={t("nav.leads")}>
       <FilterBar fields={FILTER_FIELDS} />
       <StaleBanner kinds={["telegram"]} />
+      {query.data && query.data.unknown > 0 && (
+        <ImportStrip>
+          <StripText>
+            {t("leads.unknown", { count: query.data.unknown, moment: describeMoment(query.data.as_of) })}
+          </StripText>
+        </ImportStrip>
+      )}
       <Card flush>
         <div className="space-y-2 pb-1 pt-1 lg:space-y-3 lg:pb-2 lg:pt-3">
           <SearchInput
@@ -88,10 +97,10 @@ export default function LeadsPage() {
           />
         </div>
         <QueryView isFlush query={query}>
-          {({ items, total, page, page_size, as_of }) =>
+          {({ items, total, page, page_size, as_of, unknown }) =>
             total === 0 ? (
               <div className="px-4 lg:px-5">
-                <NothingHere search={search} isFiltered={isFiltered} onClear={clear} />
+                <NothingHere search={search} isFiltered={isFiltered} isUnknown={unknown > 0} onClear={clear} />
               </div>
             ) : (
               <>
@@ -101,7 +110,7 @@ export default function LeadsPage() {
                     {search.chips.includes("neglected") && as_of && (
                       <span className="text-small text-ink-3">
                         {" "}
-                        {t("leads.as_of", { moment: formatDateTime(as_of).toLowerCase() })}
+                        {t("leads.as_of", { moment: describeMoment(as_of) })}
                       </span>
                     )}
                   </p>
@@ -144,12 +153,15 @@ export default function LeadsPage() {
 interface NothingHereProps {
   search: LeadSearch;
   isFiltered: boolean;
+  /** Leads that came after the last loaded answers would be here if nobody has answered them. */
+  isUnknown: boolean;
   onClear: () => void;
 }
 
 /** An empty list of neglected leads is good news, not a failed search. */
-function NothingHere({ search, isFiltered, onClear }: NothingHereProps) {
+function NothingHere({ search, isFiltered, isUnknown, onClear }: NothingHereProps) {
   const canSeeAll = useCan()("all:view");
+  const { data: meta } = useMeta();
   const [only] = search.chips;
   // A link from the manager: that the operator is not shown these leads does not mean that there are none
   if (!canSeeAll && NOBODYS.some((chip) => search.chips.includes(chip))) {
@@ -160,6 +172,11 @@ function NothingHere({ search, isFiltered, onClear }: NothingHereProps) {
         action={<Button onClick={onClear}>{t("filter.clear_all")}</Button>}
       />
     );
+  }
+  // Nobody can tell who has been waiting before the work of the operators is there
+  if (search.chips.includes("neglected") && meta?.has_work === false) return <NoRows source="work" />;
+  if (isUnknown) {
+    return <EmptyState icon="leads" title={t("leads.none.unknown")} text={t("leads.none.unknown.text")} />;
   }
   if (search.chips.length === 1 && !search.text && (only === "neglected" || only === "unrecognized")) {
     return (

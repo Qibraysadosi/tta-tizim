@@ -3,24 +3,22 @@
 from __future__ import annotations
 
 from datetime import date
-from enum import StrEnum
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.schemas.common import Page
 from app.schemas.indicators import FilterIds, Named, Result
-from app.services.metrics.exam import ExamMark
-
-
-class GroupProgress(StrEnum):
-    ACTIVE = "active"
-    FINISHED = "finished"  # has held all hours of the course
+from app.services.metrics.exam import ExamMark, GroupProgress
 
 
 class GroupSearch(BaseModel):
     course_id: FilterIds = Field(default=[], description="0: the direction of the group is not recognised")
-    progress: GroupProgress | None = None
+    progress: GroupProgress | None = Field(
+        default=None,
+        description="`finished`: has held all hours of the course. `unknown`: the group has not begun, or "
+        "its attendance was never uploaded",
+    )
 
 
 class ProblemSearch(BaseModel):
@@ -56,20 +54,32 @@ class GroupRow(BaseModel):
     starts_on: date | None
     ends_on: date | None
     planned_hours: float
-    held_hours: float
+    held_hours: float | None = Field(description="null: there is no attendance of the group")
     students: int
     average_attendance: float | None = Field(
         description="Mean part of the held hours that a student attended; null: no lessons yet, or not known"
     )
-    is_finished: bool
+    is_finished: bool | None = Field(description="null together with `held_hours`")
     days_left: int | None = Field(description="Until `ends_on`, negative when it has passed")
     last_lesson_on: date | None = Field(description="null: no attendance yet")
     problems: ProblemCounts | None = Field(description="null together with `average_attendance`")
 
 
-class GroupPage(Page[GroupRow]):
-    """Newest groups first."""
+class GroupCounts(BaseModel):
+    """Groups of the chosen courses, whatever `progress` says."""
 
+    active: int
+    finished: int
+    unknown: int = Field(description="Without attendance: nobody can tell whether they are running")
+
+
+class GroupPage(Page[GroupRow]):
+    """First the groups that run now, the one that ends soonest on top; then those whose last day was more
+    than two weeks ago although hours are missing, those without attendance, and the finished ones, newest
+    first.
+    """
+
+    counts: GroupCounts
     limits: ExamLimits
 
 
@@ -83,10 +93,19 @@ class StudentRow(BaseModel):
     full_name: str
     group: GroupRef
     course: Named | None = Field(description="Of the group")
-    attended_hours: float
-    held_hours: float = Field(description="Of the group")
+    held_hours: float | None = Field(description="Of the group; null: there is no attendance of it")
     last_lesson_on: date | None = Field(description="Of the group")
-    mark: ExamMark | None = Field(description="null: no attendance of the group was imported yet")
+    attended_hours: float | None = Field(
+        description="null, here and below: no attendance of the group was imported yet"
+    )
+    attendance: float | None = Field(description="Part of the held hours that the student attended")
+    left_hours: float | None = Field(description="Lessons that the group still has before it")
+    missing_hours: float | None = Field(description="Until the minimum for the exam; 0: it is reached")
+    reachable_hours: float | None = Field(description="Hours in the end if no lesson is missed any more")
+    projected_hours: float | None = Field(
+        description="Hours in the end if the student goes on coming as rarely as so far"
+    )
+    mark: ExamMark | None
 
 
 class GroupDetail(BaseModel):
@@ -96,7 +115,9 @@ class GroupDetail(BaseModel):
 
 
 class StudentPage(Page[StudentRow]):
-    """Students with a problem: newest groups first, inside a group by name."""
+    """Students with a problem: first all who are not admitted, then those at risk. The groups stand in the
+    order of `GroupPage`, inside a group the students go by name.
+    """
 
     counts: ProblemCounts | None = Field(
         description="Whatever `mark` says; null: no attendance was imported yet"

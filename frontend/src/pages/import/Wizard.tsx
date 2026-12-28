@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { errorText } from "@/api/errors";
 import { useApiQuery } from "@/api/query";
@@ -18,6 +18,7 @@ import {
   codeOf,
   type Column,
   columnProblems,
+  dayColumns,
   type Draft,
   type Field,
   firstStep,
@@ -83,30 +84,48 @@ function WizardSteps({ batch, path, first }: StepsProps) {
   const open = openQuestions(first, draft.options);
   const [showsProblems, setShowsProblems] = useState(false);
   const mapping = useMapping(batch.id);
+  const form = useRef<HTMLFormElement>(null);
 
+  // Every step is a place of its own in the history: the "back" of the phone leads to the step before. `depth` counts
+  // them, so that they can be left all at once.
+  const depth = (location.state as { depth?: number } | null)?.depth ?? 0;
+  // The other parameters stay: without `columns` the page would show the question from which the user came here.
+  const addressOf = (name: Step) => {
+    const next = new URLSearchParams(params);
+    next.set("step", name);
+    return `?${next.toString()}`;
+  };
   const go = (to: number) => {
     const next = steps[to];
-    // Every step is a place of its own in the history: the "back" of the phone leads to the step before.
-    if (next) void navigate(`?step=${next}`, { state: { isStep: true } });
+    if (next) void navigate(addressOf(next), { state: { depth: depth + 1 } });
   };
   const goBack = () => {
-    const isFromStep = (location.state as { isStep?: boolean } | null)?.isStep === true;
-    if (isFromStep) void navigate(-1);
+    if (depth > 0) void navigate(-1);
     // The wizard was opened at this step, or the address was copied: the step before is not in the history.
-    else void navigate(`?step=${steps[position - 1] ?? "columns"}`, { replace: true });
+    else void navigate(addressOf(steps[position - 1] ?? "columns"), { replace: true });
+  };
+  const finish = () => {
+    forget();
+    // From the result one step back is the page before the wizard, not a question that is answered already.
+    if (depth > 0) void navigate(-depth);
   };
   const next = () => {
     const isStuck = hasProblems || (isLast && open.length > 0);
     // Marked after an attempt, not on arrival: the next step starts without anything in red.
     setShowsProblems(isStuck);
     if (hasProblems && step !== "columns") go(0);
-    if (isStuck) return;
-    if (isLast) mapping.mutate(toAnswer(preview, draft), { onSuccess: forget });
+    if (isStuck) {
+      // The button stays at the bottom of the phone; the column in red may be ten fields above it.
+      requestAnimationFrame(() => form.current?.querySelector("[aria-invalid=true]")?.scrollIntoView({ block: "center" }));
+      return;
+    }
+    if (isLast) mapping.mutate(toAnswer(preview, draft), { onSuccess: finish });
     else go(position + 1);
   };
 
   return (
     <form
+      ref={form}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -211,7 +230,8 @@ function ColumnsStep({ preview, draft, onChange, problems, footer }: ColumnsStep
   const isFound = ({ suggested, required }: Field) => suggested !== null || required;
   const found = fields.filter(isFound);
   const missing = fields.filter((field) => !isFound(field));
-  const unused = unusedColumns(headers, draft.columns);
+  const unused = unusedColumns(preview, draft.columns);
+  const days = dayColumns(preview, draft.columns);
 
   const choose = (name: string, key: string) =>
     onChange((current) => {
@@ -248,6 +268,12 @@ function ColumnsStep({ preview, draft, onChange, problems, footer }: ColumnsStep
           <p className="mb-4 text-small text-ink-2">{t("import.wizard.missing.text")}</p>
           {list(missing)}
         </section>
+      )}
+      {days.length > 0 && (
+        <p className="mt-6 flex gap-2 border-t border-rule pt-4 text-small text-ink-2">
+          <Icon name="check" className="mt-px size-4 text-success" />
+          {tn("import.wizard.days", days.length, { first: days[0]?.title ?? "", last: days.at(-1)?.title ?? "" })}
+        </p>
       )}
       {unused.length > 0 && (
         <p className="mt-6 border-t border-rule pt-4 text-small text-ink-3 [overflow-wrap:anywhere]">

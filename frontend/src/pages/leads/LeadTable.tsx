@@ -40,6 +40,17 @@ const RECEIVED: Column<Lead> = {
   phone: "corner",
 };
 
+/** On a phone: where the person lives and who has called, on a quiet line of their own. */
+const PLACE_AND_OPERATOR: Column<Lead> = {
+  key: "place_and_operator",
+  header: t("leads.district"),
+  cell: ({ district, raw_district: raw, operator }) => {
+    const known = [describeEntry(district, raw), operator?.name].filter(Boolean);
+    return known.length > 0 ? <span className="block text-small text-ink-3">{known.join(", ")}</span> : null;
+  },
+  phone: "full",
+};
+
 /** What a list is scanned for: name, result, course, time. A narrow card shows no more than this. */
 const MAIN = ["name", "status", "course", "received"];
 
@@ -113,6 +124,7 @@ export function LeadTable({
 }: LeadTableProps) {
   const isWide = useIsWide();
   const isTablet = useIsTablet();
+  const columns = [...leadColumns(showsPhone), ...(isWide || isTablet || isShort ? [] : [PLACE_AND_OPERATOR])];
   const isShown = ({ key }: Column<Lead>) => {
     if (key === "operator" && isNeglected) return false;
     if (isShort) return MAIN.includes(key);
@@ -121,7 +133,7 @@ export function LeadTable({
   return (
     <DataTable
       caption={caption}
-      columns={isCards ? CARD_COLUMNS : leadColumns(showsPhone).filter(isShown)}
+      columns={isCards ? CARD_COLUMNS : columns.filter(isShown)}
       rows={leads}
       rowKey={(lead) => lead.id}
       rowLink={linkTo}

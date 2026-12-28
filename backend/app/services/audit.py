@@ -1,14 +1,23 @@
-"""The audit trail: who did what in the panel, when and from which address (TZ 4.10, 4.12)."""
+"""The audit trail: who did what in the panel, when and from which address (TZ 4.10, 4.12).
+
+It is also what limits are counted by: failed sign-ins (services/users.py), searches for whole phone numbers
+(services/phone_search.py).
+"""
 
 from __future__ import annotations
 
+import math
 import re
+from collections.abc import Iterable
+from datetime import datetime, timedelta
 from typing import Any
 
 from fastapi import Request
 from pydantic_core import to_jsonable_python
+from sqlalchemy import Select
 from sqlalchemy.orm import Session
 
+from app.api.errors import ApiError
 from app.core.clock import utc_now
 from app.core.security import client_ip
 from app.models import AuditLog, User
@@ -52,6 +61,22 @@ def record(
     )
     db.add(entry)
     return entry
+
+
+def refuse_too_many(
+    db: Session, counted: Iterable[tuple[Select[tuple[datetime]], int]], window: timedelta, code: str
+) -> None:
+    """Refuse a request while one of its limits is used up, and say when it may come again.
+
+    Each limit is a query for the moments of the lines that count, newest first and inside the window,
+    together with the number that is allowed. A limit of N is used up when there is an N-th newest line; that
+    one has to leave the window first.
+    """
+    decisive = [db.scalar(query.offset(allowed - 1).limit(1)) for query, allowed in counted]
+    blocking = [moment for moment in decisive if moment]
+    if blocking:
+        seconds = math.ceil((max(blocking) + window - utc_now()).total_seconds())
+        raise ApiError(429, code, headers={"Retry-After": str(seconds)}, retry_after_seconds=seconds)
 
 
 def _without_phones(value: Any) -> Any:

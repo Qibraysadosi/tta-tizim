@@ -112,6 +112,7 @@ check "backup" "$(attempt sh deploy/backup.sh)" worked
 says "(1 ta lid, "
 backup=$(echo backups/baza_*.dump)
 check "readable only for the owner" "$(stat -c %a "$backup")" 600
+check "the panel knows about it" "$(in_app python -c 'from app.services.backups import last_backup; print(last_backup() is not None)' </dev/null)" True
 mkdir rotation
 for day in $(seq 10 29); do
     echo old >"rotation/baza_2026-01-${day}_03-00-00.dump"
@@ -183,6 +184,8 @@ add_admin ikkinchi
 in_app rm /data/reports/haftalik.xlsx
 check "answer HA" "$(attempt restore HA "$backup")" worked
 says "Tiklandi: 1 ta lid (oxirgisi 2026-12-21), 1 ta foydalanuvchi."
+check "session from before the restore" "$(curl --silent --noproxy 127.0.0.1 -o /dev/null -w '%{http_code}' \
+    -H "Authorization: Bearer $token" "$panel/api/auth/me")" 401
 check "account that is not in the copy" "$(who ikkinchi)" None
 token=$(login birinchi | field '["access_token"]')
 check "leads" "$(last_import rows_new)" 1

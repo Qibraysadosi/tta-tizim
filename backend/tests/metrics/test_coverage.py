@@ -53,8 +53,17 @@ def ids(db: Session) -> Ids:
 
 def test_coverage_of_a_day(db: Session, ids: Ids) -> None:
     coverage = voucher_coverage(db, TODAY)
-    assert coverage == Coverage(leads=6, found=3, to_check=1)  # 1, 2 and 5; to check: 2
+    assert coverage == Coverage(leads=6, found=3, to_check=1, several=1)  # 1, 2, 5; to check: 2; several: 5
     assert coverage.found_share == 0.5
+
+
+def test_every_found_lead_has_one_kind_of_doubt_at_most(db: Session, ids: Ids) -> None:
+    """The three parts of the bar on the page add up: certain, several candidates, to be checked."""
+    flags = [MatchFlag.CHECK, MatchFlag.MULTIPLE]
+    make_match(db, make_lead(db), make_citizen(db), flags=flags)  # is looked at anyway, so it is only there
+    make_match(db, make_lead(db), make_citizen(db, is_active=False), flags=[MatchFlag.MULTIPLE])
+    make_match(db, make_lead(db), flags=[MatchFlag.MULTIPLE])  # several people, but nobody was chosen
+    assert voucher_coverage(db, TODAY) == Coverage(leads=9, found=4, to_check=2, several=1)
 
 
 def test_coverage_by_district_and_course(db: Session, ids: Ids) -> None:
@@ -74,9 +83,9 @@ def test_coverage_by_district_and_course(db: Session, ids: Ids) -> None:
 
 def test_coverage_with_filters(db: Session, ids: Ids) -> None:
     here = Filters(DAY, DAY, course_ids=(ids.massaj, UNKNOWN), district_ids=(ids.yunusobod, ids.chilonzor))
-    assert voucher_coverage(db, here) == Coverage(leads=3, found=2, to_check=1)
+    assert voucher_coverage(db, here) == Coverage(leads=3, found=2, to_check=1, several=0)
     nobody = voucher_coverage(db, Filters(DAY, DAY, course_ids=(999,)))
-    assert nobody == Coverage(leads=0, found=0, to_check=0)
+    assert nobody == Coverage(leads=0, found=0, to_check=0, several=0)
     assert nobody.found_share is None
 
 
@@ -89,6 +98,6 @@ def test_empty_period_has_no_coverage(db: Session, ids: Ids) -> None:
 def test_without_a_voucher_list_coverage_is_unknown_not_zero(db: Session) -> None:
     make_match(db, make_lead(db))
     coverage = voucher_coverage(db, TODAY)
-    assert coverage == Coverage(leads=1, found=None, to_check=None)
+    assert coverage == Coverage(leads=1, found=None, to_check=None, several=None)
     assert coverage.found_share is None
     assert [g.coverage.found for g in coverage_by(db, TODAY, GroupBy.COURSE)] == [None]

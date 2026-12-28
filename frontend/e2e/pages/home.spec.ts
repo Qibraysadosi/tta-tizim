@@ -46,7 +46,11 @@ test("the figures are those of the API", async ({ page }) => {
 
   // How many of the found ones are doubtful always stands beside the share
   expect(await figure(page, /^Vaucher tizimida bor/)).toBe(percent(tiles.voucher_coverage.value));
-  await expect(tile(page, /^Vaucher tizimida bor/)).toContainText(`${tiles.voucher_coverage.to_check} tasi tekshirilsin`);
+  const { to_check: toCheck, several } = tiles.voucher_coverage;
+  await expect(tile(page, /^Vaucher tizimida bor/)).toContainText(`${toCheck} tasi tekshirilsin`);
+  await expect(tile(page, /^Vaucher tizimida bor/)).toContainText(`${several} tasida bir nechta nomzod`);
+  // The owner's question 5 is about the people who come, not about the leads
+  await expect(tile(page, /^Bitta lid narxi/)).toContainText(/bitta «keladi» [\d,]+/);
 
   const legend = card(page, "Qo'ng'iroqlar natijasi").getByRole("listitem");
   const counts = (await legend.allInnerTexts()).map(numberIn);
@@ -54,6 +58,21 @@ test("the figures are those of the API", async ({ page }) => {
   const { keladi, oylayapti, kotarmadi, rad_etdi, raqam_yoq, none } = statuses;
   expect(counts).toEqual([keladi, oylayapti, kotarmadi, rad_etdi, raqam_yoq, none]);
   expect(counts.reduce((sum, count) => sum + count, 0)).toBe(tiles.leads.value);
+});
+
+test("a day that is not over stands beside the same part of the day before", async ({ page }) => {
+  const api = await signIn(page, "rahbar");
+  const { tiles, as_of: asOf } = await openHome(page);
+  const { value, previous, previous_until: until } = tiles.today_leads;
+  test.skip(value === null || until === null, "no lead of today is in the demo data yet");
+  expect(Date.parse(asOf ?? "") - Date.parse(until ?? "")).toBe(86_400_000);
+  await expect(tile(page, FIRST)).toContainText(`kecha shu vaqtgacha ${previous} ta`);
+  await expect(tile(page, /^Shu hafta «keladi»/)).toContainText(`o'tgan hafta shu vaqtgacha ${tiles.week_keladi.previous} ta`);
+
+  // Counted by hand: the leads of yesterday that had arrived by then
+  const day = new Date(Date.parse(until ?? "") + 5 * 3_600_000).toISOString().slice(0, 10);
+  const { items } = await api.get<Schemas["LeadPage"]>(`/api/leads?from=${day}&to=${day}&page_size=200`);
+  expect(items.filter(({ received_at }) => Date.parse(received_at) <= Date.parse(until ?? "")).length).toBe(previous);
 });
 
 test("every figure opens a list with exactly as many leads, and back returns to it", async ({ page }) => {
@@ -76,6 +95,24 @@ test("every figure opens a list with exactly as many leads, and back returns to 
       await openHome(page);
       const shown = numberIn(await entries.nth(index).innerText());
       await entries.nth(index).click();
+      expect(await countLeads(page), page.url()).toBe(shown);
+    });
+  }
+});
+
+test("every defect of the cards that a list can show opens a list as long as its number", async ({ page }) => {
+  await signIn(page, "rahbar");
+  await openHome(page, "/?period=30d");
+  const quality = card(page, "Ma'lumot sifati");
+  await expect(quality.getByRole("listitem")).toHaveCount(5);
+  const names = await quality.getByRole("link").allInnerTexts();
+  expect(names.length).toBeGreaterThan(0);
+  for (const index of names.keys()) {
+    await eventually(async () => {
+      await openHome(page, "/?period=30d");
+      const row = quality.getByRole("link").nth(index);
+      const shown = numberIn(/([\d\s]+?)\s*[\d,]+%$/.exec(await row.innerText())?.[1] ?? "");
+      await row.click();
       expect(await countLeads(page), page.url()).toBe(shown);
     });
   }

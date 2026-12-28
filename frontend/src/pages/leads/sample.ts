@@ -42,6 +42,7 @@ export const meta: Schema<"Meta"> = {
   operators: [{ id: 1, name: "Aziza", is_active: true }],
   first_day: "2026-06-01",
   last_day: "2026-12-22",
+  has_work: true,
   freshness: [],
 };
 
@@ -63,6 +64,7 @@ export const leadPage = (items: Lead[], total = items.length): Schema<"LeadPage"
   page: 1,
   page_size: 30,
   as_of: "2026-12-22T04:30:00Z",
+  unknown: 0,
 });
 
 export const event = (change: Partial<LeadEvent> = {}): LeadEvent => ({
@@ -93,7 +95,9 @@ export const detail = (change: Partial<LeadDetail> = {}): LeadDetail => ({
   first_response_sec: 58_020,
   first_response_work_sec: 4_020,
   events: [event(), event({ id: 2, kind: "comment", status: null, emoji: null, text: "ertaga keladi" })],
+  is_work_known: true,
   other_applications: [],
+  rules: { added_since: "2026-08-01", voucher_since: "2026-07-15", q3_enabled: true, q3_only_incomplete: false },
   match: {
     is_found: false,
     to_check: false,

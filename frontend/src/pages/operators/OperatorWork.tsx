@@ -33,7 +33,7 @@ export function OperatorWork({ operatorId }: { operatorId: number | null }) {
         {({ total }) =>
           total === null || total.handled === 0 ? (
             <Card>
-              <NoRows source="telegram" onClear={countActive(chosen, FIELDS) > 0 ? chosen.clear : undefined} />
+              <NoRows source="work" onClear={countActive(chosen, FIELDS) > 0 ? chosen.clear : undefined} />
             </Card>
           ) : (
             <div className="flex flex-col gap-3 lg:gap-5">
@@ -42,7 +42,7 @@ export function OperatorWork({ operatorId }: { operatorId: number | null }) {
               <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <WorkedLeads filters={filters} operatorId={operatorId} />
                 <div className="flex flex-col gap-3 lg:gap-5">
-                  <AnswerSpeed response={total.response} />
+                  <AnswerSpeed response={total.response} of="operator" />
                   <WorkChart filters={filters} />
                 </div>
               </div>

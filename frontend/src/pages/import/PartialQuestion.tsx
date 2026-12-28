@@ -50,6 +50,7 @@ function Question({ batch, preview, onShowColumns }: PartialQuestionProps & { pr
       <Card>
         <h2 className="text-title font-semibold">{t("import.question.looks_partial")}</h2>
         <p className="mt-1 max-w-prose">{t(sentence, { missing, stored })}</p>
+        <p className="mt-1 max-w-prose text-ink-2">{t(`import.question.why.${group}`)}</p>
         <p className="mb-4 mt-1 max-w-prose text-small text-ink-3">{t("import.question.nothing_changed")}</p>
         <ChoiceCards
           label={t("import.question.looks_partial")}

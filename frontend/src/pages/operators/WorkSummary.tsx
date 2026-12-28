@@ -18,7 +18,8 @@ export function WorkSummary({ work, note }: WorkSummaryProps) {
         <span className="text-figure font-semibold tracking-tight">{formatNumber(work.handled)}</span>{" "}
         <span className="text-lead font-semibold">{t("operators.handled_leads")}</span>
       </h2>
-      <p className="mb-3.5 text-small text-ink-3">{note}</p>
+      <p className="text-small text-ink-3">{note}</p>
+      <p className="mb-3.5 text-small text-ink-3">{t("operators.by_work_day")}</p>
       <StatusStrip counts={work.statuses} legend />
     </Card>
   );

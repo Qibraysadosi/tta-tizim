@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
+from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -14,9 +15,9 @@ from app.core.permissions import Permission
 from app.schemas.common import PageQuery, RowId
 from app.schemas.groups import (
     ExamLimits,
+    GroupCounts,
     GroupDetail,
     GroupPage,
-    GroupProgress,
     GroupRef,
     GroupRow,
     GroupSearch,
@@ -26,7 +27,7 @@ from app.schemas.groups import (
     StudentRow,
 )
 from app.schemas.indicators import Named
-from app.services.app_settings import load_settings
+from app.services.app_settings import ExamSettings, load_settings
 from app.services.lead_queries import course_names
 from app.services.metrics.exam import (
     ExamLists,
@@ -34,6 +35,7 @@ from app.services.metrics.exam import (
     GroupState,
     Student,
     exam_lists,
+    group_counts,
     group_state,
     group_states,
     group_students,
@@ -44,7 +46,7 @@ Names = Mapping[int | None, Named]
 router = APIRouter(prefix="/groups", tags=["groups"], dependencies=[Depends(require(Permission.ALL_VIEW))])
 
 
-@router.get("", summary="Study groups, newest first")
+@router.get("", summary="Study groups, those that end soonest first")
 def list_groups(
     db: Db, search: Annotated[GroupSearch, Query()], paging: Annotated[PageQuery, Query()]
 ) -> GroupPage:
@@ -54,7 +56,7 @@ def list_groups(
         db,
         settings,
         search.course_id,
-        is_finished=None if search.progress is None else search.progress == GroupProgress.FINISHED,
+        progress=search.progress,
         limit=paging.page_size,
         offset=paging.offset,
     )
@@ -66,6 +68,7 @@ def list_groups(
         total=total,
         page=paging.page,
         page_size=paging.page_size,
+        counts=GroupCounts(**group_counts(db, settings, search.course_id)),
         limits=ExamLimits.model_validate(settings.exam),
     )
 
@@ -80,7 +83,8 @@ def list_problems(
     students = [s for s in _with_problem(lists) if not search.mark or s.mark in search.mark]
     return StudentPage(
         items=[
-            _student(student, names) for student in students[paging.offset : paging.offset + paging.page_size]
+            _student(student, names, settings.exam)
+            for student in students[paging.offset : paging.offset + paging.page_size]
         ],
         total=len(students),
         page=paging.page,
@@ -99,7 +103,7 @@ def show_group(group_id: RowId, db: Db) -> GroupDetail:
     students = group_students(db, settings, [group_id])
     return GroupDetail(
         group=_group(state, students, names),
-        students=[_student(student, names) for student in students],
+        students=[_student(student, names, settings.exam) for student in students],
         limits=ExamLimits.model_validate(settings.exam),
     )
 
@@ -125,7 +129,7 @@ def _group(state: GroupState, students: Iterable[Student], names: Names) -> Grou
         starts_on=state.starts_on,
         ends_on=state.ends_on,
         planned_hours=float(state.planned_hours),
-        held_hours=float(state.held_hours),
+        held_hours=_number(state.held_hours),
         students=state.students,
         average_attendance=state.average_attendance,
         is_finished=state.is_finished,
@@ -135,14 +139,24 @@ def _group(state: GroupState, students: Iterable[Student], names: Names) -> Grou
     )
 
 
-def _student(student: Student, names: Names) -> StudentRow:
+def _number(hours: Decimal | None) -> float | None:
+    return None if hours is None else float(hours)
+
+
+def _student(student: Student, names: Names, exam: ExamSettings) -> StudentRow:
+    hours = student.hours(exam)
     return StudentRow(
         id=student.citizen_id,
         full_name=student.full_name,
         group=GroupRef(id=student.group_id, code=student.group_code),
         course=names.get(student.course_id),
-        attended_hours=float(student.attended_hours),
-        held_hours=float(student.held_hours),
+        held_hours=_number(student.held_hours),
         last_lesson_on=student.last_lesson_on,
+        attended_hours=_number(hours.attended if hours else None),
+        attendance=hours.share if hours else None,
+        left_hours=_number(hours.left if hours else None),
+        missing_hours=_number(hours.missing if hours else None),
+        reachable_hours=_number(hours.reachable if hours else None),
+        projected_hours=_number(hours.projected if hours else None),
         mark=student.mark,
     )

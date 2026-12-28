@@ -23,9 +23,21 @@ export function otherCurrencies(costs: readonly AdCosts[], price: Price): string
 export function describePeople(leads: AdLeads | null, price: Price): string {
   if (!leads?.leads) return t("ads.no_leads");
   if (price === "per_lead") return t("ads.leads", { count: leads.leads });
-  if (price === "per_keladi") return leads.keladi ? t("ads.keladi", { count: leads.keladi }) : t("ads.no_keladi");
+  if (price === "per_keladi") {
+    if (leads.keladi === null) return t("ads.work_not_loaded");
+    return leads.keladi ? t("ads.keladi", { count: leads.keladi }) : t("ads.no_keladi");
+  }
   if (leads.found === null) return t("ads.voucher_not_loaded");
   return leads.found ? t("ads.leads", { count: leads.found }) : t("ads.no_voucher");
+}
+
+/** How many of those who were found in the voucher system are doubtful; null when all of them are certain. */
+export function describeDoubts(leads: AdLeads | null): string | null {
+  const doubts = [
+    leads?.to_check ? t("ads.to_check", { count: leads.to_check }) : null,
+    leads?.several ? t("ads.several", { count: leads.several }) : null,
+  ].filter((text) => text !== null);
+  return doubts.length > 0 ? doubts.join(", ") : null;
 }
 
 /** Change of a price against the previous period, in whole percents: with cents the tenths would be made up. */
@@ -40,6 +52,6 @@ const COMPARABLE_DAYS = 7;
 export const isComparable = ({ period }: Ads): boolean =>
   daysBetween(period.first_day, period.last_day) + 1 >= COMPARABLE_DAYS;
 
-/** Do the imported reports cover the whole period? */
+/** Are both the reports and the leads loaded for the whole period? */
 export const isCovered = ({ first_day, last_day }: Schema<"AdSummary">, period: Schema<"Period">): boolean =>
   first_day === period.first_day && last_day === period.last_day;

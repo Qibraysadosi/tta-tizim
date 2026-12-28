@@ -9,7 +9,7 @@ from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.models import Lead, LeadPhone
 from app.models.enums import ParseState
-from app.services.metrics.filters import Filters, lead_conditions, nothing_arrived, share
+from app.services.metrics.filters import RECOGNIZED, Filters, lead_conditions, nothing_arrived, share
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +28,8 @@ class DataQuality:
     no_course: Defect  # nothing is written
     unknown_district: Defect
     no_district: Defect
+    without_course: Defect  # any of the two, of the cards that could be read: the list with `course_id=0`
+    without_district: Defect
     unrecognized: Defect  # the parser did not understand the card at all
     duplicates: Defect  # repeated application of the same person
 
@@ -42,6 +44,8 @@ _CONDITIONS: dict[str, ColumnElement[bool]] = {
     "no_course": and_(Lead.course_id.is_(None), _is_blank(Lead.raw_course)),
     "unknown_district": and_(Lead.district_id.is_(None), not_(_is_blank(Lead.raw_district))),
     "no_district": and_(Lead.district_id.is_(None), _is_blank(Lead.raw_district)),
+    "without_course": and_(Lead.course_id.is_(None), RECOGNIZED),
+    "without_district": and_(Lead.district_id.is_(None), RECOGNIZED),
     "unrecognized": Lead.parse_state == ParseState.UNRECOGNIZED,
     "duplicates": Lead.duplicate_of_id.is_not(None),
 }

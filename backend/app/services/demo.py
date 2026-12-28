@@ -8,6 +8,7 @@ refused: invented people must never mix with real ones.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 from sintetik.catalog import OPERATORS
@@ -16,6 +17,7 @@ from sintetik.world import WorldConfig, build_world
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.clock import to_local, utc_now
 from app.db.seed import ensure_defaults
 from app.models import ImportBatch, Lead, Operator, User
 from app.models.enums import ImportStatus, Role
@@ -44,7 +46,13 @@ def fill(
     """Write the sample files into `folder`, import them one by one and add an account for every role.
 
     Yields the finished imports, because the whole takes a minute or two and somebody is watching.
+
+    The files have the usual mistakes, so that the lists of problems are not empty either. On the present day
+    nothing happens later than now: a list of calls that nobody has made yet looks like an error of the panel.
     """
+    now = to_local(utc_now())
+    is_over = config.end < now.date()
+    config = replace(config, has_mistakes=True, now=config.now if is_over else min(config.now, now.time()))
     with session_factory() as db:
         if db.scalar(select(Lead.id).limit(1)) or db.scalar(select(ImportBatch.id).limit(1)):
             raise DemoRefused

@@ -9,7 +9,7 @@ MAS-02  Massaj  90    Aliyev Vali       30        30 + 30 left = 60 is possible;
 MAS-01  Massaj  120   Karimov Davron    59.5      finished, half an hour is missing              not admitted
                       Karimova Dilnoza  60        finished, just enough                          good
                       G'aniyev Ilhom    –         finished, never came                           not admitted
-SMM-01  SMM     0     Usmonova Lola     –         has not begun                                  –
+SMM-01  SMM     –     Usmonova Lola     –         has not begun, or nobody has uploaded it       –
 X-1     –       20    Botirov Said      8         8/20 * 120 = 48                                pace
 """
 
@@ -29,10 +29,13 @@ from app.services.app_settings import AppSettings, ExamSettings
 from app.services.metrics.exam import (
     ExamLists,
     ExamMark,
+    GroupProgress,
     GroupState,
     Student,
+    StudentHours,
     exam_lists,
     exam_mark,
+    group_counts,
     group_state,
     group_states,
     group_students,
@@ -100,7 +103,7 @@ def _marks(students: Iterable[Student]) -> list[tuple[str, str, str | None]]:
 
 
 def _lists(db: Session, *course_ids: int, settings: AppSettings = SETTINGS) -> ExamLists:
-    lists = exam_lists(db, settings, course_ids)
+    lists = exam_lists(db, settings, course_ids, today=TODAY)
     assert lists is not None
     return lists
 
@@ -140,18 +143,18 @@ def test_limits_come_from_the_settings() -> None:
 def test_states_of_all_groups(db: Session, world: World) -> None:
     assert group_states(db, SETTINGS, today=TODAY)[0] == [
         GroupState(
-            group_id=world.smm_1.id,
-            code="SMM-01",
-            course_id=world.smm,
-            starts_on=date(2026, 12, 23),
-            ends_on=None,
-            last_lesson_on=None,
-            planned_hours=Decimal(144),
-            held_hours=Decimal(0),
+            group_id=world.x_1.id,
+            code="X-1",
+            course_id=None,
+            starts_on=None,
+            ends_on=date(2026, 12, 20),
+            last_lesson_on=date(2026, 11, 3),
+            planned_hours=Decimal(120),
+            held_hours=Decimal(20),
             students=1,
-            average_attendance=None,  # no lesson yet, nothing to divide by
+            average_attendance=0.4,  # 8 / 20
             is_finished=False,
-            days_left=None,
+            days_left=-2,  # should have ended two days ago
         ),
         GroupState(
             group_id=world.mas_2.id,
@@ -168,6 +171,20 @@ def test_states_of_all_groups(db: Session, world: World) -> None:
             days_left=24,  # 9 in December and 15 in January
         ),
         GroupState(
+            group_id=world.smm_1.id,
+            code="SMM-01",
+            course_id=world.smm,
+            starts_on=date(2026, 12, 23),
+            ends_on=None,
+            last_lesson_on=None,
+            planned_hours=Decimal(144),
+            held_hours=None,  # no attendance: not even "0 hours"
+            students=1,
+            average_attendance=None,
+            is_finished=None,
+            days_left=None,
+        ),
+        GroupState(
             group_id=world.mas_1.id,
             code="MAS-01",
             course_id=world.massaj,
@@ -181,21 +198,46 @@ def test_states_of_all_groups(db: Session, world: World) -> None:
             is_finished=True,
             days_left=None,
         ),
-        GroupState(
-            group_id=world.x_1.id,
-            code="X-1",
-            course_id=None,
-            starts_on=None,
-            ends_on=date(2026, 12, 20),
-            last_lesson_on=date(2026, 11, 3),
-            planned_hours=Decimal(120),
-            held_hours=Decimal(20),
-            students=1,
-            average_attendance=0.4,  # 8 / 20
-            is_finished=False,
-            days_left=-2,  # should have ended two days ago
-        ),
     ]
+
+
+def test_order_of_the_groups(db: Session) -> None:
+    """What can still be done something about comes first."""
+    dates = {
+        # code: begin, end, hours held
+        "finished in May": ("2026-02-01", "2026-05-01", 120),
+        "finished in June": ("2026-03-01", "2026-06-01", 124),
+        "ends in January": ("2026-11-01", "2027-01-15", 90),
+        "ends tomorrow": ("2026-10-01", "2026-12-23", 100),
+        "ended 14 days ago": ("2026-10-01", "2026-12-08", 116),
+        "ended 15 days ago": ("2026-10-01", "2026-12-07", 116),
+        "ended in the summer": ("2026-04-01", "2026-07-01", 60),
+        "no end, 80 hours": ("2026-11-05", None, 80),
+        "no end, 20 hours": ("2026-12-05", None, 20),
+        "nobody knows, new": ("2026-12-01", "2027-02-01", 0),
+        "nobody knows, old": ("2026-05-01", "2026-08-01", 0),
+        "nobody knows when": (None, None, 0),
+    }
+    for code, (begin, end, held) in random.Random(1).sample(sorted(dates.items()), len(dates)):
+        days = {"starts_on": begin and date.fromisoformat(begin), "ends_on": end and date.fromisoformat(end)}
+        make_group(db, code, held_hours=held, **days)
+    in_order = [
+        "ended 14 days ago",
+        "ends tomorrow",
+        "ends in January",
+        "no end, 80 hours",
+        "no end, 20 hours",
+        "ended 15 days ago",
+        "ended in the summer",
+        "nobody knows, new",
+        "nobody knows, old",
+        "nobody knows when",
+        "finished in June",
+        "finished in May",
+    ]
+    assert [group.code for group in group_states(db, SETTINGS, today=TODAY)[0]] == in_order
+    pages = [group_states(db, SETTINGS, today=TODAY, limit=5, offset=start)[0] for start in (0, 5, 10)]
+    assert [group.code for page in pages for group in page] == in_order
 
 
 def test_groups_of_chosen_courses(db: Session, world: World) -> None:
@@ -203,8 +245,15 @@ def test_groups_of_chosen_courses(db: Session, world: World) -> None:
         return [group.code for group in group_states(db, SETTINGS, course_ids, today=TODAY)[0]]
 
     assert codes(world.massaj) == ["MAS-02", "MAS-01"]
-    assert codes(world.smm, UNKNOWN) == ["SMM-01", "X-1"]
+    assert codes(world.smm, UNKNOWN) == ["X-1", "SMM-01"]
     assert codes(999) == []
+
+
+def test_how_many_groups_of_each_kind(db: Session, world: World) -> None:
+    active, finished, unknown = GroupProgress
+    assert group_counts(db, SETTINGS) == {active: 2, finished: 1, unknown: 1}
+    assert group_counts(db, SETTINGS, [world.massaj]) == {active: 1, finished: 1, unknown: 0}
+    assert group_counts(db, SETTINGS, [999]) == {active: 0, finished: 0, unknown: 0}
 
 
 def test_a_page_of_the_groups(db: Session, world: World) -> None:
@@ -212,17 +261,19 @@ def test_a_page_of_the_groups(db: Session, world: World) -> None:
         groups, total = group_states(db, settings, today=TODAY, **options)
         return [group.code for group in groups], total
 
-    assert page(limit=2) == (["SMM-01", "MAS-02"], 4)
-    assert page(limit=2, offset=2) == (["MAS-01", "X-1"], 4)
+    active, finished, unknown = GroupProgress
+    assert page(limit=2) == (["X-1", "MAS-02"], 4)
+    assert page(limit=2, offset=2) == (["SMM-01", "MAS-01"], 4)
     assert page(limit=2, offset=4) == ([], 4)
-    assert page(is_finished=True) == (["MAS-01"], 1)
-    assert page(is_finished=False, limit=1, offset=1) == (["MAS-02"], 3)
+    assert page(progress=finished) == (["MAS-01"], 1)
+    assert page(progress=active, limit=1, offset=1) == (["MAS-02"], 2)
+    assert page(progress=unknown) == (["SMM-01"], 1)
     # The database draws the line exactly where `exam_mark` does.
     world.mas_1.held_hours = Decimal("119.90")
     db.flush()
     for hours, is_finished in ((119.89, True), (119.9, True), (119.901, False), (119.91, False)):
         settings = AppSettings(exam=ExamSettings(group_hours=hours, min_attendance_hours=1))
-        assert page(settings, is_finished=True) == ((["MAS-01"], 1) if is_finished else ([], 0))
+        assert page(settings, progress=finished) == ((["MAS-01"], 1) if is_finished else ([], 0))
         state = group_state(db, settings, world.mas_1.id)
         assert state is not None
         assert state.is_finished == is_finished
@@ -232,6 +283,26 @@ def test_one_group(db: Session, world: World) -> None:
     state = group_state(db, SETTINGS, world.mas_2.id, today=TODAY)
     assert state == group_states(db, SETTINGS, today=TODAY)[0][1]
     assert group_state(db, SETTINGS, 999) is None
+
+
+def test_a_group_is_unknown_until_it_has_hours_or_a_lesson(db: Session, world: World) -> None:
+    def look() -> tuple[Decimal | None, bool | None, int]:
+        state = group_state(db, SETTINGS, world.smm_1.id, today=TODAY)
+        assert state is not None
+        unknown = group_states(db, SETTINGS, today=TODAY, progress=GroupProgress.UNKNOWN)[1]
+        return state.held_hours, state.is_finished, unknown
+
+    assert look() == (None, None, 1)
+    (lola,) = group_students(db, SETTINGS, [world.smm_1.id])
+    assert (lola.held_hours, lola.attended, lola.hours(SETTINGS.exam), lola.mark) == (None,) * 4
+    # Somebody was marked as absent: there was a lesson, however many hours it had.
+    lesson = make_attendance(db, db.get_one(VoucherCitizen, lola.citizen_id), date(2026, 12, 21), "0")
+    assert look() == (Decimal(0), False, 0)
+    db.delete(lesson)
+    # Or the file says how many hours were held, without the lessons.
+    world.smm_1.held_hours = Decimal(4)
+    db.flush()
+    assert look() == (Decimal(4), False, 0)
 
 
 def test_group_without_students_has_no_average(db: Session) -> None:
@@ -263,11 +334,11 @@ def test_nobody_is_judged_without_the_attendance_of_the_group(db: Session, world
 # -------------------------------------------------------------------------------------------- students
 def test_students_of_a_group_by_name(db: Session, world: World) -> None:
     students = group_students(db, SETTINGS, [world.mas_2.id])
-    assert [(student.full_name, student.attended_hours, student.mark) for student in students] == [
+    assert [(s.full_name, s.attended, s.mark) for s in students] == [
         ("Aliyev Vali", Decimal(30), "pace"),
         ("Zokirov Bobur", Decimal("44.5"), "pace"),
         ("O'rinova Guli", Decimal("29.5"), "impossible"),
-        ("Shodiyev Anvar", Decimal(45), "good"),  # the 8 hours of his first group stay there
+        ("Shodiyev Anvar", Decimal(45), "good"),  # the 8 hours of the first group stay there
         ("Choriyev Jasur", Decimal(0), "impossible"),
     ]
     first = students[0]
@@ -278,12 +349,44 @@ def test_students_of_a_group_by_name(db: Session, world: World) -> None:
         group_code="MAS-02",
         course_id=world.massaj,
         last_lesson_on=date(2026, 11, 13),
-        attended_hours=Decimal(30),
         held_hours=Decimal(90),
+        attended=Decimal(30),
         mark=ExamMark.PACE,
+    )
+    assert first.hours(SETTINGS.exam) == StudentHours(
+        attended=Decimal(30),
+        share=30 / 90,
+        left=Decimal(30),
+        missing=Decimal(30),
+        reachable=Decimal(60),
+        projected=Decimal(40),  # 30 / 90 * 120
     )
     assert _marks(group_students(db, SETTINGS, [world.smm_1.id])) == [("SMM-01", "Usmonova Lola", None)]
     assert group_students(db, SETTINGS, [999]) == []
+
+
+@pytest.mark.parametrize(
+    ("attended", "held", "left", "missing", "reachable", "projected"),
+    [
+        ("29.5", "90", "30", "30.5", "59.5", 39.3333),
+        ("44.5", "90", "30", "15.5", "74.5", 59.3333),
+        ("60", "90", "30", "0", "90", 80),
+        ("0", "90", "30", "60", "30", 0),
+        ("0", "0", "120", "60", "120", None),  # not a single lesson: nobody has a pace yet
+        ("59.5", "120", "0", "0.5", "59.5", 59.5),  # finished: nothing will change any more
+        ("59.5", "124", "0", "0.5", "59.5", 59.5),
+    ],
+)
+def test_what_the_hours_can_still_become(
+    attended: str, held: str, left: str, missing: str, reachable: str, projected: float | None
+) -> None:
+    hours = StudentHours.of(Decimal(attended), Decimal(held), SETTINGS.exam)
+    assert (hours.left, hours.missing, hours.reachable) == (
+        Decimal(left),
+        Decimal(missing),
+        Decimal(reachable),
+    )
+    assert (hours.projected and float(hours.projected)) == (projected and pytest.approx(projected, abs=1e-4))
 
 
 def test_tenths_of_an_hour_add_up_exactly(db: Session) -> None:
@@ -304,11 +407,11 @@ def test_who_is_not_admitted_and_who_is_at_risk(db: Session, world: World) -> No
         ("MAS-01", "G'aniyev Ilhom", "not_admitted"),
     ]
     assert _marks(lists.at_risk) == [
+        ("X-1", "Botirov Said", "pace"),  # this group ends first
         ("MAS-02", "Aliyev Vali", "pace"),
         ("MAS-02", "Zokirov Bobur", "pace"),
         ("MAS-02", "O'rinova Guli", "impossible"),
         ("MAS-02", "Choriyev Jasur", "impossible"),
-        ("X-1", "Botirov Said", "pace"),
     ]
 
 

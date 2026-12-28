@@ -21,6 +21,7 @@ from app.api.errors import ApiError, handle_api_error, handle_large_body, handle
 from app.core.config import get_settings
 from app.core.security import TELEGRAM_WEB
 from app.db.session import get_sessionmaker
+from app.services import recalculate
 from app.services.importers import service as import_jobs
 
 logger = logging.getLogger(__name__)
@@ -53,11 +54,12 @@ DOCS_POLICY = CONTENT_POLICY | {
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Clean up after the previous run before the first request is accepted."""
+    """Clean up after the previous run before the first request is accepted, and finish what it has left."""
     if get_settings().has_temporary_key:
         logger.warning("SECRET_KEY is not set: everybody has to sign in again after the next restart")
     sessions = app.dependency_overrides.get(get_sessionmaker, get_sessionmaker)()
     import_jobs.on_startup(sessions)
+    recalculate.on_startup(sessions)
     yield
 
 

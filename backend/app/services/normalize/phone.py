@@ -97,10 +97,10 @@ def _count_digits(text: str) -> int:
 
 
 def format_phone(e164: str) -> str:
-    """ "+998901234567" -> "+998 90 123 45 67"."""
+    """ "+998001234567" -> "+998 00 123 45 67"."""
     return f"{e164[:4]} {e164[4:6]} {e164[6:9]} {e164[9:11]} {e164[11:]}"
 
 
 def mask_phone(e164: str) -> str:
-    """ "+998901234567" -> "+998 90 *** ** 67" for people who may not see the whole number."""
+    """ "+998001234567" -> "+998 00 *** ** 67" for people who may not see the whole number."""
     return f"{e164[:4]} {e164[4:6]} *** ** {e164[11:]}"

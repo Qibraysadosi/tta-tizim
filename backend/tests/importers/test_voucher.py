@@ -174,7 +174,10 @@ def test_every_citizen_of_the_world_is_stored_exactly(
         "unknown_status_texts": [],
         "new_groups": 6,
         "joined": 0,
+        "is_part": False,
         "left_out": 0,
+        "not_in_file": 0,
+        "last_day": max(citizen.added_on for citizen in world.citizens).isoformat(),
         "left_out_with_hours": 0,
     }
     again = imports.load(content)
@@ -344,6 +347,17 @@ def test_similar_titles_do_not_mislead(tmp_path: Path) -> None:
     assert suggested(tmp_path, xlsx((*other, *right.values()), row)) == right
 
 
+def test_number_of_the_application_below_a_common_title(tmp_path: Path) -> None:
+    top = ("Т/р", "Ариза маълумотлари", None, "Фуқаронинг Ф.И.Ш.", "Аризачи рақами", "Таълим муассасаси")
+    below = (None, "Рақами", "Санаси")
+    found = suggested(
+        tmp_path, xlsx(top, below, (1, "S-00001", "01.10.2026", "Алиев Вали", "001111111", OURS))
+    )
+    assert found["application_no"] == "Ариза маълумотлари Рақами"
+    assert found["added_on"] == "Ариза маълумотлари Санаси"
+    assert found["phone"] == "Аризачи рақами"
+
+
 def suggested(folder: Path, content: bytes) -> dict[str, str]:
     """Titles of the columns that the wizard offers for the fields."""
     with mapping.open_tables(save(folder, content), FIELDS) as source:
@@ -470,6 +484,13 @@ def test_status_without_an_answer_is_reported(imports: Imports, db: Session) -> 
     assert (batch.summary["unknown_statuses"], batch.summary["unknown_status_texts"]) == (2, ["Имтиҳонда"])
 
 
+def test_status_text_of_a_single_row_is_only_counted(imports: Imports) -> None:
+    """In a short file with a wrong column these are names, and the summary stays in the history for ever."""
+    people = [person(status="Валиев Али"), VALI | {"status": "Имтиҳонда"}, SAID | {"status": "Имтиҳонда"}]
+    summary = imports.load(export(*people)).summary
+    assert (summary["unknown_statuses"], summary["unknown_status_texts"]) == (3, ["Имтиҳонда"])
+
+
 def test_texts_of_a_column_that_is_no_status_are_not_listed(imports: Imports) -> None:
     """Somebody chose the column with names for the status: the summary must not quote them."""
     people = [person(f"Алиев Вали {chr(65 + i) * 3} ўғли", status=f"Одам {i}") for i in range(21)]
@@ -574,6 +595,27 @@ def test_partly_wrong_file(imports: Imports, db: Session) -> None:
         ("Rahimov", ["+998001111111"], date(2026, 10, 1), date(2026, 10, 5)),
     ]
     assert [row.raw_direction for row in citizens(db)][-1] is None
+
+
+@pytest.mark.parametrize("without", [(), ("institution",)], ids=["with institutions", "all are ours"])
+def test_lines_below_the_list_are_no_applications(
+    imports: Imports, db: Session, without: tuple[str, ...]
+) -> None:
+    """Without a column of numbers they stand in the column of the names."""
+    [title, _empty, header, *rows] = table([person(), VALI], without)
+    below = ["Рўйхат 22.12.2026 да тузилди", "Масъул ходим: Каримова Д. А.", "Директор"]
+    sheet = [title, *((*row[1:],) for row in (header, *rows)), *((text,) for text in below)]
+    batch = imports.load(xlsx(*sheet))
+    assert (counts(batch), batch.summary["ours"]) == ((2, 0, 3, 0), 2)
+    assert names(citizens(db)) == ["Karimova", "Aliyev"]
+    assert [(error["row"], error["code"]) for error in batch.errors] == [(n, "only_name") for n in (5, 6, 7)]
+
+
+def test_list_of_nothing_but_names_is_read(imports: Imports, db: Session) -> None:
+    content = xlsx(("Фуқаронинг Ф.И.Ш.", "Телефон"), ("Алиев Вали", "00 111 11 11"), ("Умаров Саид", None))
+    batch = imports.upload(content, kind=ImportKind.VOUCHER).batch
+    batch = imports.run(imports.agree(batch, columns={"name": "fuqaroning f i sh"}))
+    assert (counts(batch), names(citizens(db))) == ((2, 0, 0, 0), ["Aliyev", "Umarov"])
 
 
 def test_file_without_a_single_name_changes_nothing(imports: Imports, db: Session) -> None:

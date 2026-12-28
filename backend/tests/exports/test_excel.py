@@ -10,16 +10,17 @@ import pytest
 from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Course, Operator
-from app.models.enums import LeadStatus
+from app.models import Course, Match, Operator
+from app.models.enums import LeadStatus, MatchFlag, MatchRule
 from app.services.app_settings import AppSettings, LeadSettings
 from app.services.exports.excel import write_period_report
 from app.services.exports.report_data import load_period_report
 from app.services.metrics.filters import UNKNOWN, Filters
-from tests.exports.world import SETTINGS, WEEK, World, december, refresh
-from tests.factories import make_ad, make_course, make_event, make_lead, make_operator
+from tests.exports.world import SETTINGS, WEEK, World, december, end_group_history, refresh
+from tests.factories import make_ad, make_course, make_event, make_lead, make_operator, tashkent
 
 SHEETS = ["Xulosa", "Kunlar", "Operatorlar", "Kurslar", "Tumanlar", "Voronka", "Vaucher qamrovi"]
 STATUSES = ["Keladi", "O'ylayapti", "Ko'tarmadi", "Rad etdi", "Raqam yo'q", "Holatsiz"]
@@ -32,6 +33,8 @@ STAGES = [
     "Tugatgan",
 ]
 NOT_COMPARED = "Davr hali to'liq emas, shuning uchun oldingi davr bilan solishtirilmadi."
+ADS_NOTE = "Reklama hisobi {} bo'yicha: davrning boshqa kunlari uchun reklama fayli yoki lidlar yuklanmagan."
+NO_WORK = "Muhokama guruhi tarixi hali yuklanmagan, shuning uchun operatorlar ishi haqida ma'lumot yo'q."
 
 
 def weekly(db: Session, filters: Filters = WEEK) -> Workbook:
@@ -106,6 +109,7 @@ def test_summary(db: Session, world: World) -> None:
         ("Vaucher tizimida bor", 4, 1, 3),
         about("Vaucher qamrovi", 2 / 3, 1 / 3, 33.3),
         ("Shundan «tekshirib ko'ring»", 1, 0, "—"),
+        ("Shundan «bir nechta nomzod»", 0, 0, "—"),
         ("Reklama (7–10-dekabr bo'yicha)",),
         ("Sarf", 18, 6, "—"),  # four days against six: not compared, like on the page "Reklama"
         about("Bitta lid narxi", 3.6, 2, 0.8),  # five leads until the 10th
@@ -115,7 +119,7 @@ def test_summary(db: Session, world: World) -> None:
         ("Imtihonga qo'yilmaydiganlar", 1),
         ("Xavf ostida: imkonsiz", 1),
         ("Xavf ostida: shu sur'atda yetmaydi", 1),
-        ("Reklama hisobi 7–10-dekabr bo'yicha: davrning boshqa kunlari uchun reklama fayli yuklanmagan.",),
+        (ADS_NOTE.format("7–10-dekabr"),),
         ("Oldingi davrning reklama hisobi 1–6-dekabr bo'yicha.",),
         ("O'quvchilar soni hozirgi holat bo'yicha: oxirgi 30 kunda darsi bo'lgan guruhlar.",),
     ]
@@ -214,17 +218,32 @@ def test_voucher_coverage(db: Session, world: World) -> None:
             "Vaucher tizimida bor",
             "Vaucher qamrovi",
             "Shundan «tekshirib ko'ring»",
+            "Shundan «bir nechta nomzod»",
         ),
-        about("Jami", 6, 4, 2 / 3, 1),
+        about("Jami", 6, 4, 2 / 3, 1, 0),
         ("Kurslar",),
-        ("SMM", 3, 3, 1, 1),
-        ("Massaj", 2, 1, 0.5, 0),
-        ("Tanilmagan kurs", 1, 0, 0, 0),
+        ("SMM", 3, 3, 1, 1, 0),
+        ("Massaj", 2, 1, 0.5, 0, 0),
+        ("Tanilmagan kurs", 1, 0, 0, 0, 0),
         ("Tumanlar",),
-        ("Yunusobod", 4, 3, 0.75, 1),
-        ("Chilonzor", 1, 1, 1, 0),
-        ("Tanilmagan tuman", 1, 0, 0, 0),
+        ("Yunusobod", 4, 3, 0.75, 1, 0),
+        ("Chilonzor", 1, 1, 1, 0, 0),
+        ("Tanilmagan tuman", 1, 0, 0, 0, 0),
     ]
+
+
+def test_several_candidates_stand_apart_from_those_to_be_checked(db: Session, world: World) -> None:
+    """Vali of Chilonzor, SMM: two people fitted. Nodira has both flags and is only to be checked."""
+    vali = db.scalars(select(Match).where(Match.rule == MatchRule.Q2A)).one()
+    vali.flags = [MatchFlag.MULTIPLE]
+    db.flush()
+    book = weekly(db)
+    summary, coverage = rows(book["Xulosa"]), rows(book["Vaucher qamrovi"])
+    assert ("Shundan «tekshirib ko'ring»", 1, 0, "—") in summary
+    assert ("Shundan «bir nechta nomzod»", 1, 0, "—") in summary
+    assert coverage[1][-2:] == (1, 1)
+    assert ("SMM", 3, 3, 1, 1, 1) in coverage
+    assert ("Chilonzor", 1, 1, 1, 0, 1) in coverage
 
 
 def test_look(db: Session, world: World) -> None:
@@ -320,7 +339,7 @@ def test_an_unfinished_period_is_not_compared(db: Session, world: World) -> None
     summary = rows(book["Xulosa"])
     titles, *numbers = [row for row in summary if len(row) == 4]
     assert titles[3] == "O'zgarish"
-    assert len(numbers) == 23
+    assert len(numbers) == 24
     assert {row[3] for row in numbers} == {"—"}
     assert ("Lidlar", 4, 6, "—") in numbers
     assert about("Ishlov berilgan ulush", 0.5, 5 / 6, "—") in numbers
@@ -476,21 +495,86 @@ def test_empty_database(db: Session) -> None:
         ("Bu davrda lid kelmagan yoki ma'lumot hali yuklanmagan.",),
     ]
     numbers = [row[1:] for row in summary[7:] if len(row) == 4]
-    assert numbers == [("—", "—", "—")] * 23
+    assert numbers == [("—", "—", "—")] * 24
     assert ("Imtihonga qo'yilmaydiganlar", "—") in summary
     assert ("Bu davrdagi reklama sarfi haqida ma'lumot yo'q.",) in summary
     assert (NOT_COMPARED,) not in summary  # there is nothing that could be compared
     empty = ("Bu davrda lid kelmagan yoki ma'lumot hali yuklanmagan.",)
-    nothing_done = ("Bu davrda operatorlar ishi haqida ma'lumot yo'q.",)
     assert [rows(book[name]) for name in SHEETS[1:]] == [
-        [nothing_done if name == "Operatorlar" else empty] for name in SHEETS[1:]
+        [(NO_WORK,) if name == "Operatorlar" else empty] for name in SHEETS[1:]
     ]
     assert not any(charts(book, name) for name in SHEETS)
 
 
+def test_the_discussion_group_ends_before_the_channel(db: Session, world: World) -> None:
+    """Whether the lead of the 11th was called is not known, so it is not neglected; a note says so."""
+    neglected = "Qarovsiz lidlar (3 ish soatidan beri javobsiz)"
+    assert (neglected, 1, 1, 0) in rows(weekly(db)["Xulosa"])
+    end_group_history(db, december(10, "18:00"))
+    summary = rows(weekly(db)["Xulosa"])
+    assert (neglected, 0, 1, -1) in summary
+    note = (
+        "Reaksiya va izohlar 10.12.2026 18:00 gacha yuklangan, shuning uchun yana 1 ta lidga javob berilgani "
+        "noma'lum. Ular «Qarovsiz lidlar» ga kirmaydi."
+    )
+    assert (note,) in summary
+    days = {row[0]: row for row in rows(weekly(db)["Kunlar"])}
+    assert days[date(2026, 12, 9)][4] == 1  # answered on the 10th
+    assert days[date(2026, 12, 11)][:5] == (date(2026, 12, 11), "juma", 1, 1, "—")
+
+
+def test_the_channel_without_its_discussion_group(db: Session) -> None:
+    """The very first import: leads, but no reaction and no comment. "0 % processed, 1 neglected" would accuse
+    the operators of something that nobody knows.
+    """
+    make_lead(db, "Karimova Dilnoza", received_at=december(7, "10:00"))
+    refresh(db)
+    book = weekly(db)
+    summary = rows(book["Xulosa"])
+    unknown = [row[0] for row in summary if len(row) == 4 and row[1] == "—"]
+    assert unknown[:11] == [
+        "Ishlov berilgan lidlar",
+        "Ishlov berilgan ulush",
+        "Qarovsiz lidlar (3 ish soatidan beri javobsiz)",
+        *STATUSES,
+        "Mediana, ish vaqtida (soat:daqiqa)",
+        "90-persentil, ish vaqtida (soat:daqiqa)",
+    ]
+    assert "Javob vaqti ma'lum lidlar" in unknown
+    assert (NO_WORK,) in summary
+    assert rows(book["Operatorlar"]) == [(NO_WORK,)]
+    assert rows(book["Kunlar"])[2][:12] == (date(2026, 12, 7), "dushanba", 1, 1, *["—"] * 8)
+    assert rows(book["Kurslar"])[2] == ("Tanilmagan kurs", 1, "—", "—", 1, *["—"] * 8)
+    assert [row[:2] for row in rows(book["Voronka"])[1:4]] == [
+        ("Lid", 1),
+        ("Ishlov berildi", "—"),
+        ("Keladi", "—"),
+    ]
+    assert charts(book, "Xulosa")
+    # A week in which nobody did anything is something else.
+    make_event(db, make_lead(db, received_at=december(1, "10:00")))
+    refresh(db)
+    book = weekly(db)
+    assert ("Ishlov berilgan lidlar", 0, 1, "—") in rows(book["Xulosa"])
+    assert (NO_WORK,) not in rows(book["Xulosa"])
+    assert rows(book["Operatorlar"]) == [("Bu davrda operatorlar ishi haqida ma'lumot yo'q.",)]
+
+
+def test_adverts_that_are_newer_than_the_leads(db: Session, world: World) -> None:
+    """The newest lead came on the 14th."""
+    make_ad(db, date(2026, 12, 14), "2")
+    make_ad(db, date(2026, 12, 16), "50")
+    summary = rows(weekly(db, Filters(date(2026, 12, 11), date(2026, 12, 17)))["Xulosa"])
+    assert [row[1] for row in summary if row[0] in ("Sarf", "Bitta lid narxi")] == [2, 1]  # bek, komil
+    assert (ADS_NOTE.format("11–14-dekabr"),) in summary
+    later = rows(weekly(db, Filters(date(2026, 12, 15), date(2026, 12, 21)))["Xulosa"])
+    assert ("Bu davr lidlari hali yuklanmagan, shuning uchun reklama narxi hisoblanmadi.",) in later
+
+
 def test_one_lead_without_vouchers(db: Session) -> None:
-    """The very first import: a single lead on the last day of the period, nothing else."""
+    """A single lead on the last day of the period, and one reaction long ago."""
     make_lead(db, "Karimova Dilnoza", received_at=december(13, "10:00"))
+    make_event(db, make_lead(db, received_at=tashkent("2026-10-01")))
     refresh(db)
     book = weekly(db)
     summary = rows(book["Xulosa"])
@@ -502,7 +586,7 @@ def test_one_lead_without_vouchers(db: Session) -> None:
         ("Tanilmagan kurs", 1, "—", "—", 1, 0, 0, 0, 0, 0, 0, 0, 1),
         ("Jami", 1, "—", "—", 1, 0, 0, 0, 0, 0, 0, 0, 1),
     ]
-    assert rows(book["Vaucher qamrovi"])[1] == ("Jami", 1, "—", "—", "—")
+    assert rows(book["Vaucher qamrovi"])[1] == ("Jami", 1, "—", "—", "—", "—")
     assert rows(book["Voronka"])[4] == ("Vaucher tizimida bor", "—", "—", "—", "—", "—", "—")
     bars = charts(book, "Voronka")[0].series[0].val.numRef.numCache
     assert [(point.idx, point.v) for point in bars.pt] == [(0, 1), (1, 0), (2, 0)]

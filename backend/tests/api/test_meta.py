@@ -9,13 +9,27 @@ from app.models import ImportBatch, Organization
 from app.models.enums import ImportKind, ImportStatus, SourceCode
 from tests.api.conftest import Panel
 from tests.api.world import World
-from tests.factories import make_course, make_district, make_operator, make_source, tashkent
+from tests.factories import (
+    make_course,
+    make_district,
+    make_lead,
+    make_operator,
+    make_source,
+    tashkent,
+)
 
 
 def test_empty_installation(rahbar: Panel) -> None:
     meta = rahbar.get("/meta")
     assert meta["freshness"] == [
-        {"kind": kind, "last_import_at": None, "is_stale": True, "limit_days": days}
+        {
+            "kind": kind,
+            "last_import_at": None,
+            "data_until": None,
+            "as_of": None,
+            "is_stale": True,
+            "limit_days": days,
+        }
         for kind, days in (("telegram", 2), ("sheet", 7), ("voucher", 7), ("attendance", 7), ("ads", 3))
     ]
     assert {name: value for name, value in meta.items() if name != "freshness"} == {
@@ -26,6 +40,7 @@ def test_empty_installation(rahbar: Panel) -> None:
         "operators": [],
         "first_day": None,
         "last_day": None,
+        "has_work": False,
     }
 
 
@@ -72,6 +87,8 @@ def test_options_in_their_usual_order(db: Session, rahbar: Panel) -> None:
     assert meta["freshness"][0] == {
         "kind": "telegram",
         "last_import_at": "2026-12-21T05:00:00Z",
+        "data_until": None,  # an import from before that was noted
+        "as_of": "2026-12-21",
         "is_stale": False,
         "limit_days": 2,
     }
@@ -80,6 +97,15 @@ def test_options_in_their_usual_order(db: Session, rahbar: Panel) -> None:
 def test_days_with_leads(rahbar: Panel, world: World) -> None:
     meta = rahbar.get("/meta")
     assert (meta["first_day"], meta["last_day"]) == ("2026-11-10", "2026-12-22")
+    assert meta["has_work"] is True
+
+
+def test_leads_without_the_work_of_the_operators(db: Session, rahbar: Panel) -> None:
+    """The channel is loaded, its discussion group is not."""
+    make_lead(db)
+    db.commit()
+    meta = rahbar.get("/meta")
+    assert (meta["first_day"], meta["has_work"]) == ("2026-12-22", False)
 
 
 def test_operator_sees_only_himself(aziza: Panel, world: World) -> None:

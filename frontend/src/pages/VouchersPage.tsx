@@ -20,8 +20,9 @@ import { type FiltersApi, useFilters } from "@/hooks/useFilters";
 import { useIsWide } from "@/hooks/useMediaQuery";
 import { pageNumber, patchParams, usePageParams } from "@/hooks/usePageParams";
 import { t } from "@/i18n";
-import { countActive, type FilterField } from "@/lib/filters";
-import { AnswerSplit } from "./vouchers/AnswerSplit";
+import { cx } from "@/lib/cx";
+import { countActive, FILTER_FIELDS, type FilterField } from "@/lib/filters";
+import { AnswerSplit, SEVERAL_COLOUR } from "./vouchers/AnswerSplit";
 import { MatchDetails } from "./vouchers/MatchDetails";
 import { MatchTable } from "./vouchers/MatchTable";
 import { nameOf } from "./vouchers/person";
@@ -31,9 +32,9 @@ type Subject = Schema<"MatchSubject">;
 type Answer = Schema<"MatchAnswer">;
 type Counts = Schema<"MatchCounts">;
 
-/** The sheet knows neither dates nor districts or sources, so only the course can narrow it. */
+/** The sheet knows neither dates nor districts, sources or operators, so only the course can narrow it. */
 const FIELDS: Record<Subject, readonly FilterField[]> = {
-  leads: ["course", "district", "source"],
+  leads: FILTER_FIELDS,
   sheet: ["course"],
 };
 const ANSWERS: readonly Answer[] = ["found", "not_found", "check"];
@@ -107,7 +108,7 @@ function Matches({ subject }: { subject: Subject }) {
         ]}
       />
       <div className="space-y-3 px-4 py-3 lg:px-5">
-        <Reliability counts={counts} answer={answer} />
+        <Reliability page={query.data} answer={answer} />
         <div className="flex gap-2">
           <SearchInput
             label={t("vouchers.search")}
@@ -139,7 +140,7 @@ function Matches({ subject }: { subject: Subject }) {
               total={data.total}
               onPageChange={(page) => change({ page: String(page) })}
             />
-            <OpenedRow subject={subject} items={data.items} isCurrent={!query.isPlaceholderData} />
+            <OpenedRow subject={subject} {...data} isCurrent={!query.isPlaceholderData} />
           </>
         )}
       </QueryView>
@@ -148,25 +149,54 @@ function Matches({ subject }: { subject: Subject }) {
 }
 
 /** How far the word "bor" can be trusted: said at once, calmly, with the way to the explanation. */
-function Reliability({ counts, answer }: { counts: Counts | undefined; answer: Answer | null }) {
+function Reliability({ page, answer }: { page: Schema<"MatchPage"> | undefined; answer: Answer | null }) {
   const [isHelpOpen, setHelpOpen] = useState(false);
-  const { found = null, not_found: notFound = null, to_check: toCheck = null } = counts ?? {};
-  const isKnown = found !== null && notFound !== null && toCheck !== null;
+  const { found = null, not_found: notFound = null, to_check: toCheck = null, several = null } = page?.counts ?? {};
+  const isKnown = found !== null && notFound !== null && toCheck !== null && several !== null;
   return (
     <div>
-      {isKnown && found + notFound > 0 && <AnswerSplit found={found} toCheck={toCheck} notFound={notFound} />}
+      {isKnown && found + notFound > 0 && (
+        <AnswerSplit found={found} toCheck={toCheck} several={several} notFound={notFound} />
+      )}
       <div className="flex items-start gap-3 pt-1.5">
         <p className="min-w-0 flex-1 pt-1.5 text-small text-ink-2">
           {answer === "check"
             ? t("vouchers.how_to_check")
-            : isKnown && toCheck > 0 && t("vouchers.to_check", { found, check: toCheck })}
+            : isKnown && <Doubts found={found} toCheck={toCheck} several={several} />}
         </p>
         <Button variant="ghost" icon="info" className="-mr-2 shrink-0 px-2 text-small" onClick={() => setHelpOpen(true)}>
           {t("vouchers.help.short")}
         </Button>
       </div>
-      <RulesHelp open={isHelpOpen} onClose={() => setHelpOpen(false)} counts={counts?.rules ?? null} />
+      {page && (
+        <RulesHelp
+          open={isHelpOpen}
+          onClose={() => setHelpOpen(false)}
+          counts={page.counts.rules}
+          settings={page.rules}
+        />
+      )}
     </div>
+  );
+}
+
+/** "130 tasini tekshirib ko'ring, yana 56 tasida bir nechta nomzod bor": nothing when every "bor" is certain. */
+function Doubts({ found, toCheck, several }: { found: number; toCheck: number; several: number }) {
+  if (toCheck + several === 0) return null;
+  return (
+    <>
+      {toCheck > 0 && t("vouchers.doubtful.check", { found, count: toCheck })}
+      {toCheck > 0 && several > 0 && ", "}
+      {several > 0 && (
+        <>
+          <span className={cx("mr-1 inline-block size-2.5 rounded-[2px]", SEVERAL_COLOUR)} />
+          {toCheck > 0
+            ? t("vouchers.doubtful.also_several", { count: several })
+            : t("vouchers.doubtful.several", { found, count: several })}
+        </>
+      )}
+      .
+    </>
   );
 }
 
@@ -228,15 +258,14 @@ function Nobody({ subject, answer, text, counts, filters }: NobodyProps) {
   );
 }
 
-interface OpenedRowProps {
+interface OpenedRowProps extends Pick<Schema<"MatchPage">, "items" | "rules"> {
   subject: Subject;
-  items: readonly Schema<"MatchRow">[];
   /** False while `items` are still those of the filters before. */
   isCurrent: boolean;
 }
 
 /** The window with one row. It has an address of its own, so "back" closes it and a link opens it. */
-function OpenedRow({ subject, items, isCurrent }: OpenedRowProps) {
+function OpenedRow({ subject, items, rules, isCurrent }: OpenedRowProps) {
   const [params] = usePageParams();
   const navigate = useNavigate();
   const wasOpenedHere = useNavigationType() === NavigationType.Push;
@@ -263,7 +292,7 @@ function OpenedRow({ subject, items, isCurrent }: OpenedRowProps) {
 
   return (
     <Dialog open={opened !== undefined} onClose={close} title={opened ? nameOf(opened) : ""}>
-      {opened?.match && <MatchDetails subject={subject} row={opened} match={opened.match} />}
+      {opened?.match && <MatchDetails subject={subject} row={opened} match={opened.match} rules={rules} />}
     </Dialog>
   );
 }

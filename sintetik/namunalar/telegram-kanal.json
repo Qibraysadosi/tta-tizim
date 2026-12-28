@@ -1636,6 +1636,21 @@
    ]
   },
   {
+   "id": 297,
+   "type": "message",
+   "date": "2026-12-16T15:15:59",
+   "date_unixtime": "1797416159",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "008896870 dan yozishdi, lekin ismini ham, nimaga qiziqqanini ham aytmadi, telefonini keyin yoqarkan",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "008896870 dan yozishdi, lekin ismini ham, nimaga qiziqqanini ham aytmadi, telefonini keyin yoqarkan"
+    }
+   ]
+  },
+  {
    "id": 298,
    "type": "message",
    "date": "2026-12-16T20:54:28",
@@ -1662,6 +1677,21 @@
     {
      "type": "plain",
      "text": "Ism: Ziyodullayeva Hilola\nTelefon raqami: 998008311512\nYoshi: 25\ntumani: Chilonzor\nkurs: komp savodxonlik"
+    }
+   ]
+  },
+  {
+   "id": 301,
+   "type": "message",
+   "date": "2026-12-17T13:06:33",
+   "date_unixtime": "1797494793",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "text": "YANGI ARIZA\n\nMa'lumot kelmadi, saytdagi formani tekshiring",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\n\nMa'lumot kelmadi, saytdagi formani tekshiring"
     }
    ]
   },

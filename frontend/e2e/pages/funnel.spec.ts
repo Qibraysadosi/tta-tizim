@@ -76,6 +76,23 @@ test("the comparison can be sorted by any stage, on a phone too", async ({ page 
   expect(numbers).toEqual([...numbers].sort((a, b) => b - a));
 });
 
+test("can be narrowed to one operator, and the filter goes along to the voucher page", async ({ page }) => {
+  const api = await signIn(page, "rahbar");
+  const period = await lastMonth(api);
+  const { operators } = await api.get<Schemas["Meta"]>("/api/meta");
+  const operator = `operator_id=${operators[0]?.id ?? 0}`;
+  const everybody = countsOf((await api.get<Funnel>(`/api/funnel?${period.query}`)).stages);
+  const own = countsOf((await api.get<Funnel>(`/api/funnel?${period.query}&${operator}`)).stages);
+  expect(own[0]).toBeLessThan(everybody[0] ?? 0);
+
+  await page.goto(`/voronka?${period.address}&${operator}`);
+  await expect(chart(page).getByRole("listitem")).toHaveCount(6);
+  expect(await figures(page)).toEqual(own);
+  await page.goto(`/vaucher?${period.address}&${operator}`);
+  const all = page.getByRole("group", { name: "Qaysilarini ko'rsatish" }).locator("label > span:first-of-type").first();
+  await expect(all).toHaveText(String(own[0]));
+});
+
 test("the doubtful matches are one tap away and keep the filters", async ({ page }) => {
   const api = await signIn(page, "rahbar");
   const period = await lastMonth(api);

@@ -61,6 +61,8 @@ def test_defects_of_a_day(db: Session, massaj: int) -> None:
         no_course=Defect(2, 0.25),  # 4 and 5; card 6 came through the API with a ready course
         unknown_district=Defect(1, 0.125),  # 2
         no_district=Defect(3, 0.375),  # 3, 4 and 5
+        without_course=Defect(3, 0.375),  # 2, 5 and 7: whether card 4 names one, nobody has read
+        without_district=Defect(3, 0.375),  # 2, 3 and 5
         unrecognized=Defect(1, 0.125),
         duplicates=Defect(2, 0.25),  # 3 and 6
     )

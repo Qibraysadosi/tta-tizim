@@ -86,8 +86,6 @@ export const common = {
     "Sahifa «{role}» roli uchun yopiq. Kerak bo'lsa, administratordan ruxsat so'rang.",
   "not_found.title": "Sahifa topilmadi",
   "not_found.text": "Havola eskirgan yoki xato yozilgan bo'lishi mumkin.",
-  "placeholder.title": "Bu sahifa tayyorlanmoqda",
-  "placeholder.text": "Tez orada shu yerda ko'rsatkichlar paydo bo'ladi.",
   "page_error.title": "Sahifa ochilmadi",
   "page_error.text": "Internet uzilgan yoki panel yangilangan bo'lishi mumkin. Sahifani qayta yuklang.",
   "page_error.reload": "Qayta yuklash",
@@ -166,6 +164,7 @@ export const common = {
   "delta.same": "o'zgarmagan",
   "delta.points": "{value} foiz punktiga",
   "delta.previous_period": "oldingi davrdan",
+  "delta.previous_so_far": "oldingi davrning shu vaqtidagidan",
 
   // Data sources: names, freshness and what to upload when there is nothing
   "source.telegram": "Lidlar (Telegram)",
@@ -179,6 +178,10 @@ export const common = {
   "empty.telegram.title": "Hali lid yo'q",
   "empty.telegram.text":
     "Telegram Desktop'da lidlar kanali va muhokama guruhi tarixini JSON faylga eksport qiling va Import sahifasida yuklang.",
+  // Not a kind of file but a part of the first one: the leads are there, what the operators did is not
+  "empty.work.title": "Operatorlar ishi hali yuklanmagan",
+  "empty.work.text":
+    "Reaksiya va izohlar kanalga ulangan muhokama guruhida turadi. Shu guruhni ham Telegram Desktop'dan JSON qilib eksport qiling va Import sahifasida yuklang.",
   "empty.sheet.title": "Yozilganlar jadvali yuklanmagan",
   "empty.sheet.text": "«Kursga yozilganlar» jadvalini XLSX yoki CSV qilib yuklab oling va Import sahifasida yuklang.",
   "empty.voucher.title": "Vaucher ro'yxati yuklanmagan",

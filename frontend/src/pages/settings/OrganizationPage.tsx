@@ -8,7 +8,7 @@ import { LeaveDialog } from "@/components/ui/LeaveDialog";
 import { QueryCards } from "@/components/ui/states";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { t } from "@/i18n";
-import { isAbout, ORGANIZATIONS, type Organization, refusalText, useChange } from "./api";
+import { changedOf, isAbout, ORGANIZATIONS, type Organization, refusalText, useChange } from "./api";
 import { SaveBar } from "./SaveBar";
 import { SettingsFrame } from "./SettingsFrame";
 import { tidy } from "./tidy";
@@ -63,7 +63,7 @@ function OrganizationForm({ organization }: { organization: Organization }) {
       onSubmit={(event) => {
         event.preventDefault();
         setChecked(true);
-        if (name && shortName) save.mutate({ ...draft, name, short_name: shortName });
+        if (name && shortName) save.mutate(changedOf({ ...draft, name, short_name: shortName }, saved));
       }}
     >
       <Card title={saved.name}>

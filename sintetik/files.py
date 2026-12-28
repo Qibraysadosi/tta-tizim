@@ -16,7 +16,7 @@ from openpyxl.styles import Font
 
 from sintetik.catalog import COURSES, DISTRICTS, EMOJI, OPERATORS
 from sintetik.people import messy_phone, to_cyrillic
-from sintetik.world import GROUP_HOURS, SyntheticLead, World
+from sintetik.world import GROUP_HOURS, LESSON_HOURS, SyntheticLead, World
 
 CHANNEL_ID = 1000000001
 GROUP_ID = 1000000002
@@ -156,6 +156,16 @@ def _dump(path: Path, name: str, kind: str, chat_id: int, messages: list[dict[st
 # --- tables -----------------------------------------------------------------------------------------
 
 
+def _slips(world: World, number: int) -> random.Random | None:
+    """Chance for the mistakes of one file, if there are any. It has a sequence of its own: with and without
+    mistakes the rest of the file is the same."""
+    return random.Random(world.config.seed + number) if world.config.has_mistakes else None
+
+
+def _numbered(rows: Iterable[Sequence[Any]]) -> list[tuple[Any, ...]]:
+    return [(number, *row) for number, row in enumerate(rows, 1)]
+
+
 def _save_table(
     path: Path, sheets: Iterable[tuple[str, Sequence[str], Sequence[str], Iterable[Sequence[Any]]]]
 ) -> Path:
@@ -184,7 +194,7 @@ def _cell(sheet: Any, text: str) -> Any:
 
 def write_sheet(world: World, path: Path) -> Path:
     """The "Kursga yozilganlar" sheet: people who said they would come, typed in by hand."""
-    rng = random.Random(world.config.seed + 1)
+    rng, slips = random.Random(world.config.seed + 1), _slips(world, 4)
     in_system = {c.person.id for c in world.citizens if c.is_ours}
     rows: list[tuple[Any, ...]] = []
     for lead in world.leads:
@@ -197,25 +207,30 @@ def write_sheet(world: World, path: Path) -> Path:
             if person.id in in_system
             else rng.choice(("", "ariza berishi kerak"))
         )
-        course = COURSES[person.courses[0]].name
-        rows.append((len(rows) + 1, name, messy_phone(rng, person.phone), course, note))
+        rows.append((name, messy_phone(rng, person.phone), COURSES[person.courses[0]].name, note))
+    if slips:
+        rows += slips.sample(rows, 2)  # typed in once more
+        for index in slips.sample(range(len(rows)), max(1, len(rows) // 100)):
+            name, phone, *rest = rows[index]
+            rows[index] = name, "".join(filter(str.isdigit, phone))[-9:-2], *rest  # two digits are missing
+        for course in slips.sample(COURSES, 3):  # nobody knows who this was
+            rows.insert(slips.randrange(len(rows)), (None, None, course.name, "keyinroq yozaman"))
     header = ("№", "F.I.Sh.", "Telefon raqami", "Tanlagan kursi", "Vaucher bo'yicha izoh")
-    return _save_table(path, [("Kursga yozilganlar", (), header, rows)])
+    return _save_table(path, [("Kursga yozilganlar", (), header, _numbered(rows))])
 
 
 def write_vouchers(world: World, path: Path) -> Path:
     """The citizens' applications list with Cyrillic headings and a title above the table."""
-    rng = random.Random(world.config.seed + 2)
+    rng, slips = random.Random(world.config.seed + 2), _slips(world, 5)
     header = (
         "Т/р", "Ариза рақами", "Фуқаронинг Ф.И.Ш.", "Телефон рақами", "Туман (шаҳар)", "Таълим муассасаси",
         "Йўналиш", "Ҳолати", "Тизимга қўшилган сана", "Ваучер берилган сана", "Гуруҳ рақами",
     )  # fmt: skip
     rows = []
-    for number, citizen in enumerate(world.citizens, 1):
+    for citizen in world.citizens:
         name = to_cyrillic(citizen.person.official_name)
         rows.append(
-            (
-                number,
+            [
                 citizen.application_no,
                 name.upper() if rng.random() < 0.4 else name,
                 f"+998{citizen.phone}" if citizen.phone else None,
@@ -226,15 +241,21 @@ def write_vouchers(world: World, path: Path) -> Path:
                 citizen.added_on.strftime("%d.%m.%Y"),
                 citizen.voucher_on.strftime("%d.%m.%Y") if citizen.voucher_on else None,
                 citizen.group.code if citizen.group else None,
-            )
+            ]
         )
+    if slips:  # only people without a group: the attendance of the others has to find them
+        nameless, *undated = slips.sample([row for row in rows if not row[-1]], 5)
+        nameless[1] = None
+        for row in undated:
+            row[7] = "31.02.2026"
+        rows.append(slips.choice(rows[: len(rows) // 2]))  # on two pages of the list
     title = "Касб-ҳунарга ўқитиш ваучерлари (Фуқаролар аризалари)"
-    return _save_table(path, [("Рўйхат", (title, ""), header, rows)])
+    return _save_table(path, [("Рўйхат", (title, ""), header, _numbered(rows))])
 
 
 def write_attendance(world: World, path: Path) -> Path:
     """Groups on the first sheet, then one sheet per month: a row per student, a column per lesson day."""
-    today = world.config.end
+    today, slips = world.config.last_lesson_day, _slips(world, 6)
     groups = [
         (
             group.code,
@@ -242,7 +263,7 @@ def write_attendance(world: World, path: Path) -> Path:
             group.start.strftime("%d.%m.%Y"),
             group.lesson_days[-1].strftime("%d.%m.%Y"),
             GROUP_HOURS,
-            len(group.held_days(today)) * 4,
+            len(group.held_days(today)) * LESSON_HOURS,
         )
         for group in world.groups
     ]
@@ -272,7 +293,7 @@ def write_attendance(world: World, path: Path) -> Path:
                 f"{month:02d}.{year}",
                 (f"Давомат: {month:02d}.{year}",),
                 _month_header(days),
-                _month_rows(world, days),
+                _month_rows(world, days, slips),
             )
         )
     return _save_table(path, sheets)
@@ -282,22 +303,18 @@ def _month_header(days: Sequence[date]) -> tuple[str, ...]:
     return ("Т/р", "Гуруҳ рақами", "Ф.И.Ш.", *(day.strftime("%d.%m.%Y") for day in days), "Жами соат")
 
 
-def _month_rows(world: World, days: Sequence[date]) -> Iterable[Sequence[Any]]:
-    number = 0
-    for group in world.groups:
-        held = set(group.held_days(world.config.end)) & set(days)
-        if not held:
-            continue
-        for member in group.members:
-            number += 1
-            hours = [member.attendance.get(day, 0) if day in held else None for day in days]
-            yield (
-                number,
-                group.code,
-                to_cyrillic(member.person.official_name),
-                *hours,
-                sum(h or 0 for h in hours),
-            )
+def _month_rows(world: World, days: Sequence[date], slips: random.Random | None) -> Iterable[Sequence[Any]]:
+    held = {g.code: sorted(set(g.held_days(world.config.last_lesson_day)) & set(days)) for g in world.groups}
+    students = [(group, member) for group in world.groups if held[group.code] for member in group.members]
+    ill = slips.randrange(len(students)) + 1 if slips else 0
+    for number, (group, member) in enumerate(students, 1):
+        hours: list[Any] = [
+            member.attendance.get(day, 0) if day in held[group.code] else None for day in days
+        ]
+        total = sum(h or 0 for h in hours)
+        if slips and number == ill:  # the teacher was not sure, or has written why somebody was absent
+            hours[days.index(slips.choice(held[group.code]))] = slips.choice(("?", "касал"))
+        yield number, group.code, to_cyrillic(member.person.official_name), *hours, total
 
 
 def write_ads(world: World, path: Path) -> Path:
@@ -309,6 +326,17 @@ def write_ads(world: World, path: Path) -> Path:
     with path.open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(header)
+        if world.config.has_mistakes and world.ads:
+            first, last = world.ads[0], world.ads[-1]
+            period = first.day.isoformat(), last.day.isoformat()
+            total = f"{sum(row.spend for row in world.ads):.2f}"
+            writer.writerow(("", "", "", "", total, "", "", "", *period))  # the line with the sums
+            # Somebody has opened the file in a spreadsheet: two cells got lost, and one day can be read in
+            # two ways now.
+            day, where = last.day.isoformat(), (last.campaign, last.ad_set)
+            writer.writerow(("", last.ad_set, last.ad, day, "0.37", 95, 2, "", day, day))
+            writer.writerow((*where, "Video 8", day, "", 60, 1, "", day, day))
+            writer.writerow((*where, "Video 9", "12/05/2026", "0.41", 88, 3, "", day, day))
         for row in world.ads:
             day = row.day.isoformat()
             writer.writerow(

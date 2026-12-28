@@ -30,7 +30,11 @@ Telegram Desktop endigina o'rnatilgan bo'lsa, eksport uchun 24 soatgacha kutish 
 - Har safar **butun tarixni** eksport qiling: eski lidlarga qo'yilgan yangi belgilar ham shunda yangilanadi. Fayl juda kattalashsa, oxirgi 2 oy ham yetadi, avval yuklanganlar o'chib ketmaydi.
 - Faylda odamlarning ismi va telefoni bor. Uni hech kimga yubormang, yuklab bo'lgach kompyuterdan ham o'chiring.
 
-Butun akkaunt eksporti ham o'qiladi. Undan faqat postlarining kamida yarmi lid kartochkasi bo'lgan kanal va uning guruhi olinadi; shaxsiy yozishmalarga tegilmaydi.
+Bir necha kunlik papkalarni bitta ZIP qilsa ham bo'ladi: qaysi biri yangiroq ekanini panel fayl ichidagi vaqtdan biladi.
+
+Butun akkaunt eksporti ham o'qiladi. Undan faqat lidlar kanali va uning guruhi olinadi, shaxsiy yozishmalarga tegilmaydi. Panel lidlar kanalini uch belgidan taniydi: postlarning kamida yarmi kartochka, kamida to'rtdan birida ism o'z nomi bilan yozilgan («Ism: …») va telefonlar har xil. Shuning uchun kurs reklamasi (hamma postda bitta telefon) va vakansiya kanallari olinmaydi. Kartochkalari faqat nomsiz bo'lgan kanalni alohida eksport qiling.
+
+Adashib markazning ochiq kanali yuklansa ham, reklamalar lidga aylanmaydi: kartochkaga o'xshagan 10 tadan ko'p postda bir xil telefon takrorlansa va ism deyarli yozilmagan bo'lsa, fayl olinmaydi (`telegram_no_cards`).
 
 ### Natijadagi sonlar
 
@@ -48,17 +52,27 @@ Import tarixidagi «qator» — fayldagi bitta xabar.
 | `skipped` | Sababi |
 |---|---|
 | `unchanged` | Avvalgi importdan beri o'zgarmagan |
-| `service`, `poll`, `media`, `empty` | Xizmat xabari, so'rovnoma, matnsiz rasm yoki ovoz, bo'sh xabar |
+| `service`, `poll`, `media`, `empty` | Xizmat xabari, so'rovnoma, lidga tegishli bo'lmagan matnsiz rasm yoki ovoz, bo'sh xabar |
 | `not_card` | Kanaldagi e'lon, salomlashish: lid emas |
 | `chat` | Guruhdagi oddiy suhbat |
 | `no_lead` | Izoh yozilgan post o'chirilgan yoki hali yuklanmagan |
 | `unsupported` | Telegram Desktop eskirgan, bu xabarni yoza olmagan. Ilovani yangilang |
 
+**Yangi** lidlar bo'yicha yana uchta son bor. Ular kartochkadagi so'z sozlamada yo'qligini bildiradi:
+
+- `missing` — kursi (`course`) yoki tumani (`district`) topilmagan kartochkalar soni;
+- `unknown_labels` — shu kartochkalardagi notanish maydon nomlari va ular nechta kartochkada uchragani, masalan `{"Qiziqishi": 57}`. Uchtadan kam uchragani yozilmaydi: u odamning ismi bo'lishi mumkin;
+- `other_people` — bitta postga bir nechta odam yozilgan bo'lsa, lid bo'lmay qolganlari soni.
+
+### Yangi so'z qo'shilgandan keyin
+
+Sozlamalardagi «Kartochka so'zlari» o'zgarsa, bazadagi hamma lidning kartochkasi o'zi qayta o'qiladi. **Lid deb olinmagan** xabarlar (`not_card`) esa bazada yo'q: ularni o'qish uchun eksport faylini yana yuklab, «Baribar qayta yuklash» ni bosing.
+
 ## Eksportdan bilib bo'lmaydigan narsalar
 
 | Nima noma'lum | Panel nima qiladi |
 |---|---|
-| **Kanal postiga** kim reaksiya qo'ygani: Telegram faqat sonini ko'rsatadi [8] | Operator — shu lid ostidagi eng yaqin izoh muallifi, `operator_inferred` belgisi bilan. Izoh bo'lmasa — noma'lum |
+| **Kanal postiga** kim reaksiya qo'ygani: Telegram faqat sonini ko'rsatadi [8] | Operator — shu lid ostidagi eng yaqin izoh muallifi, `operator_inferred` belgisi bilan. Izoh bo'lmasa — noma'lum. Ishi hisobotda sanalmaydigan odam (rahbar, avtomatik javob beradigan bot) hisobga olinmaydi, aks holda reaksiya ham sanalmay qolardi |
 | Kanaldagi reaksiya vaqti | Taxminiy vaqt olinadi va javob tezligi hisobiga kirmaydi |
 | Guruhdagi postga 3 tadan ko'p odam bir xil reaksiya qo'ysa, hammasining ismi: Telegram oxirgi 3 tasini beradi [4] | Avvalgi eksportlarda ko'ringan odamlar esda qoladi, qolgani nomsiz yoziladi |
 | Reaksiya almashtirilgan bo'lsa, avvalgisi | Eksport — bir lahzalik surat. Oradagi o'zgarishlar faqat tez-tez yuklansa ko'rinadi |
@@ -77,16 +91,22 @@ Shuning uchun operatorlarga maslahat: belgini **guruhdagi** postga, **o'z nomida
 | Shu yerdagi qisqa matn (60 so'zgacha): maydon tanilmadi, lekin telefonga o'xshash raqam, ikkita «nom: qiymat» qatori yoki «YANGI ARIZA» kabi sarlavha bor | Lid, **«tanilmadi»** ro'yxatida |
 | Kanaldagi boshqa matn | Lid emas (`not_card`) |
 | Boshqa xabarga javob | Izoh. Kanalda javob bo'lib kelgan to'liq kartochka — lid |
+| Lid ostidagi matnsiz ovozli xabar, rasm yoki fayl | Izoh, matni bo'sh. Albom — bitta izoh |
+| Kanalga yana bir marta uzatilgan eski lid | Yangi lid (takror ariza) |
 | Guruhda qo'lda yozilgan to'liq kartochka (nomlari bilan ism va telefon) | Lid |
 | Guruhga boshqa joydan uzatilgan kartochka, oddiy gap | Lid emas (`chat`) |
 
-Bitta post — bitta lid. Bir postga bir nechta odam yozilsa, birinchisi olinadi, qolgan raqamlar qo'shimcha telefon bo'lib qoladi.
+Bitta post — bitta lid. Bir postga bir nechta odam yozilsa, birinchisi olinadi, qolgan raqamlar qo'shimcha telefon bo'lib qoladi; nechta odam qolib ketgani import natijasida yoziladi (`other_people`).
+
+Lid posti keyin tahrirlanib, kartochka bo'lmay qolsa (masalan, o'rniga «dubl» deb yozilsa), lid o'zining eski ma'lumoti bilan qoladi, yangi izoh va reaksiyalar unga qo'shilaveradi.
 
 ### Kartochka qanday o'qiladi
 
 - Maydon **nomidagi so'z** bo'yicha topiladi: «Ism», «Ismingiz», «Исми», «F.I.Sh.» — bitta maydon. Tartib, bo'sh qator, emoji, qalin yozuv, `:` o'rniga `-` yoki qiymatning keyingi qatorda turishi xalaqit bermaydi.
 - Nomsiz kartochkada («Malika, 00 111 22 33, massaj, Chilonzor») telefon va yosh ko'rinishidan, kurs va tuman lug'atdan topiladi, qolgan birinchi so'z — ism. Bir nechta kurs yozilsa, hammasi olinadi, birinchisi asosiy hisoblanadi.
 - Ba'zi ismlar tuman nomi hamdir: Ulug'bek, Furqat, Muborak, Shirin. Nomsiz kartochkada ism o'rnida tursa, ular ism deb olinadi.
+- **Notanish nom:** maydon nomi sozlamada bo'lmasa («Qiziqishi: massaj»), lekin qiymati lug'atdagi kurs yoki tuman bo'lsa, kartochkada boshqa kurs yoki tuman yozilmagan taqdirda shu qiymat olinadi. «Manba», «Filial», «Operator», «Ish joyi», «Tug'ilgan joyi» kabi maydonlar bundan mustasno: ular odam nimani o'rganishi yoki qayerda yashashini bildirmaydi.
+- «Telegram ID: 712345678» kabi ID raqam to'qqiz xonali bo'lsa ham telefon deb olinmaydi.
 - «Qo'shimcha aloqa»dagi ism lidning ismi o'rniga o'tmaydi, faqat telefoni qo'shiladi.
 - Xato raqam ham saqlanadi va kartochkaning qolgan qismini o'qishga xalaqit bermaydi. Asosiy telefon — birinchi **to'g'ri** raqam. Nomsiz kartochkada 7–13 xonali yozuv telefon deb olinadi, 998 bilan boshlansa — 15 xonagacha. 998 bilan boshlanmagan 14 xonali yozuv olinmaydi: JShShIR ham 14 xonali [10].
 - Holatlar: `ok` — ism yoki telefon va yana bitta maydon bor; `partial` — foydali narsa bor, lekin bu yetmaydi; `unrecognized` — hech narsa tanilmadi. Ismi nomlanmagan, ortiqcha gapi ko'p (8 so'zdan ortiq) matn e'lon hisoblanadi; otasining ismi bilan yozilgan to'liq ism bu songa kirmaydi.
@@ -121,7 +141,7 @@ Izohga yozilgan javoblar ham, rasmga yozilgan javoblar ham shu lidning izohi. Av
 
 ### Eskiroq fayl yuklansa
 
-Panel har chat bo'yicha fayldagi eng oxirgi vaqtni eslab qoladi. Undan eskiroq eksport faqat yetishmagan lid va izohlarni qo'shadi, borini o'zgartirmaydi.
+Panel har chat bo'yicha fayldagi eng oxirgi vaqtni eslab qoladi. Undan eskiroq eksport faqat yetishmagan lid va izohlarni qo'shadi, borini o'zgartirmaydi. Bitta ZIP ichidagi bir nechta eksport uchun ham shunday.
 
 ## Xato kodlari
 
@@ -132,7 +152,7 @@ Panel har chat bo'yicha fayldagi eng oxirgi vaqtni eslab qoladi. Undan eskiroq e
 | `telegram_not_export` | Bu Telegram chatining eksporti emas |
 | `telegram_no_result` | Arxivda `result.json` topilmadi |
 | `telegram_private_chat` | Bu shaxsiy yozishma. Lidlar kanali yoki uning muhokama guruhini eksport qiling |
-| `telegram_no_cards` | Faylda lid ham, lidga yozilgan izoh ham topilmadi. To'g'ri chat eksport qilinganini tekshiring |
+| `telegram_no_cards` | Faylda lid ham, lidga yozilgan izoh ham topilmadi (yoki bu bitta telefon takrorlanadigan reklama kanali). To'g'ri chat eksport qilinganini tekshiring |
 | `telegram_bad_source` | Lid manbasi noto'g'ri tanlangan |
 | `file_has_password`, `file_unpacks_too_large` | [IMPORT.md](IMPORT.md) dagidek |
 
@@ -160,7 +180,7 @@ Bitta xabardagi muammo — `telegram_bad_message` (`row` — xabarning chatdagi 
 
 `lead_events.raw_actor_id`: odamlar uchun `operators.telegram_id` bilan bir xil raqam, anonim adminlar uchun `channel<raqam>`.
 
-**O'lchov** (2026-12-22, sintetik 100 MB guruh eksporti: 78,5 ming lid va shuncha izoh, reaksiya; SQLite): jarayonning eng katta xotirasi 215 MB, protsessor vaqti 42 soniya. Taqqoslash uchun shu faylni `json.load` bilan ochishning o'zi 790 MB oladi. 8 000 lid va 14 700 hodisa — taxminan 9 soniya.
+**O'lchov** (2026-12-29, sintetik kanal va guruh: 68,9 ming xabar, 18,2 ming lid, 28,5 ming izoh, 45 MB; ikkala fayl birga): SQLite'da 34 soniya protsessor vaqti va 217 MB xotira, PostgreSQL'da 48 soniya va 185 MB (baza serverining o'zi hisobga kirmaydi). Guruh faylini o'zgarishsiz qayta yuklash — 17 soniya. Xotira fayl hajmiga deyarli bog'liq emas: 100 MB li guruh eksporti (78,5 ming lid) 215 MB bilan o'qilgan, uni `json.load` bilan ochishning o'zi 790 MB oladi.
 
 ### Format haqida nima aniq, nima yo'q
 

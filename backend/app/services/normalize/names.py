@@ -32,8 +32,10 @@ _MAYBE_SURNAME = re.compile(r"[a-z]{3,}z[oa]da")
 _NAME_ENDINGS = frozenset({"xon", "jon", "bek", "boy"})
 # Not names: polite words, field labels, initials that take two letters in Latin ("Sh.", "Yu.").
 _NOISE = frozenset(
-    """opa aka uka xonim janob men mening ism ismi ismim familiya familiyam fio yosh yoshda yil
-    test sinov nomalum yoq sh ch ts yu ya yo ye""".split()  # noqa: SIM905
+    """opa aka uka opajon akajon singlim qizim oglim onam xonim janob men mening menya zovut uchun assalom
+    assalomu alaykum ism ismi ismim imya familiya familiyam fio fish yosh yoshda yoshman yil let goda tel
+    telefon nomer nomerim raqam raqamim kurs kursi kursga test sinov nomalum yoq
+    sh ch ts yu ya yo ye""".split()  # noqa: SIM905
 )
 _CAMEL_CASE = re.compile(r"(?<=[a-z]{2})(?=[A-Z][a-z]{2})")
 
@@ -118,13 +120,17 @@ def parse_name(raw: str | None) -> ParsedName:
 def _words(raw: str) -> list[str]:
     """Latin words of the name with regular capitals; digits, emoji, initials and filler words are dropped."""
     words: list[str] = []
+    after_initial = False
     for text in raw.split():
         for word in _latin_words(text):
             plain = _plain(word)
             if plain in _NAME_ENDINGS and words and not _looks_like_surname(words[-1]):
                 words[-1] += plain
+            elif after_initial and _child_label(word):
+                pass  # "Karimova Dilnoza A. qizi": the word before "qizi" is not the father's name
             elif len(plain) > 1 and plain not in _NOISE:
                 words.append(word)
+            after_initial = len(plain) == 1
     return words
 
 
@@ -172,6 +178,8 @@ def _assign(
     words: list[str], patronymic: str | None, place: int | None
 ) -> tuple[str | None, str | None, str | None]:
     """Decide which of the words is the surname and which the first name."""
+    if not patronymic and len(set(map(fold_word, words))) == 1:
+        words = words[:1]  # "Dilnoza Dilnoza": somebody had no way around the field for the surname
     if len(words) < 2:
         return None, words[0] if words else None, patronymic
     surname = _surname_position(words, place)

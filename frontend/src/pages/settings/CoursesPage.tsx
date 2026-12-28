@@ -10,7 +10,7 @@ import { TextField } from "@/components/ui/fields";
 import { QueryView } from "@/components/ui/states";
 import { Switch } from "@/components/ui/Switch";
 import { t, tn } from "@/i18n";
-import { type Course, COURSES, isAbout, refusalText, useChange, useCourses } from "./api";
+import { changedOf, type Course, COURSES, isAbout, refusalText, useChange, useCourses } from "./api";
 import { EntryForm } from "./EntryForm";
 import { SettingsFrame } from "./SettingsFrame";
 import { tidy } from "./tidy";
@@ -81,21 +81,24 @@ type Draft = Pick<Course, "name" | "aliases" | "is_active">;
 
 const EMPTY: Draft = { name: "", aliases: [], is_active: true };
 
+const draftOf = ({ name, aliases, is_active }: Draft): Draft => ({ name, aliases, is_active });
+
 function CourseForm({ course, onClose }: { course: Course | null; onClose: () => void }) {
-  const first = course ?? EMPTY;
-  const [draft, setDraft] = useState<Draft>({ name: first.name, aliases: first.aliases, is_active: first.is_active });
+  // As it was when the window was opened, although the list behind it may be read again meanwhile.
+  const [first] = useState(() => draftOf(course ?? EMPTY));
+  const [draft, setDraft] = useState(first);
   const [isChecked, setChecked] = useState(false);
   const set = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
   const save = useChange(
     (body: Schema<"CourseCreate">) =>
-      course ? api.patch<Course>(`${COURSES}/${course.id}`, body) : api.post<Course>(COURSES, body),
+      course ? api.patch<Course>(`${COURSES}/${course.id}`, changedOf(body, first)) : api.post<Course>(COURSES, body),
     { done: ({ name }) => t("settings.courses.saved", { name }) },
   );
   const name = tidy(draft.name);
   const isNameRefused = isAbout(save.error, name);
   return (
     <EntryForm
-      isDirty={JSON.stringify(draft) !== JSON.stringify({ name: first.name, aliases: first.aliases, is_active: first.is_active })}
+      isDirty={JSON.stringify(draft) !== JSON.stringify(first)}
       isBusy={save.isPending}
       error={isNameRefused ? null : save.error}
       onClose={onClose}

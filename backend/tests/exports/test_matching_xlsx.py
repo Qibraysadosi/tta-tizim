@@ -156,7 +156,7 @@ def test_long_tables_are_read_page_by_page(
     asked = []
 
     def busy(*args: Any, **options: Any) -> MatchPage:
-        paging: PageQuery = args[3]
+        paging: PageQuery = args[4]
         asked.append(paging.page)
         if paging.page == 2:
             make_lead(db, "Yangi Lid", received_at=december(13, "12:00"))

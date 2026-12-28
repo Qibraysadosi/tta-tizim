@@ -20,6 +20,7 @@ const meta: Meta = {
   operators: [],
   first_day: "2026-07-01",
   last_day: NOW,
+  has_work: true,
   freshness: [],
 };
 

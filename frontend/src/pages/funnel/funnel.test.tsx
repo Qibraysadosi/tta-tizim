@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Schema } from "@/api/types";
-import { renderApp } from "@/test-utils";
+import { renderApp, showWideLayout } from "@/test-utils";
 import FunnelPage from "../FunnelPage";
 import { biggestLoss, type Stage, type StageCode, wholePercent } from "./stages";
 
@@ -60,6 +60,7 @@ describe("the page", () => {
     operators: [],
     first_day: "2026-07-01",
     last_day: "2026-12-22",
+    has_work: true,
     freshness: [],
   };
   const group = (
@@ -154,6 +155,40 @@ describe("the page", () => {
       screen.getByRole("heading", { name: "«Ishlov berildi» bosqichiga yetgan 302 ta liddan 201 tasi «keladi» bosqichiga yetmagan" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/^Vaucher ro'yxati yuklanmagan/)).toBeInTheDocument();
+  });
+
+  test("without the work of the operators their two stages are unknown, and nobody is said to be uncalled", () => {
+    const stages = stagesOf([317, null, null, 255, 164, 99], { direct: { voucher: 255 } }).map((stage) =>
+      stage.count === null ? { ...stage, direct: null } : stage,
+    );
+    const groups = [{ ...group(3, "Massaj", [50]), stages: stages.map((stage) => ({ ...stage })) }];
+    open({ [`/api/funnel?${WEEK}`]: funnel(stages), [`/api/funnel?${WEEK}&group_by=course`]: funnel(stages, groups) });
+    const items = within(screen.getByRole("list", { name: "Voronka bosqichlari" })).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Lid317",
+      "Ishlov berildi—",
+      "Keladi—",
+      "Vaucher tizimida borboshidan 80,4%255", // what passed from an unknown stage cannot be told
+      "64,3% o'tdiO'qiyapti yoki tugatganboshidan 51,7%164",
+      "65 tasi hozir o'qiyaptiTugatganboshidan 31,2%99",
+    ]);
+    expect(
+      screen.getByRole("heading", { name: "Vaucher tizimidagi 255 ta liddan 91 tasi hali o'qishni boshlamagan" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Muhokama guruhi tarixi yuklanmagan, shuning uchun/)).toBeInTheDocument();
+    const [, row] = within(screen.getByRole("table", { name: "Taqqoslash" })).getAllByRole("row");
+    expect([...(row?.children ?? [])].map((cell) => cell.textContent)).toEqual(["Massaj", "317", "—", "80%", "52%"]);
+  });
+
+  test("can be narrowed to the leads of one operator, the comparison too", () => {
+    const query = `${WEEK}&operator_id=5`;
+    showWideLayout(); // where every filter has a button of its own
+    open(
+      { [`/api/funnel?${query}`]: funnel(total), [`/api/funnel?${query}&group_by=course`]: funnel(total) },
+      "/voronka?operator_id=5",
+    );
+    expect(screen.getByRole("list", { name: "Voronka bosqichlari" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Operator/ })).toBeInTheDocument();
   });
 
   test("an empty period says what to do: change the filters, or load the leads first", async () => {

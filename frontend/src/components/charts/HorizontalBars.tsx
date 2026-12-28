@@ -26,15 +26,17 @@ interface HorizontalBarsProps {
   format?: (value: number | null) => string;
   /** Adds each item's share of the sum. Leave it out for averages and prices, which have no meaningful sum. */
   showShare?: boolean;
+  /** Of what the shares are, when one thing may be counted in several items. */
+  total?: number;
 }
 
 /**
  * Named things compared by size: courses, districts, sources. Plain HTML, not SVG: names are long, every value is
  * printed, rows can be links, and a screen reader gets an ordinary list.
  */
-export function HorizontalBars({ label, items, format = formatNumber, showShare = false }: HorizontalBarsProps) {
+export function HorizontalBars({ label, items, format = formatNumber, showShare = false, total }: HorizontalBarsProps) {
   const largest = Math.max(0, ...items.map((item) => (item.isTail ? 0 : (item.value ?? 0))));
-  const sum = items.reduce((total, item) => total + (item.value ?? 0), 0);
+  const whole = total ?? items.reduce((sum, item) => sum + (item.value ?? 0), 0);
   if (largest === 0) return <p className="py-6 text-center text-ink-3">{t("chart.empty")}</p>;
 
   return (
@@ -55,7 +57,7 @@ export function HorizontalBars({ label, items, format = formatNumber, showShare 
             <span className="whitespace-nowrap text-right font-semibold lg:min-w-12">{format(value)}</span>
             {showShare && (
               <span className="w-12 text-right text-small text-ink-3">
-                {formatPercent(value === null ? null : value / sum)}
+                {formatPercent(value === null ? null : value / whole)}
               </span>
             )}
           </>

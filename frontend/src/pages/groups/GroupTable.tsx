@@ -4,6 +4,7 @@ import { Meter } from "@/components/ui/Meter";
 import { t } from "@/i18n";
 import { EMPTY, formatNumber, formatPercent } from "@/lib/format";
 import { describeEnd, describeHours, type Group, type Limits } from "./hours";
+import type { Progress } from "./lists";
 
 /** How many students of the group have a problem with the exam. */
 function ProblemBadge({ problems }: Pick<Group, "problems">) {
@@ -20,7 +21,7 @@ const hoursColumn = (limits: Limits): Column<Group> => ({
   cell: (group) => (
     <span className="flex items-center gap-3">
       <span className="min-w-0 flex-1 lg:hidden xl:block xl:min-w-32">
-        <Meter value={group.held_hours} max={limits.group_hours} />
+        <Meter value={group.held_hours ?? 0} max={limits.group_hours} />
       </span>
       {/* As wide as "120 / 120", so that all bars have one length */}
       <span className="min-w-[5.75rem] whitespace-nowrap text-right text-small lg:min-w-[4.75rem] lg:text-body">
@@ -31,8 +32,7 @@ const hoursColumn = (limits: Limits): Column<Group> => ({
   phone: "full",
 });
 
-/** All hours of the finished groups are over, so a bar would say nothing about them. */
-const columns = (limits: Limits, isFinished: boolean): Column<Group>[] => [
+const allColumns = (limits: Limits): Column<Group>[] => [
   {
     key: "code",
     header: t("groups.column.code"),
@@ -48,7 +48,7 @@ const columns = (limits: Limits, isFinished: boolean): Column<Group>[] => [
     cell: ({ problems }) => <ProblemBadge problems={problems} />,
     phone: "aside",
   },
-  ...(isFinished ? [] : [hoursColumn(limits)]),
+  hoursColumn(limits),
   {
     key: "end",
     header: t("groups.column.end"),
@@ -83,18 +83,25 @@ const columns = (limits: Limits, isFinished: boolean): Column<Group>[] => [
   },
 ];
 
+/** What a list has to say nothing about: all hours of a finished group are over, and without attendance they are unknown. */
+const LEFT_OUT: Record<Progress, readonly string[]> = {
+  active: [],
+  finished: ["hours"],
+  unknown: ["hours", "exam", "attendance"],
+};
+
 interface GroupTableProps {
   caption: string;
   groups: readonly Group[];
   limits: Limits;
-  isFinished: boolean;
+  list: Progress;
 }
 
-export function GroupTable({ caption, groups, limits, isFinished }: GroupTableProps) {
+export function GroupTable({ caption, groups, limits, list }: GroupTableProps) {
   return (
     <DataTable
       caption={caption}
-      columns={columns(limits, isFinished)}
+      columns={allColumns(limits).filter(({ key }) => !LEFT_OUT[list].includes(key))}
       rows={groups}
       rowKey={({ id }) => id}
       rowLink={({ id }) => `/guruhlar/${id}`}

@@ -13,9 +13,10 @@ from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from itertools import groupby
+from typing import Any
 
-from sqlalchemy import ColumnElement, and_, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, Row, and_, case, exists, func, not_, select
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core.clock import local_today
 from app.models import Attendance, VoucherCitizen, VoucherGroup
@@ -30,7 +31,13 @@ _ATTENDED = (
     .where(Attendance.citizen_id == VoucherCitizen.id, Attendance.group_id == VoucherCitizen.group_id)
     .scalar_subquery()
 )
-_NEWEST_FIRST = VoucherGroup.starts_on.desc().nulls_last(), VoucherGroup.code
+# Neither hours nor lessons: the group has not begun, or its attendance was never uploaded. Which of the two,
+# the database cannot tell, so nothing is said about the group ("0 of 120 hours" would be a guess).
+_IS_UNKNOWN: ColumnElement[bool] = and_(
+    VoucherGroup.held_hours == 0, ~exists().where(Attendance.group_id == VoucherGroup.id)
+)
+# A group whose last day was longer ago has fallen apart or its attendance is incomplete: nobody waits for it.
+OVERDUE = timedelta(days=14)
 
 # The Uzbek order: letters of two characters come last. If the law changes the order, change it here.
 # C and W occur in foreign names only.
@@ -48,6 +55,12 @@ class ExamMark(StrEnum):
     GOOD = "good"
 
 
+class GroupProgress(StrEnum):
+    ACTIVE = "active"
+    FINISHED = "finished"  # has held all hours of the course
+    UNKNOWN = "unknown"  # there is no attendance of the group
+
+
 @dataclass(frozen=True, slots=True)
 class GroupState:
     group_id: int
@@ -57,10 +70,10 @@ class GroupState:
     ends_on: date | None
     last_lesson_on: date | None  # None: no attendance yet
     planned_hours: Decimal
-    held_hours: Decimal
+    held_hours: Decimal | None  # None: there is no attendance of the group, see `GroupProgress.UNKNOWN`
     students: int
     average_attendance: float | None  # mean part of the held hours that a student attended; None: not known
-    is_finished: bool
+    is_finished: bool | None  # None together with `held_hours`
     days_left: int | None  # until `ends_on`, negative when it has passed; None: finished or no such date
 
 
@@ -72,14 +85,44 @@ class Student:
     group_code: str
     course_id: int | None  # of the group
     last_lesson_on: date | None  # of the group
-    attended_hours: Decimal
-    held_hours: Decimal  # of the group
-    mark: ExamMark | None  # None: there is no attendance of the group yet
+    held_hours: Decimal | None  # of the group, like there
+    attended: Decimal | None  # None: there is no attendance of the group yet
+    mark: ExamMark | None  # None together with `attended`
+
+    def hours(self, exam: ExamSettings) -> StudentHours | None:
+        """For those who are shown: the lists are much longer than a page of them."""
+        if self.attended is None or self.held_hours is None:
+            return None
+        return StudentHours.of(self.attended, self.held_hours, exam)
+
+
+@dataclass(frozen=True, slots=True)
+class StudentHours:
+    """Hours of a student, and what they can still become (docs/KORSATKICHLAR.md, «Xavf ostidagilar»)."""
+
+    attended: Decimal
+    share: float | None  # of the hours that the group has held; None: no lesson was held
+    left: Decimal  # lessons that the group still has before it
+    missing: Decimal  # until the minimum for the exam; 0 when it is reached
+    reachable: Decimal  # if no lesson is missed any more
+    projected: Decimal | None  # if the student goes on coming as rarely as so far; None like `share`
+
+    @classmethod
+    def of(cls, attended: Decimal, held: Decimal, exam: ExamSettings) -> StudentHours:
+        left = max(_limit(exam.group_hours) - held, Decimal(0))
+        return cls(
+            attended=attended,
+            share=share(float(attended), float(held)),
+            left=left,
+            missing=max(_limit(exam.min_attendance_hours) - attended, Decimal(0)),
+            reachable=attended + left,
+            projected=attended + attended * left / held if held else None,
+        )
 
 
 @dataclass(frozen=True, slots=True)
 class ExamLists:
-    """Students with a problem: newest groups first, inside a group by name."""
+    """Students with a problem: the groups in the order of `group_states`, inside a group by name."""
 
     not_admitted: tuple[Student, ...]
     at_risk: tuple[Student, ...]  # marked `impossible` or `pace`
@@ -90,19 +133,36 @@ def group_states(
     settings: AppSettings,
     course_ids: Collection[int] = (),
     *,
-    is_finished: bool | None = None,
+    progress: GroupProgress | None = None,
     limit: int | None = None,
     offset: int = 0,
     today: date | None = None,
 ) -> tuple[list[GroupState], int]:
-    """A page of the groups of the chosen courses (0: not recognised), newest first, and their number."""
+    """A page of the groups of the chosen courses (0: not recognised), and their number.
+
+    First come the groups that run now, the one that ends soonest on top: there the time to do something runs
+    out. Then those that should have ended long ago, those without attendance, and the finished ones.
+    """
+    today = today or local_today()
     conditions = _of_courses(course_ids)
-    if is_finished is not None:
-        finished = VoucherGroup.held_hours >= _limit(settings.exam.group_hours)
-        conditions.append(finished if is_finished else ~finished)
+    if progress is not None:
+        conditions.append(_progress(settings.exam)[progress])
     total = db.scalar(select(func.count()).select_from(VoucherGroup).where(*conditions)) or 0
-    page = select(VoucherGroup.id).where(*conditions).order_by(*_NEWEST_FIRST).limit(limit).offset(offset)
+    order = _order(settings.exam, today)
+    page = select(VoucherGroup.id).where(*conditions).order_by(*order).limit(limit).offset(offset)
     return _states(db, settings, today, VoucherGroup.id.in_(db.scalars(page).all())), total
+
+
+def group_counts(
+    db: Session, settings: AppSettings, course_ids: Collection[int] = ()
+) -> dict[GroupProgress, int]:
+    """How many groups of the chosen courses there are of each kind."""
+    counters = [
+        func.count().filter(condition).label(progress)
+        for progress, condition in _progress(settings.exam).items()
+    ]
+    row = db.execute(select(*counters).select_from(VoucherGroup).where(*_of_courses(course_ids))).one()
+    return {progress: getattr(row, progress) for progress in GroupProgress}
 
 
 def group_state(
@@ -113,12 +173,17 @@ def group_state(
 
 
 def group_students(db: Session, settings: AppSettings, group_ids: Collection[int]) -> list[Student]:
-    """Students of these groups: the newest group first, inside a group by name."""
-    return _by_name(_students(db, settings, VoucherGroup.id.in_(group_ids)))
+    """Students of these groups: the groups in the order of `group_states`, inside a group by name."""
+    return _by_name(_students(db, settings, local_today(), VoucherGroup.id.in_(group_ids)))
 
 
 def exam_lists(
-    db: Session, settings: AppSettings, course_ids: Collection[int] = (), *, recent_only: bool = False
+    db: Session,
+    settings: AppSettings,
+    course_ids: Collection[int] = (),
+    *,
+    recent_only: bool = False,
+    today: date | None = None,
 ) -> ExamLists | None:
     """Who is not admitted and who is at risk, in the groups of the chosen courses.
 
@@ -136,7 +201,7 @@ def exam_lists(
         since = max(lessons.values()) - timedelta(days=settings.exam.recent_days)
         recent = [group_id for group_id, day in lessons.items() if day >= since]
         conditions.append(VoucherGroup.id.in_(recent))
-    students = _students(db, settings, *conditions)
+    students = _students(db, settings, today or local_today(), *conditions)
     not_admitted = [student for student in students if student.mark == ExamMark.NOT_ADMITTED]
     at_risk = [student for student in students if student.mark in (ExamMark.IMPOSSIBLE, ExamMark.PACE)]
     return ExamLists(tuple(_by_name(not_admitted)), tuple(_by_name(at_risk)))
@@ -160,6 +225,39 @@ def name_order(name: str) -> list[list[int]]:
 
 def _is_finished(held: Decimal, exam: ExamSettings) -> bool:
     return held >= _limit(exam.group_hours)
+
+
+def _has_all_hours(exam: ExamSettings) -> ColumnElement[bool]:
+    """The same for a query."""
+    return VoucherGroup.held_hours >= _limit(exam.group_hours)
+
+
+def _progress(exam: ExamSettings) -> dict[GroupProgress, ColumnElement[bool]]:
+    finished = _has_all_hours(exam)
+    return {
+        GroupProgress.ACTIVE: and_(not_(finished), not_(_IS_UNKNOWN)),
+        GroupProgress.FINISHED: finished,
+        GroupProgress.UNKNOWN: _IS_UNKNOWN,
+    }
+
+
+def _order(exam: ExamSettings, today: date) -> tuple[ColumnElement[Any] | InstrumentedAttribute[Any], ...]:
+    """The order of the groups in every list, see `group_states`."""
+    running, overdue, unknown, finished = range(4)
+    place = case(
+        (_has_all_hours(exam), finished),
+        (_IS_UNKNOWN, unknown),
+        (VoucherGroup.ends_on < today - OVERDUE, overdue),
+        else_=running,
+    )
+    return (
+        place,
+        case((place == running, VoucherGroup.ends_on)).asc().nulls_last(),
+        case((place == running, VoucherGroup.held_hours)).desc().nulls_last(),  # the date is not known
+        case((place == overdue, VoucherGroup.ends_on)).desc().nulls_last(),
+        VoucherGroup.starts_on.desc().nulls_last(),
+        VoucherGroup.code,
+    )
 
 
 def _limit(hours: float) -> Decimal:
@@ -201,12 +299,13 @@ def _states(
         .outerjoin(VoucherCitizen, and_(VoucherCitizen.group_id == VoucherGroup.id, OUR_STUDENT))
         .where(*conditions)
         .group_by(VoucherGroup.id)
-        .order_by(*_NEWEST_FIRST)
+        .order_by(*_order(settings.exam, today))
     )
     lessons = _last_lessons(db)
     states = []
     for row in db.execute(query):
-        finished = _is_finished(row.held_hours, settings.exam)
+        is_known = bool(row.held_hours) or row.id in lessons
+        finished = _is_finished(row.held_hours, settings.exam) if is_known else None
         without_absences = row.held_hours * row.students if row.id in lessons else 0
         states.append(
             GroupState(
@@ -217,7 +316,7 @@ def _states(
                 ends_on=row.ends_on,
                 last_lesson_on=lessons.get(row.id),
                 planned_hours=row.planned_hours,
-                held_hours=row.held_hours,
+                held_hours=row.held_hours if is_known else None,
                 students=row.students,
                 average_attendance=share(float(row.attended), float(without_absences)),
                 is_finished=finished,
@@ -227,8 +326,10 @@ def _states(
     return states
 
 
-def _students(db: Session, settings: AppSettings, *conditions: ColumnElement[bool]) -> list[Student]:
-    """Students with their hours and marks, the newest groups first."""
+def _students(
+    db: Session, settings: AppSettings, today: date, *conditions: ColumnElement[bool]
+) -> list[Student]:
+    """Students with their hours and marks, the groups in the order of `group_states`."""
     query = (
         select(
             VoucherCitizen.id,
@@ -241,23 +342,24 @@ def _students(db: Session, settings: AppSettings, *conditions: ColumnElement[boo
         )
         .join(VoucherGroup, VoucherGroup.id == VoucherCitizen.group_id)
         .where(OUR_STUDENT, *conditions)
-        .order_by(*_NEWEST_FIRST, VoucherCitizen.id)
+        .order_by(*_order(settings.exam, today), VoucherCitizen.id)
     )
     lessons = _last_lessons(db)
-    return [
-        Student(
-            citizen_id=row.id,
-            full_name=row.full_name,
-            group_id=row.group_id,
-            group_code=row.code,
-            course_id=row.course_id,
-            last_lesson_on=lessons.get(row.group_id),
-            attended_hours=row.attended,
-            held_hours=row.held_hours,
-            mark=exam_mark(row.attended, row.held_hours, settings.exam) if row.group_id in lessons else None,
-        )
-        for row in db.execute(query)
-    ]
+    return [_student(row, lessons.get(row.group_id), settings.exam) for row in db.execute(query)]
+
+
+def _student(row: Row[Any], last_lesson: date | None, exam: ExamSettings) -> Student:
+    return Student(
+        citizen_id=row.id,
+        full_name=row.full_name,
+        group_id=row.group_id,
+        group_code=row.code,
+        course_id=row.course_id,
+        last_lesson_on=last_lesson,
+        held_hours=row.held_hours if row.held_hours or last_lesson else None,
+        attended=row.attended if last_lesson else None,
+        mark=exam_mark(row.attended, row.held_hours, exam) if last_lesson else None,
+    )
 
 
 def _by_name(students: list[Student]) -> list[Student]:

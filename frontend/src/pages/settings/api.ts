@@ -57,6 +57,12 @@ export function useChange<Body, Answer>(
   });
 }
 
+/** Fields that differ from the stored ones: whatever somebody else has changed in the others meanwhile stays. */
+export const changedOf = <Draft extends object>(now: Draft, before: Draft): Partial<Draft> =>
+  Object.fromEntries(
+    Object.entries(now).filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(before[name as keyof Draft])),
+  ) as Partial<Draft>;
+
 /** The text of a refusal. Two codes say more when their parameters are read, too. */
 export function refusalText(error: unknown): string {
   if (error instanceof ApiError) {

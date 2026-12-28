@@ -27,10 +27,12 @@ from app.services.metrics.funnel import Funnel, FunnelGroup, funnel, funnel_by
 from app.services.metrics.leads import (
     LeadCounts,
     LeadGroup,
+    Neglected,
     ResponseTimes,
     StatusCounts,
     breakdown,
     data_as_of,
+    has_answers,
     lead_counts,
     neglected_leads,
     response_times,
@@ -96,7 +98,7 @@ class PeriodNumbers:
 
     counts: LeadCounts | None  # None: nothing at all arrived in the period
     processed_share: float | None
-    neglected: int | None
+    neglected: Neglected | None
     response: ResponseTimes
     coverage: Coverage | None
     ads: AdSummary
@@ -108,11 +110,10 @@ class PeriodNumbers:
         """
         counts = lead_counts(db, filters)
         everybody = not filters.operator_ids
-        neglected = neglected_leads(db, filters, settings, limit=0) if everybody else None
         return cls(
             counts=counts,
             processed_share=counts.processed_share if counts and everybody else None,
-            neglected=neglected.count if neglected else None,
+            neglected=neglected_leads(db, filters, settings, limit=0) if everybody else None,
             response=response_times(db, filters),
             coverage=voucher_coverage(db, filters),
             ads=ad_summary(db, filters),
@@ -135,6 +136,7 @@ class PeriodReport:
     heading: Heading
     neglect_hours: float
     recent_days: int
+    has_work: bool  # False: the answers of the period are not loaded, nothing is known about the operators
     current: PeriodNumbers
     previous: PeriodNumbers
     exam: ExamLists | None
@@ -164,6 +166,7 @@ def load_period_report(db: Session, filters: Filters, settings: AppSettings) -> 
         heading=Heading.load(db, filters),
         neglect_hours=settings.leads.neglect_hours,
         recent_days=settings.exam.recent_days,
+        has_work=has_answers(db, filters),
         current=current,
         previous=previous,
         exam=exam_lists(db, settings, filters.course_ids, recent_only=True),
@@ -191,9 +194,10 @@ class DailySummary:
 
     heading: Heading
     neglect_hours: float
+    has_work: bool  # see `PeriodReport`
     today: PeriodNumbers
     yesterday: PeriodNumbers
-    month_neglected: int | None
+    month_neglected: Neglected | None
     month_coverage: Coverage | None
     exam: ExamLists | None
     courses: list[LeadGroup]
@@ -203,13 +207,13 @@ class DailySummary:
 def load_daily_summary(db: Session, day: date, settings: AppSettings) -> DailySummary:
     filters = Filters(day, day)
     month = replace(filters, first=day - MONTH + timedelta(days=1))
-    neglected = neglected_leads(db, month, settings, limit=0)
     return DailySummary(
         heading=Heading.load(db, filters),
         neglect_hours=settings.leads.neglect_hours,
+        has_work=has_answers(db, filters),
         today=PeriodNumbers.load(db, filters, settings),
         yesterday=PeriodNumbers.load(db, filters.shifted(-1), settings),
-        month_neglected=neglected.count if neglected else None,
+        month_neglected=neglected_leads(db, month, settings, limit=0),
         month_coverage=voucher_coverage(db, month),
         exam=exam_lists(db, settings, recent_only=True),
         courses=breakdown(db, filters, GroupBy.COURSE),
@@ -236,8 +240,10 @@ def _with_previous(
     A course that nobody has chosen this time stays in the table: that is exactly what one should notice.
     """
     earlier = {group.key: group.counts.leads for group in before}
-    nobody = LeadCounts(leads=0, persons=0, processed=0, statuses=StatusCounts())
     now = {group.key: group.counts for group in current}
+    # Of the others nobody was called either, unless that is unknown for all of them.
+    has_work = all(counts.processed is not None for counts in now.values())
+    nobody = LeadCounts(0, 0, 0 if has_work else None, StatusCounts() if has_work else None)
     rows = [
         GroupRow(
             key=key if isinstance(key, int) else None,

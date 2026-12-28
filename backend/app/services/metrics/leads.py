@@ -2,18 +2,31 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass, fields
-from datetime import datetime
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, fields, replace
+from datetime import date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import ColumnElement, Float, Label, Row, Select, SQLColumnExpression, func, select
+from sqlalchemy import (
+    ColumnElement,
+    Float,
+    Label,
+    Row,
+    Select,
+    SQLColumnExpression,
+    and_,
+    case,
+    func,
+    or_,
+    select,
+    true,
+)
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from app.core.clock import utc_now
+from app.core.clock import local_day, utc_now
 from app.db.functions import percentile
-from app.models import Lead, LeadEvent
-from app.models.enums import LeadStatus
+from app.models import ApiToken, ImportBatch, Lead, LeadEvent
+from app.models.enums import ImportKind, ImportStatus, LeadStatus, TokenScope
 from app.services.app_settings import AppSettings
 from app.services.metrics.filters import (
     Filters,
@@ -25,6 +38,9 @@ from app.services.metrics.filters import (
     share,
 )
 from app.services.worktime import neglect_cutoff, work_seconds
+
+# The channel and its group are exported one after the other: within this time the two files count as one.
+EXPORT_PAUSE = timedelta(hours=1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,8 +64,9 @@ class StatusCounts:
 class LeadCounts:
     leads: int
     persons: int  # different people: repeated applications of one person count once
-    processed: int  # leads with at least one reaction or comment
-    statuses: StatusCounts  # by the current status
+    # Leads with at least one reaction or comment. None, here and below: the answers are not loaded yet.
+    processed: int | None
+    statuses: StatusCounts | None  # by the current status
 
     @property
     def processed_share(self) -> float | None:
@@ -102,9 +119,56 @@ class WaitingLead:
 class Neglected:
     """Leads without any reaction or comment for longer than the `leads.neglect_hours` setting."""
 
-    as_of: datetime  # the moment the numbers describe, see `data_as_of`
-    count: int
+    as_of: datetime  # the moment the numbers describe, see `Waiting`
+    count: int | None  # None: all leads of the period are among the unknown ones
     leads: tuple[WaitingLead, ...]  # newest first, cut to the requested page
+    unknown: int = 0  # look untouched, too, but the answers of their time are not loaded yet
+
+
+@dataclass(frozen=True, slots=True)
+class Reach:
+    """How far the data go. Leads and answers come in files of their own, which end at different moments."""
+
+    as_of: datetime  # the result of `data_as_of`
+    work_until: datetime | None  # the answers are loaded up to here, at most `as_of`; None: there are none
+
+    def knows(self, day: date) -> bool:
+        """Whether the answers of this day are loaded, at least a part of them."""
+        if self.work_until is None:
+            return False
+        return self.work_until == self.as_of or day <= local_day(self.work_until)
+
+    def answered(self, days: Filters) -> Filters | None:
+        """The part of these days whose answers are loaded, as it stood then; None: they are all later."""
+        if self.work_until is None or not self.knows(days.first):
+            return None
+        ends_inside = self.work_until < self.as_of and local_day(self.work_until) <= days.last
+        return replace(days, until=self.work_until) if ends_inside else days
+
+
+@dataclass(frozen=True, slots=True)
+class Waiting:
+    """Which untouched leads have been waiting for too long. Every page and report asks here."""
+
+    as_of: datetime  # waiting times are counted up to it: `Reach.work_until`
+    neglected_until: datetime  # who arrived by then has been waiting for too long
+    unknown_until: datetime  # who arrived after that, but by then, may have been: the answers are not loaded
+
+    @classmethod
+    def of(cls, reach: Reach | None, settings: AppSettings) -> Waiting | None:
+        """None for an empty database, and as long as nothing is known about the work of the operators."""
+        if reach is None or reach.work_until is None:
+            return None
+        hours, schedule = settings.leads.neglect_hours, settings.work
+        neglected, unknown = (neglect_cutoff(m, hours, schedule) for m in (reach.work_until, reach.as_of))
+        return cls(reach.work_until, neglected, unknown)
+
+    def is_neglected(self) -> ColumnElement[bool]:
+        return and_(Lead.events_count == 0, Lead.received_at <= self.neglected_until)
+
+    def is_unknown(self) -> ColumnElement[bool]:
+        is_late = and_(Lead.received_at > self.neglected_until, Lead.received_at <= self.unknown_until)
+        return and_(Lead.events_count == 0, is_late)
 
 
 def data_as_of(db: Session, now: datetime | None = None) -> datetime | None:
@@ -113,24 +177,83 @@ def data_as_of(db: Session, now: datetime | None = None) -> datetime | None:
     Data comes from manual exports: the time after the last one must not make leads look neglected
     (QARORLAR 24).
     """
-    last_day = select(func.max(LeadEvent.occurred_day)).scalar_subquery()  # indexed, unlike the exact time
-    latest = (
-        db.scalar(select(func.max(Lead.received_at))),
-        db.scalar(select(func.max(LeadEvent.occurred_at)).where(LeadEvent.occurred_day == last_day)),
-    )
-    known = [moment for moment in latest if moment is not None]
+    return _latest(_newest_lead(db), _newest_event(db), now)
+
+
+def data_reach(db: Session, now: datetime | None = None) -> Reach | None:
+    """The same together with the end of the answers; None for an empty database."""
+    lead, event = _newest_lead(db), _newest_event(db)
+    as_of = _latest(lead, event, now)
+    if as_of is None:
+        return None
+    if event is None:
+        return Reach(as_of, None)
+    until = _work_until(db, event)
+    return Reach(as_of, as_of if until is None or as_of - until <= EXPORT_PAUSE else until)
+
+
+def _latest(lead: datetime | None, event: datetime | None, now: datetime | None) -> datetime | None:
+    known = [moment for moment in (lead, event) if moment is not None]
     return min(now or utc_now(), max(known)) if known else None
+
+
+def _newest_lead(db: Session) -> datetime | None:
+    return db.scalar(select(func.max(Lead.received_at)))
+
+
+def _newest_event(db: Session) -> datetime | None:
+    last_day = select(func.max(LeadEvent.occurred_day)).scalar_subquery()  # indexed, unlike the exact time
+    return db.scalar(select(func.max(LeadEvent.occurred_at)).where(LeadEvent.occurred_day == last_day))
+
+
+def _work_until(db: Session, newest_event: datetime) -> datetime | None:
+    """Up to which moment the answers are loaded; None: they come together with the leads.
+
+    Reactions and comments are in the history of the discussion group. When only that of the channel is
+    renewed, its new leads look as if nobody had called. An export of the group reaches up to its last
+    message, which may be the copy of a lead: so a group that nobody has answered in since Friday is seen as
+    such. A later event was sent by a bot: what it had not reported by its last call has not happened.
+    """
+    chats = select(ImportBatch.summary["chats"]).where(
+        ImportBatch.kind == ImportKind.TELEGRAM, ImportBatch.status == ImportStatus.DONE
+    )
+    ends = [
+        datetime.fromisoformat(chat["last_at"])
+        for chats_of_batch in db.scalars(chats)
+        for chat in chats_of_batch or ()
+        if chat["last_at"] and not chat["type"].endswith("channel")
+    ]
+    if not ends or newest_event <= max(ends):
+        return max(ends, default=None)
+    tokens = db.execute(select(ApiToken.last_used_at, ApiToken.scopes)).tuples()
+    calls = [at for at, scopes in tokens if at and TokenScope.INGEST_EVENTS in scopes]
+    return max([newest_event, *calls])
 
 
 def lead_counts(db: Session, filters: Filters) -> LeadCounts | None:
     """The main numbers of a period; None when nothing at all arrived in it."""
-    counts = _lead_counts(db.execute(_count_query(filters)).one())
-    return counts if counts.leads or not nothing_arrived(db, filters) else None
+    row = db.execute(_count_query(filters)).one()
+    if not row.leads and nothing_arrived(db, filters):
+        return None
+    return _lead_counts(row, is_work_known(db, filters, [row]))
 
 
 def breakdown(db: Session, filters: Filters, by: GroupBy) -> list[LeadGroup]:
     """The same numbers per group. Persons do not add up: one person can apply for two courses."""
-    return [LeadGroup(row.key, _lead_counts(row)) for row in db.execute(grouped(_count_query(filters), by))]
+    rows = db.execute(grouped(_count_query(filters), by)).all()
+    is_known = is_work_known(db, filters, rows)
+    return [LeadGroup(row.key, _lead_counts(row, is_known)) for row in rows]
+
+
+def is_work_known(db: Session, filters: Filters, rows: Sequence[Row[Any]]) -> bool:
+    """Whether a zero in the column `processed` is a real one. The database is only asked when all are."""
+    return any(row.processed for row in rows) or has_answers(db, filters)
+
+
+def has_answers(db: Session, filters: Filters) -> bool:
+    """False when no answer of the period can be loaded yet: "nobody has called" would be a guess."""
+    reach = data_reach(db)
+    return reach is not None and reach.answered(filters) is not None
 
 
 def response_times(db: Session, filters: Filters) -> ResponseTimes:
@@ -144,28 +267,39 @@ def neglected_leads(
     settings: AppSettings,
     *,
     now: datetime | None = None,
+    reach: Reach | None = None,
     limit: int | None = None,
     offset: int = 0,
 ) -> Neglected | None:
-    """Leads of the period that nobody has touched for too long; None when nothing arrived in the period."""
-    as_of = data_as_of(db, now)
-    if as_of is None or nothing_arrived(db, filters):
+    """Leads of the period that nobody has touched for too long; None when nothing arrived in the period, and
+    as long as nothing is known about the work of the operators.
+
+    `reach` is the result of `data_reach` for whoever has it already.
+    """
+    waiting = Waiting.of(reach or data_reach(db, now), settings)
+    if waiting is None:
         return None
-    cutoff = neglect_cutoff(as_of, settings.leads.neglect_hours, settings.work)
-    conditions = [*lead_conditions(filters), Lead.events_count == 0, Lead.received_at <= cutoff]
-    count = db.scalar(select(func.count()).select_from(Lead).where(*conditions)) or 0
+    is_neglected, is_unknown = waiting.is_neglected(), waiting.is_unknown()
+    counters = (func.count().filter(is_neglected), func.count().filter(is_unknown))
+    candidates = [*lead_conditions(filters), or_(is_neglected, is_unknown)]
+    count, unknown = db.execute(select(*counters).select_from(Lead).where(*candidates)).tuples().one()
+    if not count and not unknown and nothing_arrived(db, filters):
+        return None
+    is_judged = not unknown or filters.first <= local_day(waiting.neglected_until)
+    if limit == 0:
+        return Neglected(waiting.as_of, count if is_judged else None, (), unknown)
     page = (
         select(Lead.id, Lead.received_at)
-        .where(*conditions)
+        .where(*lead_conditions(filters), is_neglected)
         .order_by(Lead.received_at.desc(), Lead.id.desc())
         .limit(limit)
         .offset(offset)
     )
     leads = tuple(
-        WaitingLead(lead_id, received_at, work_seconds(received_at, as_of, settings.work))
+        WaitingLead(lead_id, received_at, work_seconds(received_at, waiting.as_of, settings.work))
         for lead_id, received_at in db.execute(page)
     )
-    return Neglected(as_of, count, leads)
+    return Neglected(waiting.as_of, count if is_judged else None, leads, unknown)
 
 
 def status_counters(status: SQLColumnExpression[LeadStatus | None]) -> list[Label[int]]:
@@ -205,13 +339,23 @@ def response_query(
 
 def _count_query(filters: Filters) -> Select[Any]:
     person = func.coalesce(Lead.duplicate_of_id, Lead.id)
+    processed: ColumnElement[bool] = Lead.events_count > 0
+    status: SQLColumnExpression[LeadStatus | None] = Lead.current_status
+    if filters.until is not None:
+        # As it stood at that moment. Otherwise the leads of last week, whom the operators had a week more to
+        # call, would make every morning look bad. What stood there before a later status is not known: it
+        # counts as none.
+        processed = and_(processed, func.coalesce(Lead.first_response_at <= filters.until, true()))
+        status = case((Lead.current_status_at <= filters.until, Lead.current_status))
     return select(
         func.count().label("leads"),
         func.count(person.distinct()).label("persons"),
-        func.count().filter(Lead.events_count > 0).label("processed"),
-        *status_counters(Lead.current_status),
+        func.count().filter(processed).label("processed"),
+        *status_counters(status),
     ).where(*lead_conditions(filters))
 
 
-def _lead_counts(row: Row[Any]) -> LeadCounts:
+def _lead_counts(row: Row[Any], is_known: bool) -> LeadCounts:
+    if not is_known:
+        return LeadCounts(row.leads, row.persons, None, None)
     return LeadCounts(row.leads, row.persons, row.processed, StatusCounts.from_row(row))

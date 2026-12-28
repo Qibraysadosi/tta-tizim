@@ -1,13 +1,18 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from itertools import permutations
 
+import pytest
 from sqlalchemy.orm import Session
 
 from app.models import Lead
 from app.models.enums import EventKind, LeadStatus
 from app.services.app_settings import AppSettings
 from app.services.leads_state import refresh_leads
+from app.services.metrics.filters import Filters
+from app.services.metrics.leads import StatusCounts
+from app.services.metrics.operators import operator_table
 from tests.factories import make_event, make_lead, make_operator, tashkent
 
 SETTINGS = AppSettings()
@@ -55,6 +60,23 @@ def test_estimated_times_fall_back_to_status_priority(db: Session) -> None:
     assert lead.current_status == LeadStatus.KELADI
     assert lead.first_response_at is None  # the moment of the answer is unknown, not zero
     assert lead.events_count == 2
+
+
+@pytest.mark.parametrize("statuses", list(permutations((LeadStatus.KELADI, LeadStatus.KOTARMADI))))
+def test_two_reactions_in_the_same_second_follow_the_order_of_statuses(
+    db: Session, statuses: tuple[LeadStatus, ...]
+) -> None:
+    """Whichever is stored first. The lead and the table of the operators must not tell two stories."""
+    aziza, lead = make_operator(db), make_lead(db)
+    for status in statuses:
+        make_event(db, lead, status, operator=aziza)
+    refresh_leads(db, SETTINGS)
+    db.refresh(lead)
+    assert lead.current_status == LeadStatus.KELADI
+    day = Filters(lead.received_day, lead.received_day)
+    total = operator_table(db, day, SETTINGS).total
+    assert total is not None
+    assert total.statuses == StatusCounts(keladi=1)
 
 
 def test_known_comment_time_is_the_first_response_even_next_to_estimated_reactions(db: Session) -> None:

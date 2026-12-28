@@ -9,7 +9,7 @@ from sintetik.files import write_all
 from sintetik.world import WorldConfig, build_world
 
 FOLDER = Path(__file__).parent / "namunalar"
-SAMPLE = WorldConfig(end=date(2026, 12, 20), days=60, leads=120, citizens=60, groups=4)
+SAMPLE = WorldConfig(end=date(2026, 12, 20), days=60, leads=120, citizens=60, groups=4, has_mistakes=True)
 
 if __name__ == "__main__":
     for path in write_all(build_world(SAMPLE), FOLDER):

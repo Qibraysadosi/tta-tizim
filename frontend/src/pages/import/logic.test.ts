@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
 import type { Preview } from "./api";
-import { describeResult } from "./facts";
+import { countDropped, describeResult, readAs } from "./facts";
 import {
   codeOf,
   columnProblems,
+  dayColumns,
   firstStep,
   openQuestions,
   openTexts,
@@ -119,7 +120,20 @@ describe("the answers of the wizard", () => {
   });
 
   test("names the columns that nobody reads", () => {
-    expect(unusedColumns(preview.headers, { name: "f i sh", status: "holati" }).map(({ key }) => key)).toEqual(["t r", "telefon"]);
+    expect(unusedColumns(preview, { name: "f i sh", status: "holati" }).map(({ key }) => key)).toEqual(["t r", "telefon"]);
+  });
+
+  test("the days of an attendance sheet are read, so they never stand among the columns that nobody reads", () => {
+    const days = ["01.12.2026", "Se 02.12", "2026-12-03", "4", "31", "1-dekabr", "3 (Pa)"];
+    const headers = ["T/r", "Guruh raqami", ...days, "Jami soat", "2026", "998001112233"].map((title) => ({ key: title, title, samples: [] }));
+    const sheet = { kind: "attendance" as const, headers };
+    const titles = (columns: { title: string }[]) => columns.map(({ title }) => title);
+    expect(titles(dayColumns(sheet, { group: "Guruh raqami" }))).toEqual(days);
+    expect(titles(unusedColumns(sheet, { group: "Guruh raqami" }))).toEqual(["T/r", "Jami soat", "2026", "998001112233"]);
+    // One line for every day: then the days stand in a column, and nothing else is a day.
+    expect(dayColumns(sheet, { group: "Guruh raqami", day: "4", hours: "31" })).toEqual([]);
+    // In a list of people a number is only a number.
+    expect(dayColumns({ ...sheet, kind: "voucher" }, {})).toEqual([]);
   });
 
   test("a kept draft is used as far as it still fits the file", () => {
@@ -173,6 +187,40 @@ describe("the result in sentences", () => {
     ]);
   });
 
+  test("whoever has left is told before what is known about them, and why", () => {
+    expect(texts("voucher", { taken_back: 30, left_out: 5, left_out_with_hours: 5, not_in_file: 5, is_part: false })).toEqual([
+      "Shu fayl avval noto'g'ri ustun bilan yuklanganda kirgan 30 ta qator endi hisobdan chiqdi. " +
+        "5 kishi bu faylda yo'q, ular endi hisobga olinmaydi. " +
+        "Ulardan 5 nafarining davomati bor edi. Ismi tuzatilgan bo'lsa, davomat faylini qayta yuklang.",
+      "Fayl to'liq ro'yxat deb o'qildi.",
+    ]);
+    expect(texts("sheet", { brought_back: 4, is_part: true })).toEqual([
+      "4 kishi hisobga qaytdi: shu fayl avval to'liq ro'yxat deb o'qilganda ular chiqib ketgan edi.",
+      "Fayl ro'yxatning bir qismi deb o'qildi.",
+    ]);
+    expect(texts("ads", { taken_back: 2 })).toEqual([
+      "Shu fayl avval noto'g'ri ustun bilan yuklanganda kirgan 2 ta qator o'chirildi.",
+    ]);
+  });
+
+  test("the last day of the data is told, and a student who may stand there twice", () => {
+    const facts = describeResult("attendance", { maybe_doubled: 3, last_day: "2026-12-19", is_part: true });
+    expect(facts.map(({ text }) => text)).toEqual([
+      expect.stringMatching(/^3 nafar yangi o'quvchining ismi vaucher ro'yxatida ham bor\./),
+      "Oxirgi dars: 19.12.2026.",
+      "Faylda davomatning bir qismi bor deb o'qildi.",
+    ]);
+    expect(facts[0]?.isWarning).toBe(true);
+    expect(texts("voucher", { last_day: "2026-12-19" })).toEqual(["Oxirgi ariza: 19.12.2026."]);
+  });
+
+  test("how the list was read, and whether anybody has come or gone with it", () => {
+    expect(readAs({ is_part: true, left_out: 0, not_in_file: 7 })).toEqual({ isPart: true, gone: 0, missing: 7 });
+    // An import from before the question was noted.
+    expect(readAs({ left_out: 3 })).toBeNull();
+    expect(countDropped({ left_out: 1, taken_back: 2, brought_back: 3, days_removed: 4, not_in_file: 100 })).toBe(10);
+  });
+
   test("a Telegram export tells about leads, reactions and messages that are no leads", () => {
     const facts = describeResult("telegram", {
       leads: { new: 12, unchanged: 40 },
@@ -193,6 +241,15 @@ describe("the result in sentences", () => {
       "«Muhokama»: bundan yangiroq eksport avval yuklangan, shuning uchun faqat yetishmagan lid va izohlar qo'shildi.",
       "Olinmagan xabarlar: xizmat xabari 2 ta, oddiy suhbat 7 ta.",
       "O'qilgan chatlar: «Lidlar» (60 ta xabar), «Muhokama» (90 ta xabar).",
+    ]);
+    expect(
+      texts("telegram", { missing: { course: 60, district: 2 }, unknown_labels: { Qiziqishi: 57 }, other_people: 3 }),
+    ).toEqual([
+      "60 ta yangi kartochkada kurs topilmadi. 2 ta yangi kartochkada tuman topilmadi. Shu kartochkalarda panel bilmaydigan so'zlar bor: «Qiziqishi» ×57. Kurs yoki tuman shulardan birining yonida yozilgan bo'lsa, so'zni sozlamaga qo'shing, lidlar o'zi qayta o'qiladi.",
+      "3 kishi lid bo'lmadi: ular boshqa odam bilan bitta xabarga yozilgan. Panel har xabardan bittadan odam oladi.",
+    ]);
+    expect(texts("telegram", { missing: { course: 1 }, unknown_labels: {}, other_people: 0 })).toEqual([
+      "1 ta yangi kartochkada kurs topilmadi.",
     ]);
     expect(texts("telegram", { chats: [{ name: "Lidlar", messages: 60, is_older: true }] })).toEqual([
       "Bundan yangiroq eksport avval yuklangan, shuning uchun faqat yetishmagan lid va izohlar qo'shildi.",
@@ -217,7 +274,7 @@ describe("the result in sentences", () => {
       "Jami sarf: 1 152,30 $, 10 (valyutasi yozilmagan). Uni kabinetdagi «Amount spent» yig'indisi bilan solishtirib ko'ring.",
       "Davr: 01.12.2025 – 21.12.2025.",
       "Nomidan kursi aniqlanmagan kampaniyalar: «Umumiy 1», «Umumiy 2», «Umumiy 3», «Umumiy 4», «Umumiy 5», yana 2 ta. Ularning sarfi umumiy sanaladi.",
-      "Shu kunlarning bazadagi 12 ta eski qatori yangisiga almashtirildi: avval hisobot boshqa kesimda yuklangan edi.",
+      "Shu kunlarning bazadagi 12 ta eski qatori yangisiga almashtirildi: avval hisobot boshqacha bo'linib yoki boshqa nom bilan yuklangan edi.",
       "1 ta yakun qatori olinmadi, aks holda sarf ikki marta sanalardi.",
     ]);
   });

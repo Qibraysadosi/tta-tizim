@@ -1,3 +1,4 @@
+import { useMeta } from "@/api/meta";
 import type { Schema } from "@/api/types";
 import { StatTile, TileGrid } from "@/components/ui/StatTile";
 import { useOpenLink } from "@/hooks/useOpenLink";
@@ -6,7 +7,14 @@ import { t } from "@/i18n";
 import { addDays, type Day } from "@/lib/dates";
 import type { Period } from "@/lib/filters";
 import { formatNumber, formatPercent, formatWorkTime } from "@/lib/format";
-import { describeCost, describeVoucher } from "./describe";
+import {
+  comparedTo,
+  describeAnswers,
+  describeCost,
+  describeNeglected,
+  describePrevious,
+  describeVoucher,
+} from "./describe";
 import { type FirstFigure, nameFigure } from "./figures";
 
 type Overview = Schema<"Overview">;
@@ -26,7 +34,7 @@ interface FirstTileProps {
   figure: FirstFigure;
   /** Counts of the last days up to the figure, drawn beside it. */
   trend: readonly number[];
-  yesterday: number | null;
+  today: Schema<"CountTile">;
   asOf: string | null;
   /** The same count for the chosen period, for the line below; left out when a tile of its own shows it. */
   inPeriod?: string | null;
@@ -38,12 +46,9 @@ interface FirstTileProps {
  * The one figure the page starts with. No percentages here: at nine in the morning today is always "90% less" than
  * the whole of yesterday.
  */
-function FirstTile({ subject, figure, trend, yesterday, asOf, inPeriod, to }: FirstTileProps) {
+function FirstTile({ subject, figure, trend, today, asOf, inPeriod, to }: FirstTileProps) {
   const now = useToday();
-  const notes = [
-    figure.isToday ? yesterday !== null && t("home.yesterday", { count: yesterday }) : t("home.today_not_loaded"),
-    inPeriod,
-  ];
+  const notes = [figure.isToday ? describePrevious(today, "yesterday") : t("home.today_not_loaded"), inPeriod];
   return (
     <StatTile
       size="lead"
@@ -67,6 +72,9 @@ function VoucherTile({ tile, to }: { tile: Schema<"CoverageTile">; to?: string }
   );
 }
 
+/** Why the figures about calls are missing; undefined when they are not: see `has_work` of the API. */
+const useNoWork = () => (useMeta().data?.has_work === false ? t("home.work_not_loaded") : undefined);
+
 interface TilesProps {
   overview: Overview;
   period: Period;
@@ -78,7 +86,10 @@ interface TilesProps {
 export function OverviewTiles({ overview, period, figure, trend }: TilesProps) {
   const link = useOpenLink();
   const { tiles } = overview;
-  const { neglected, not_admitted: notAdmitted, week_keladi: keladi } = tiles;
+  const { neglected, not_admitted: notAdmitted, week_keladi: keladi, processed_share: processed } = tiles;
+  const noWork = useNoWork();
+  const answers = describeAnswers(overview);
+  const weekAgo = describePrevious(keladi, "week_ago");
   // "Bugun" and "Kecha" are in the tile anyway
   const isRepeated = period === "today" || period === "yesterday";
   return (
@@ -87,7 +98,7 @@ export function OverviewTiles({ overview, period, figure, trend }: TilesProps) {
         subject="leads_of"
         figure={figure}
         trend={trend}
-        yesterday={tiles.today_leads.previous}
+        today={tiles.today_leads}
         asOf={overview.as_of}
         inPeriod={
           tiles.leads.value !== null && !isRepeated
@@ -98,21 +109,23 @@ export function OverviewTiles({ overview, period, figure, trend }: TilesProps) {
       />
       <StatTile
         label={t("home.processed")}
-        value={formatPercent(tiles.processed_share.value)}
-        delta={{ value: tiles.processed_share.change, kind: "points", goodWhen: "none" }}
+        value={formatPercent(processed.value)}
+        note={noWork ?? answers}
+        delta={{ value: processed.change, kind: "points", goodWhen: "none", comparedTo: comparedTo(processed) }}
         to={link("/operatorlar")}
       />
       <StatTile
         label={t("home.neglected")}
         value={formatNumber(neglected.count)}
         tone={neglected.count ? "warning" : undefined}
-        note={neglected.count !== null && t("home.neglected_of", { period: t(`in_period.${period}`) })}
-        to={link("/lidlar", { neglected: "true" })}
+        note={noWork ?? describeNeglected(neglected, t(`in_period.${period}`), answers)}
+        // Without the work of the operators the list behind it would be empty, as if everybody had been answered
+        to={noWork ? undefined : link("/lidlar", { neglected: "true" })}
       />
       <StatTile
         label={t("home.week_keladi")}
         value={formatNumber(keladi.value)}
-        note={keladi.previous !== null && t("home.week_keladi_of", { count: keladi.previous })}
+        note={noWork ?? (keladi.value === null ? answers : weekAgo && t("home.week_keladi_of", { before: weekAgo }))}
         to={link("/lidlar", { period: "this_week", status: "keladi" })}
       />
       <VoucherTile tile={tiles.voucher_coverage} to={link("/vaucher")} />
@@ -140,26 +153,28 @@ export function OverviewTiles({ overview, period, figure, trend }: TilesProps) {
  */
 export function WorkTiles({ overview, work, period, figure, trend }: TilesProps & { work: Schema<"OperatorWork"> }) {
   const link = useOpenLink();
+  const noWork = useNoWork();
   return (
     <TileGrid>
       <FirstTile
         subject="work_of"
         figure={figure}
         trend={trend}
-        yesterday={work.today.previous}
+        today={work.today}
         asOf={overview.as_of}
         to={(day) => link("/lidlar", { ...day, by: "work" })}
       />
       <StatTile
         label={capitalise(t("home.work_period", { period: t(`in_period.${period}`) }))}
         value={formatNumber(work.handled.value)}
-        delta={{ value: work.handled.change, goodWhen: "none" }}
+        note={noWork}
+        delta={{ value: work.handled.change, goodWhen: "none", comparedTo: comparedTo(work.handled) }}
         to={link("/lidlar", { by: "work" })}
       />
       <StatTile
         label={t("home.week_keladi")}
         value={formatNumber(work.week_keladi.value)}
-        note={work.week_keladi.previous !== null && t("home.week_ago", { count: work.week_keladi.previous })}
+        note={noWork ?? describePrevious(work.week_keladi, "week_ago")}
         to={link("/operatorlar", { period: "this_week" })}
       />
       <StatTile
@@ -168,8 +183,7 @@ export function WorkTiles({ overview, work, period, figure, trend }: TilesProps 
         note={work.period && t("home.answer_time_note")}
         to={link("/operatorlar")}
       />
-      {/* No link: the page behind it cannot be narrowed to the leads of an operator and would show other numbers */}
-      <VoucherTile tile={overview.tiles.voucher_coverage} />
+      <VoucherTile tile={overview.tiles.voucher_coverage} to={link("/vaucher")} />
     </TileGrid>
   );
 }

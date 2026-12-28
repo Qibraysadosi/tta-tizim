@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from app.models.enums import EventKind, LeadStatus, ParseState
 from app.schemas.common import Page
 from app.schemas.indicators import Named, NamedDistrict, SearchText
-from app.schemas.matching import MatchOut
+from app.schemas.matching import MatchOut, MatchRules
 
 
 class PeriodOf(StrEnum):
@@ -45,7 +45,10 @@ class LeadSearch(BaseModel):
         description="`arrival`: leads that arrived in the period. `work`: leads somebody worked on in the "
         "period; then the list is as long as `handled` on the operators page says",
     )
-    neglected: bool | None = Field(default=None, description="Waits longer than the settings allow")
+    neglected: bool | None = Field(
+        default=None,
+        description="Waits longer than the settings allow; without any work of the operators nothing fits",
+    )
     duplicates: bool | None = Field(default=None, description="The person had already applied before")
     in_voucher: bool | None = Field(
         default=None, description="Found in the voucher list; without such a list nothing fits"
@@ -73,7 +76,10 @@ class LeadRow(BaseModel):
     comments: int
     is_processed: bool = Field(description="Has a reaction or a comment")
     is_neglected: bool = Field(description="Waits longer than the settings allow")
-    waiting_sec: int | None = Field(description="Working time without any reaction or comment so far")
+    waiting_sec: int | None = Field(
+        description="Working time without any reaction or comment so far; null: there is one, or none was "
+        "ever loaded and nobody can tell"
+    )
     is_duplicate: bool = Field(description="The person had already applied before")
     in_voucher: bool | None = Field(description="null: no voucher list was imported, or not a lead")
     to_check: bool = Field(description="Found in the voucher list, but somebody should have a look")
@@ -81,7 +87,12 @@ class LeadRow(BaseModel):
 
 class LeadPage(Page[LeadRow]):
     as_of: datetime | None = Field(
-        description="The latest moment the data knows about; waiting times are counted up to it"
+        description="Up to this moment the answers of the operators are loaded, and waiting times are "
+        "counted; null: there are none"
+    )
+    unknown: int = Field(
+        description="With `neglected`: untouched leads that came too late for that. Nobody can tell yet "
+        "whether they were answered"
     )
 
 
@@ -130,5 +141,9 @@ class LeadDetail(BaseModel):
     first_response_sec: int | None
     first_response_work_sec: int | None = Field(description="The part of it that is working time")
     events: list[LeadEventOut] = Field(description="Oldest first")
+    is_work_known: bool = Field(
+        description="false: the answers of that time are not loaded yet, so an empty history says nothing"
+    )
     other_applications: list[OtherApplication] = Field(description="Oldest first")
     match: MatchOut | None = Field(description="null: no voucher list was imported, or not a lead")
+    rules: MatchRules = Field(description="The settings behind `match`")

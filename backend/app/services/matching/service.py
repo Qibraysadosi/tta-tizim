@@ -9,19 +9,17 @@ from datetime import datetime
 from functools import partial
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, delete, insert, select, update
+from sqlalchemy import ColumnElement, and_, delete, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core.chunks import SQL_CHUNK, chunked
 from app.core.clock import utc_now
+from app.db.bulk import upsert_changed
 from app.models import Lead, LeadPhone, Match, SheetEnrollment, VoucherCitizen
 from app.models.enums import MatchFlag, MatchRule, ParseState
 from app.services.app_settings import MatchingSettings
 from app.services.matching.engine import Candidate, Matcher, MatchResult, Subject, rules_version
 from app.services.normalize import parse_name
-
-# The columns of `matches` that hold an answer, in the order in which `_store` compares them.
-_STORED = ("citizen_id", "is_found", "rule", "confidence", "flags", "detail", "rules_version")
 
 
 @dataclass(slots=True)
@@ -171,34 +169,52 @@ def _store(
     summary: MatchSummary,
 ) -> None:
     """Write the results of one chunk; rows that would stay the same are left alone."""
-    query = select(column, Match.id, *(getattr(Match, name) for name in _STORED))
-    stored = {subject: (id_, values) for subject, id_, *values in db.execute(query.where(is_in_portion))}
-    new: list[dict[str, Any]] = []
-    changed: list[dict[str, Any]] = []
-    for subject_id, result in results.items():
-        values = [
-            result.citizen_id,
-            result.is_found,
-            result.rule,
-            result.confidence,
-            list(result.flags),
-            result.detail,
-            version,
-        ]
-        match_id, before = stored.pop(subject_id, (None, None))
-        if values == before:
-            continue
-        row = dict(zip(_STORED, values, strict=True), computed_at=now)
-        if match_id is None:
-            new.append({column.key: subject_id, **row})
-        else:
-            changed.append({"id": match_id, **row})
-    if new:
-        db.execute(insert(Match), new)
-    if changed:
-        db.execute(update(Match), changed)
-    if stored:  # answers about people who do not take part any more
-        db.execute(delete(Match).where(Match.id.in_([match_id for match_id, _ in stored.values()])))
-    summary.inserted += len(new)
-    summary.updated += len(changed)
-    summary.deleted += len(stored)
+    rows = [
+        {
+            column.key: subject_id,
+            "citizen_id": result.citizen_id,
+            "is_found": result.is_found,
+            "rule": result.rule,
+            "confidence": result.confidence,
+            "flags": list(result.flags),
+            "detail": result.detail,
+            "rules_version": version,
+        }
+        for subject_id, result in results.items()
+    ]
+    if db.get_bind().dialect.name == "postgresql":
+        table = Match.metadata.tables[Match.__tablename__]
+        new, changed = upsert_changed(db, table, column.key, rows, computed_at=now)
+    else:
+        new, changed = _compare_and_write(db, column, is_in_portion, rows, now)
+    summary.inserted += new
+    summary.updated += changed
+    known = db.scalars(select(column).where(is_in_portion))
+    if gone := [id_ for id_ in known if id_ not in results]:  # people who do not take part any more
+        db.execute(delete(Match).where(column.in_(gone)))
+        summary.deleted += len(gone)
+
+
+def _compare_and_write(
+    db: Session,
+    column: InstrumentedAttribute[int | None],
+    is_in_portion: ColumnElement[bool],
+    rows: list[dict[str, Any]],
+    now: datetime,
+) -> tuple[int, int]:
+    """`upsert_changed` for SQLite."""
+    query = select(Match).where(is_in_portion)
+    stored = {getattr(match, column.key): match for match in db.scalars(query)}
+    new = changed = 0
+    for row in rows:
+        match = stored.get(row[column.key])
+        if match is None:
+            db.add(Match(**row, computed_at=now))
+            new += 1
+        elif any(getattr(match, name) != value for name, value in row.items()):
+            for name, value in row.items():
+                setattr(match, name, value)
+            match.computed_at = now
+            changed += 1
+    db.flush()
+    return new, changed

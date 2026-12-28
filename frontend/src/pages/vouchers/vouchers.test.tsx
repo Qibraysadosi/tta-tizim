@@ -38,7 +38,7 @@ const doubtful: Match = {
   to_check: true,
   rule: "Q3",
   flags: ["tekshirib_koring"],
-  similarity: null,
+  similarity: 0.61, // of the full names: the surname is another one
   others: 0,
   has_same_phone: false,
   reason: null,
@@ -83,7 +83,15 @@ const counts: Counts = {
   found: 255,
   not_found: 62,
   to_check: 130,
+  several: 56,
   rules: { Q1: 60, Q2a: 3, Q2b: 1, Q3: 192 },
+};
+
+const rules: Schema<"MatchRules"> = {
+  added_since: "2026-08-01",
+  voucher_since: "2026-07-15",
+  q3_enabled: true,
+  q3_only_incomplete: false,
 };
 
 const meta: Schema<"Meta"> = {
@@ -94,6 +102,7 @@ const meta: Schema<"Meta"> = {
   operators: [],
   first_day: "2026-07-01",
   last_day: "2026-12-22",
+  has_work: true,
   freshness: [{ kind: "sheet", last_import_at: null, is_stale: true, limit_days: 7 }],
 };
 
@@ -103,6 +112,7 @@ const answer = (items: Row[], patch: Partial<Counts> = {}): Schema<"MatchPage"> 
   page: 1,
   page_size: 50,
   counts: { ...counts, ...patch },
+  rules,
 });
 
 /** Address of the API for what stands in the address of the page; the filters come first, then the page's own. */
@@ -114,14 +124,32 @@ const open = (answers: Record<string, Schema<"MatchPage">>, at = "/vaucher", rol
 
 const figures = () => screen.getAllByRole("radio", { name: /\d|—/ }).map((radio) => radio.closest("label")?.textContent);
 
+/** The sentence beside the button «Qoidalar». */
+const doubts = () => screen.getByRole("button", { name: "Qoidalar" }).previousElementSibling?.textContent;
+
 describe("the table", () => {
   test("says at once how many are there and how many of them need a look", () => {
     open({ [path("subject=leads")]: answer([shoira, xurshid]) });
     expect(figures()).toEqual(["317Jami", "255Bor", "62Yo'q", "130Tekshirib ko'ring"]);
-    expect(screen.getByText("«Bor» deyilgan 255 tadan 130 tasini tekshirib ko'ring.")).toBeInTheDocument();
+    expect(doubts()).toBe("«Bor» deyilgan 255 tadan 130 tasini tekshirib ko'ring, yana 56 tasida bir nechta nomzod bor.");
+    // Only 69 are certain: 255 without those to be checked and those with several candidates
     expect(
-      screen.getByRole("img", { name: "Bor: 125, bor, lekin tekshirib ko'ring: 130, yo'q: 62" }),
+      screen.getByRole("img", {
+        name: "Bor: 69, bor, lekin bir nechta nomzod: 56, bor, lekin tekshirib ko'ring: 130, yo'q: 62",
+      }),
     ).toBeInTheDocument();
+  });
+
+  test("says only what there is to say about the doubtful ones", () => {
+    const say = (patch: Partial<Counts>) => {
+      const { unmount } = open({ [path("subject=leads")]: answer([shoira], patch) });
+      const text = doubts();
+      unmount();
+      return text;
+    };
+    expect(say({ several: 0 })).toBe("«Bor» deyilgan 255 tadan 130 tasini tekshirib ko'ring.");
+    expect(say({ to_check: 0 })).toBe("«Bor» deyilgan 255 tadan 56 tasida bir nechta nomzod bor.");
+    expect(say({ to_check: 0, several: 0 })).toBe("");
   });
 
   test("a phone shows name, number, course, answer, rule and mark of everybody", () => {
@@ -183,7 +211,9 @@ describe("one row, opened", () => {
     open({ [path("subject=leads")]: answer([shoira]) }, at(shoira.id));
     const window = screen.getByRole("dialog", { name: "Vohidova Shoira" });
     expect(
-      within(window).getByText("Shu ismli odam belgilangan sanadan keyin tanlangan kursga vaucher olgan, lekin familiyasi boshqa."),
+      within(window).getByText(
+        "Tanlangan kursga 2026-yil 15-iyuldan boshlab vaucher olganlar orasida shu ismli odam bor, lekin familiyasi boshqa.",
+      ),
     ).toBeInTheDocument();
     const cells = within(within(window).getByRole("table")).getAllByRole("row").map((row) => [...row.children].map((cell) => cell.textContent));
     expect(cells).toEqual([
@@ -218,6 +248,18 @@ describe("one row, opened", () => {
     expect(window).toHaveTextContent("+998 00 *** ** 74");
     expect(within(window).queryByRole("table")).not.toBeInTheDocument();
     expect(within(window).getAllByRole("link").map((link) => link.textContent)).toEqual(["Lid kartochkasini ochish"]);
+  });
+
+  test.each<[string, Partial<Match>, string]>([
+    ["the full name is only alike", { rule: "Q1", similarity: 0.92 }, "o'xshash, bir xil emas"],
+    ["the phone is the same, the first name has an ending", { rule: "Q2a", similarity: null }, "o'xshash, bir xil emas"],
+    ["the only person with this first name", { rule: "Q2b", similarity: null }, "ismi mos, familiyasi yozilmagan"],
+    ["the first name on this course", { rule: "Q3", similarity: null }, "ismi mos, familiyasi yozilmagan"],
+    ["another surname", { rule: "Q3", similarity: 0.61 }, "familiyasi boshqa"],
+  ])("what the names have in common: %s", (_, patch, verdict) => {
+    open({ [path("subject=leads")]: answer([{ ...shoira, match: { ...doubtful, ...patch } }]) }, at(shoira.id));
+    const names = within(screen.getByRole("dialog")).getAllByRole("rowheader")[0];
+    expect(names).toHaveTextContent(`F.I.Sh.${verdict}`);
   });
 
   test("a difference is no warning when the full name was the same", () => {
@@ -259,6 +301,26 @@ test("the rules are explained with the number of people each of them has found",
     "Q2Lidda faqat ism yozilgan4 ta",
     "Q3Shu kursda shu ismli odam192 ta",
   ]);
+  expect(within(help).getByText(/^Tizimga 2026-yil 1-avgustdan boshlab qo'shilganlar/)).toBeInTheDocument();
+  expect(within(help).getByText(/^Lid tanlagan kursga 2026-yil 15-iyuldan boshlab vaucher olganlar/)).toBeInTheDocument();
+  expect(within(help).getByText(/^Telefoni mos kelmagan yoki ismi ozgina boshqacha yozilgan bo'lsa/)).toBeInTheDocument();
+  expect(within(help).getByText(/^Familiyasi boshqa yoki telefoni mos kelmagan bo'lsa/)).toBeInTheDocument();
+});
+
+test("the help follows the switches of the third rule", async () => {
+  const say = async (patch: Partial<Schema<"MatchRules">>) => {
+    const page = { ...answer([shoira]), rules: { ...rules, ...patch } };
+    const { unmount } = open({ [path("subject=leads")]: page });
+    await userEvent.click(screen.getByRole("button", { name: "Qoidalar" }));
+    const text = screen.getAllByRole("listitem").at(-1)?.textContent ?? "";
+    unmount();
+    return text;
+  };
+  expect(await say({ q3_enabled: false })).toContain("Bu qoida sozlamada o'chirib qo'yilgan.");
+  const narrow = await say({ q3_only_incomplete: true });
+  expect(narrow).toContain("Faqat familiyasi yozilmagan lidlar uchun.");
+  expect(narrow).toContain("Telefoni mos kelmagan bo'lsa, yonida «tekshirib ko'ring» turadi");
+  expect(narrow).not.toContain("Familiyasi boshqa");
 });
 
 describe("nothing to show", () => {
@@ -268,7 +330,7 @@ describe("nothing to show", () => {
     unmount();
     return text;
   };
-  const NOBODY = { total: 0, found: 0, not_found: 0, to_check: 0 };
+  const NOBODY = { total: 0, found: 0, not_found: 0, to_check: 0, several: 0 };
 
   test("every empty list says why", () => {
     expect(nothing("subject=leads&result=check", "/vaucher?result=check", { to_check: 0 })).toBe("Tekshiriladigan qator yo'q");
@@ -281,7 +343,7 @@ describe("nothing to show", () => {
   });
 
   test("without a voucher list there are no answers, not even a no", () => {
-    const unknown = { found: null, not_found: null, to_check: null, rules: null };
+    const unknown = { found: null, not_found: null, to_check: null, several: null, rules: null };
     open({ [path("subject=leads")]: answer([{ ...shoira, match: null }], unknown) }, "/vaucher", "admin");
     expect(screen.getByRole("heading", { name: "Vaucher ro'yxati yuklanmagan" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Import sahifasini ochish" })).toBeInTheDocument();
@@ -303,7 +365,7 @@ test("the Excel file has exactly what the screen shows", async () => {
   vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
 
   open(
-    { [path("subject=leads&result=check&q=ali", "from=2026-12-22&to=2026-12-22&course_id=3")]: answer([shoira]) },
+    { [path("subject=leads&result=check&q=ali", "from=2026-12-22&to=2026-12-22&course_id=3&operator_id=5")]: answer([shoira]) },
     "/vaucher?period=today&course_id=3&operator_id=5&result=check&q=ali",
   );
   await userEvent.click(screen.getByRole("button", { name: "Excel" }));
@@ -315,7 +377,7 @@ test("the Excel file has exactly what the screen shows", async () => {
     course_id: [3],
     district_id: [],
     source_id: [],
-    operator_id: [],
+    operator_id: [5],
     subject: "leads",
     result: "check",
     q: "ali",

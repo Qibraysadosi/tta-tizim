@@ -11,11 +11,12 @@ import re
 from collections import Counter
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, timedelta
 from functools import partial
 from itertools import islice, pairwise
 from typing import Any
 
+from app.core.clock import local_today
 from app.services.importers.base import ImportFailed
 from app.services.importers.cells import Cell, Row, as_text, names_a_day, parse_date, parse_number
 from app.services.importers.files import Sheet, open_sheets
@@ -57,6 +58,11 @@ _PRIVATE = re.compile(
 _PERSONAL_NUMBER = re.compile(
     r"\b[a-z]{2} ?\d{7}\b|\b[1-6] ?(0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])(\d ?){8}\d\b"
 )
+# And the form of a date of birth. Nobody applied, learned or advertised that long ago, and "15.03.98" is read
+# as 2098. A number is a year only below a title that says so: "Yili".
+BIRTH_AGE = timedelta(days=15 * 365)
+_YEAR_TITLE = re.compile(r"\b(yil|god|year)")
+_YEAR = re.compile(r"(19[3-9]|20[0-3])\d")
 _TOTAL = re.compile(
     r"\W*(jami|umumiy|жами|умумий|итого|всего|total)(\s+(soni|сони|summa|сумма))?"
     r"\W*\d*\W*(ta|та|nafar|нафар)?\W*",
@@ -246,9 +252,7 @@ def read_table(sheet: Sheet, hints: Hints = (), in_title: str = "") -> Table | N
     above = (cell for row in rows[: head.start] for cell in row)
     header_rows = tuple(rows[head.start : head.end])
     peeked = tuple(row for row in rows[head.end :] if _is_data(row, header_rows))
-    headers = [
-        h for h in _headers(_name_parts(head.cells, peeked)) if not _holds_personal_numbers(peeked, h.index)
-    ]
+    headers = [h for h in _headers(_name_parts(head.cells, peeked)) if not _is_private(peeked, h)]
     titles = tuple(cell[:MAX_TITLE] for cell in above if isinstance(cell, str))
     stated = {}
     if in_title:
@@ -290,11 +294,22 @@ def _have_words(rows: Sequence[Row], column: int, at_most: int) -> bool:
     return sum(_is_label(cell) and len(as_text(cell).split()) <= at_most for cell in cells) * 2 > len(rows)
 
 
-def _holds_personal_numbers(rows: Sequence[Row], column: int) -> bool:
-    cells = [
-        normalize_text(as_text(row[column])) for row in rows if column < len(row) and row[column] is not None
-    ]
-    return sum(_PERSONAL_NUMBER.search(cell) is not None for cell in cells) * 2 > len(cells)
+def _is_private(rows: Sequence[Row], header: Header) -> bool:
+    """Do most cells hold numbers of identity documents, or most of them dates of birth?"""
+    column = header.index
+    cells = [row[column] for row in rows if column < len(row) and row[column] is not None]
+    has_years = _YEAR_TITLE.search(header.key) is not None
+    numbers = sum(_PERSONAL_NUMBER.search(normalize_text(as_text(cell))) is not None for cell in cells)
+    births = sum(_is_birth(cell, has_years=has_years) for cell in cells)
+    return max(numbers, births) * 2 > len(cells)
+
+
+def _is_birth(cell: Cell, *, has_years: bool) -> bool:
+    text, today = as_text(cell), local_today()
+    if text.isdecimal():  # otherwise an amount such as 25 000 would be a day of 1968
+        return has_years and _YEAR.fullmatch(text) is not None and int(text) < (today - BIRTH_AGE).year
+    day = parse_date(cell) if isinstance(cell, str | date) else None
+    return day is not None and abs(day - today) > BIRTH_AGE
 
 
 def _headers(cells: Row) -> tuple[Header, ...]:

@@ -8,7 +8,7 @@ import { t } from "@/i18n";
 
 /** Is this person in the voucher system, and why does the panel think so? */
 export function VoucherAnswer({ detail }: { detail: Schema<"LeadDetail"> }) {
-  const { lead, phones, extra_courses: extraCourses, match } = detail;
+  const { lead, phones, extra_courses: extraCourses, match, rules } = detail;
   if (match === null) {
     return (
       <Card title={t("leads.voucher")}>
@@ -33,7 +33,7 @@ export function VoucherAnswer({ detail }: { detail: Schema<"LeadDetail"> }) {
         </span>
       }
     >
-      <p>{explainMatch(match).join(" ")}</p>
+      <p>{explainMatch(match, rules).join(" ")}</p>
       {match.citizen && (
         <div className="mt-4 space-y-3">
           <SideBySide title={t("leads.on_card")} person={person} match={match} citizen={match.citizen} />

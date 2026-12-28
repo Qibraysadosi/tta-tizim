@@ -259,7 +259,7 @@ function OperatorTargets({ unknown, onPick, isBusy }: OperatorTargetsProps) {
           value={name}
           maxLength={120}
           hint={t("settings.unknown.new_operator.text")}
-          error={isNamed ? null : t("settings.empty_name")}
+          error={isNamed ? null : t("settings.empty_person")}
           onChange={(event) => setName(event.target.value)}
         />
         <Button type="submit" variant="primary" className="w-full" busy={isBusy}>

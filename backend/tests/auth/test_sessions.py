@@ -256,6 +256,13 @@ def test_password_change(client: TestClient, db: Session, add_user: AddUser, tra
         ("", (400, "password_too_short", {"min_length": 8})),
         ("aziza.sinova", (400, "password_equals_login", {})),
         ("Aziza.Sinova", (400, "password_equals_login", {})),
+        ("Aziza.Sinova1!", (400, "password_too_simple", {})),  # contains the login
+        ("12345678", (400, "password_too_simple", {})),
+        ("+998 00 123-45-67", (400, "password_too_simple", {})),
+        ("01.02.1999", (400, "password_too_simple", {})),
+        ("aaaaaaaa", (400, "password_too_simple", {})),
+        ("Qwerty123", (400, "password_too_simple", {})),
+        ("PAROL-2026!", (400, "password_too_simple", {})),
     ],
 )
 def test_password_policy(
@@ -270,8 +277,9 @@ def test_password_policy(
     assert sign_in(client, "aziza.sinova").status_code == 200
 
 
-def test_eight_characters_are_enough(client: TestClient, add_user: AddUser) -> None:
-    assert change_password(client, add_user(), new="8-belgi!").status_code == 204
+@pytest.mark.parametrize("new", ["8-belgi!", "parol-bahor-gul", "k7mw-3xqd-9fzt-hc2v", "олма-анор-7"])
+def test_password_that_is_good_enough(client: TestClient, add_user: AddUser, new: str) -> None:
+    assert change_password(client, add_user(), new=new).status_code == 204
 
 
 def test_wrong_current_password_counts_as_a_failed_sign_in(

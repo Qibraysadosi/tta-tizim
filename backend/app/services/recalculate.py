@@ -7,8 +7,9 @@ the imports themselves. The result is the same as if the files were imported wit
     request()   part of the change: notes in the database which results no longer fit
     run()       the background job: takes up everything noted so far, in one transaction
 
-Until that transaction ends all pages show the old numbers, never a mixture. When it fails or the server
-stops, the numbers stay old, the note stays, and `State` tells the page to offer a new start.
+Until that transaction ends all pages show the old numbers, never a mixture. When the server stops, the note
+stays, and `on_startup` begins again. When the job fails, the numbers stay old and `State` tells the page to
+offer a new start.
 
 Some things only the next upload of the file can do: read messages that were no card, find the group of
 citizens who did not count as ours, and join two rows that were told apart because of their courses.
@@ -39,6 +40,7 @@ from app.models import (
     ImportBatch,
     Lead,
     LeadEvent,
+    Match,
     Setting,
     SheetEnrollment,
     VoucherCitizen,
@@ -53,13 +55,16 @@ from app.services.importers.service import exclude_other_processes, exclusive
 from app.services.leads_card import guess_source, parse_card, place_words
 from app.services.leads_state import refresh_leads
 from app.services.leads_writer import LeadDraft, LeadWriter
-from app.services.matching import recompute_matches
+from app.services.matching import recompute_matches, rules_version
 from app.services.metrics.daily import rebuild_daily
 
 logger = logging.getLogger(__name__)
 
 # The state lives beside the settings, under a key that `load_settings` does not read.
 STATE_KEY = "recalculation"
+# The job itself may be what has stopped the server, for want of memory. Begun again and again it would never
+# let the panel come up; after so many starts in a row only the button on the settings page is left.
+MAX_RESTARTS = 3
 
 # Jobs live in the memory of the process: nobody finishes what another process has promised or begun.
 _PROCESS = secrets.token_hex(8)
@@ -100,6 +105,7 @@ class State(BaseModel):
     started_at: datetime | None = None
     finished_at: datetime | None = None  # of the last job that succeeded
     failure: str | None = None
+    restarts: int = 0  # how often in a row it was begun again after a stop of the server
 
     @property
     def changes(self) -> list[Change]:
@@ -138,7 +144,7 @@ def request(db: Session, *changes: Change) -> None:
     if not _is_working.is_set():  # what is marked as running was cut off by a restart
         state.pending, state.running = state.changes, []
     state.pending = sorted({*state.pending, *changes})
-    state.process, state.failure = _PROCESS, None
+    state.process, state.failure, state.restarts = _PROCESS, None, 0
     row.value = state.model_dump(mode="json")
 
 
@@ -158,6 +164,37 @@ def _reserve_state(db: Session) -> tuple[Setting, State]:
 
 
 # --- The job ----------------------------------------------------------------------------------------------
+
+
+def on_startup(sessions: sessionmaker[Session]) -> threading.Thread | None:
+    """Finish what the last stop of the server has cut off, and look everybody up again when an update has
+    brought other matching rules; nobody would think of either. To be called once when the application starts.
+    Requests are not kept waiting: the job runs beside them, in the thread that is returned.
+    """
+    with sessions() as db:
+        state = read_state(db)
+        if state.error == "interrupted" and state.restarts < MAX_RESTARTS:
+            row, state = _reserve_state(db)
+            state.pending, state.running = state.changes, []
+            state.process, state.failure, state.restarts = _PROCESS, None, state.restarts + 1
+            row.value = state.model_dump(mode="json")
+            logger.warning(
+                "A recalculation was interrupted, it starts again (%s of %s)", state.restarts, MAX_RESTARTS
+            )
+        elif not state.changes and _has_answers_of_older_rules(db):
+            request(db, Change.MATCHING)
+            logger.info("The matching rules of this version are new, everybody is looked up again")
+        else:
+            return None
+        db.commit()
+    job = threading.Thread(target=run, args=(sessions,), name="recalculation", daemon=True)
+    job.start()
+    return job
+
+
+def _has_answers_of_older_rules(db: Session) -> bool:
+    version = rules_version(load_settings(db).matching)
+    return db.scalar(select(Match.id).where(Match.rules_version != version).limit(1)) is not None
 
 
 def run(sessions: sessionmaker[Session]) -> None:
@@ -191,7 +228,7 @@ def _run(db: Session) -> None:
         exclude_other_processes(db)
         recompute(db, changes)
         row, state = _reserve_state(db)
-        state.running, state.finished_at = [], utc_now()
+        state.running, state.finished_at, state.restarts = [], utc_now(), 0
     except Exception as error:
         db.rollback()
         # Where the program failed, without the message: it may quote names and phones.

@@ -29,6 +29,8 @@ Texnik tomondan cheklov yo'q: panel tashqi bulut xizmatlariga bog'lanmagan, hamm
 | Protsessor | 1 yadro | 2 yadro |
 | Disk | 10 GB bo'sh joy | 20 GB |
 
+Protsessor eng ko'p katta faylni yuklash paytida ishlaydi. 50 000 qatorli ro'yxat GitHub'ning sinov serverida 14–54 soniyada yuklandi; bir yadroli yoki sekinroq serverda ko'proq vaqt ketadi. Yuklash fonda boradi, sahifalar shu payt ham ochiladi.
+
 Yana: serverga ulangan domen yoki subdomen, masalan `panel.sizning-domen.uz`. Botlar turgan serverga ham o'rnatsa bo'ladi: panel ularga tegmaydi.
 
 Buyruqlar `root` foydalanuvchi uchun yozilgan. Serverga boshqa nom bilan kirsangiz (masalan `ubuntu`), avval `sudo -i` deb yozing.
@@ -169,11 +171,9 @@ Panelga `http://` orqali kirmang: kirish cookie'si faqat HTTPS orqali yuboriladi
 ## 4. Birinchi kirish va birinchi fayllar
 
 1. Login va parolingiz bilan kiring.
-2. **Import** sahifasida fayllarni shu tartibda yuklang: Telegram kanali va guruh eksporti → «Kursga yozilganlar» → vaucher ro'yxati → davomat → reklama sarfi. Har bir faylni qayerdan va qanday olish — [IMPORT.md](IMPORT.md) va [IMPORT-TELEGRAM.md](IMPORT-TELEGRAM.md) da.
-3. **Sozlamalar** da tanilmagan kurs va tumanlarni lug'atga qo'shing, izoh yozgan odamlarni operator qilib belgilang.
-4. Xodimlarga hisob oching: Sozlamalar → Foydalanuvchilar. Har kimga o'z logini bo'lsin.
+2. Qo'llanmadagi [«Birinchi kun»](QOLLANMA.md#birinchi-kun) ni boshidan oxirigacha bajaring. Tartibi muhim: avval sozlamalar, keyin fayllar. Kartochka so'zlari birinchi fayldan oldin to'g'rilanmasa, lidlarning bir qismi chala o'qiladi.
 
-Kundalik ishlatish — [QOLLANMA.md](QOLLANMA.md).
+Kundalik ishlatish ham shu [qo'llanmada](QOLLANMA.md).
 
 ## 5. Zaxira nusxa
 
@@ -224,7 +224,7 @@ sh deploy/restore.sh backups/baza_2026-12-22_03-00-00.dump
 3. Panel bir-ikki daqiqaga to'xtaydi: hozirgi holatdan ham nusxa olinadi (`baza_…_tiklashdan-oldin.dump`) va ma'lumot almashadi. Panel tiklangan ma'lumot bilan ishga tushmasa yoki aloqa uzilsa, oldingisi o'zi qaytadi.
 4. Adashib tiklagan bo'lsangiz, oxirgi qatorda oldingi holatga qaytish buyrug'i tayyor turadi.
 
-Tiklangach, **Sozlamalar → Foydalanuvchilar** ni qarab chiqing: nusxa olingandan keyin o'chirilgan hisob yana ochiq, almashtirilgan parol esa yana eskisi bo'ladi.
+Tiklangach, hamma qaytadan kiradi. **Sozlamalar → Foydalanuvchilar** va **API tokenlar** ni qarab chiqing: nusxa olingandan keyin o'chirilgan hisob va to'xtatilgan token yana ishlaydi, almashtirilgan parol esa yana eskisi bo'ladi. Ularni qaytadan yoping.
 
 Zaxira ishlashini bilishning yagona yo'li — tiklab ko'rish. Oyda bir marta sinab ko'ring.
 

@@ -23,7 +23,7 @@ export function NoPrices({ reason, filters }: NoPricesProps) {
   const canImport = useCan()("import");
   const { from, to, ids, update } = filters;
 
-  const message = (key: "source" | "unknown_course" | "course" | "period", action: ReactNode) => (
+  const message = (key: "source" | "unknown_course" | "course" | "period" | "leads", action: ReactNode) => (
     <Card>
       <EmptyState
         icon="ads"
@@ -49,13 +49,12 @@ export function NoPrices({ reason, filters }: NoPricesProps) {
       ? message("unknown_course", remove("course", "ads.any_course"))
       : message("source", remove("source", "ads.any_source"));
   }
-  if (ids.course.length > 0) return message("course", remove("course", "ads.any_course"));
-  return message(
-    "period",
-    canImport && (
-      <Link to="/import" className={buttonClass("secondary")}>
-        {t("empty.open_import")}
-      </Link>
-    ),
+  const toImport = canImport && (
+    <Link to="/import" className={buttonClass("secondary")}>
+      {t("empty.open_import")}
+    </Link>
   );
+  if (reason === "leads_not_loaded") return message("leads", toImport);
+  if (ids.course.length > 0) return message("course", remove("course", "ads.any_course"));
+  return message("period", toImport);
 }

@@ -33,4 +33,8 @@ class Meta(BaseModel):
     operators: list[Option] = Field(description="An operator gets only himself")
     first_day: date | None = Field(description="Day of the first lead; null without any leads")
     last_day: date | None
+    has_work: bool = Field(
+        description="false: no reaction or comment was ever loaded, so nothing is known about the work of "
+        "the operators. They come with a file of their own, the history of the discussion group"
+    )
     freshness: list[SourceFreshness]

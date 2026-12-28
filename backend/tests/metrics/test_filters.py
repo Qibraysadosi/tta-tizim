@@ -2,20 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Lead
+from app.models import Lead, LeadEvent
 from app.models.enums import LeadStatus, ParseState, SourceCode
 from app.services.metrics.filters import (
     MAX_DAYS,
     UNKNOWN,
     Filters,
+    answer_conditions,
     change,
+    event_conditions,
     lead_conditions,
     nothing_arrived,
     share,
@@ -85,6 +87,49 @@ def test_period_to_compare_with(first: str, last: str, previous: tuple[str, str]
 
 
 @pytest.mark.parametrize(
+    ("first", "last", "as_of", "until"),
+    [
+        # Tuesday 22 December, 15:00. A period of a week, a week that has just begun, a day.
+        ("2026-12-16", "2026-12-22", "2026-12-22 15:00", "2026-12-15 15:00"),
+        ("2026-12-21", "2026-12-22", "2026-12-22 15:00", "2026-12-15 15:00"),
+        ("2026-12-22", "2026-12-22", "2026-12-22 15:00", "2026-12-15 15:00"),
+        # The export is two days old: both periods stop two days before their end.
+        ("2026-12-16", "2026-12-22", "2026-12-20 18:00", "2026-12-13 18:00"),
+        # In Tashkent it is the 22nd already, in UTC still the 21st.
+        ("2026-12-22", "2026-12-22", "2026-12-22 00:30", "2026-12-15 00:30"),
+        # The period is over, or the data end before it: whole days.
+        ("2026-12-14", "2026-12-20", "2026-12-21 09:00", None),
+        ("2026-12-22", "2026-12-22", "2026-12-21 23:59", None),
+        ("2026-12-16", "2026-12-22", None, None),
+    ],
+)
+def test_like_is_compared_with_like(first: str, last: str, as_of: str | None, until: str | None) -> None:
+    def moment(text: str | None) -> datetime | None:
+        return tashkent(*text.split()) if text else None
+
+    filters = Filters(date.fromisoformat(first), date.fromisoformat(last))
+    before = filters.previous(moment(as_of))
+    assert before.until == moment(until)
+    assert (before.first, before.last) == (filters.previous().first, filters.previous().last)
+
+
+def test_until_ends_leads_work_and_answers(db: Session) -> None:
+    """It is part of the period: what happened at this very moment still counts."""
+    early, late = tashkent(DAY, "10:00"), tashkent(DAY, "14:00")
+    for name, received, answered in (("a", early, "12:00"), ("b", early, "12:01"), ("c", late, "14:30")):
+        lead = make_lead(db, external_id=name, received_at=received)
+        make_event(db, lead, occurred_at=tashkent(DAY, answered))
+        lead.first_response_at = tashkent(DAY, answered)
+    db.flush()
+    noon = Filters(DAY, DAY, until=tashkent(DAY, "12:00"))
+    assert _letters(db, noon) == "ab"
+    work = select(Lead.external_id).join(LeadEvent, LeadEvent.lead_id == Lead.id)
+    assert db.scalars(work.where(*event_conditions(noon))).all() == ["a"]
+    assert db.scalars(select(Lead.external_id).where(*answer_conditions(noon))).all() == ["a"]
+    assert _letters(db, Filters(DAY, DAY, until=late)) == "abc"
+
+
+@pytest.mark.parametrize(
     ("part", "whole", "expected"),
     [(1, 4, 0.25), (0, 5, 0.0), (0, 0, None), (3, 0, None), (3, None, None), (None, 5, None)],
 )
@@ -129,7 +174,7 @@ def test_course_district_and_source(db: Session) -> None:
     make_lead(db, external_id="d", raw_course="ingliz tili", district_id=yunusobod)
     make_lead(db, external_id="e", course_id=smm, raw_district="metro oldi")
 
-    def pick(**values: tuple[int, ...]) -> str:
+    def pick(**values: Any) -> str:
         return _letters(db, Filters(DAY, DAY, **values))
 
     assert pick() == "abcde"

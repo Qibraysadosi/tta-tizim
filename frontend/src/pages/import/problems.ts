@@ -21,10 +21,13 @@ export interface ProblemGroup {
 const REFUSED = new Set([
   "no_name_and_phone",
   "no_name",
+  "only_name",
   "name_shortened",
   "no_group",
   "student_ambiguous",
   "student_repeated",
+  "number_of_another",
+  "sheet_copied",
   "month_unknown",
   "days_missing",
   "telegram_bad_message",
@@ -34,7 +37,15 @@ const REFUSED = new Set([
   "spend_invalid",
   "currency_conflict",
 ]);
-const ACCEPTED = new Set(["phone_invalid", "name_unreadable", "same_days_twice", "currency_invalid", "number_invalid"]);
+const ACCEPTED = new Set([
+  "phone_invalid",
+  "name_unreadable",
+  "similar_student",
+  "only_absences",
+  "same_days_twice",
+  "currency_invalid",
+  "number_invalid",
+]);
 
 function isRefused(code: string, kind: ImportKind): boolean | null {
   if (REFUSED.has(code)) return true;
@@ -46,7 +57,17 @@ function isRefused(code: string, kind: ImportKind): boolean | null {
 const text = (value: unknown): string => (typeof value === "string" || typeof value === "number" ? String(value) : "");
 
 /** Columns that the code itself names already: "Sanani o'qib bo'lmadi" of a day needs no "kun". */
-const NAMED_BY_CODE = new Set(["name", "phone", "day", "hours", "group", "campaign", "spend", "currency"]);
+const NAMED_BY_CODE = new Set([
+  "name",
+  "phone",
+  "day",
+  "hours",
+  "group",
+  "application_no",
+  "campaign",
+  "spend",
+  "currency",
+]);
 
 function describe({ code, column }: RowProblem): string {
   const key = `import.row.${code}`;

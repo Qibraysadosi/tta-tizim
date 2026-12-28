@@ -14,7 +14,7 @@ from app.api.errors import ApiError
 from app.core.permissions import Permission
 from app.db.session import get_sessionmaker
 from app.models import User
-from app.schemas.settings import FieldProblem, Recalculation, SectionName
+from app.schemas.settings import FieldProblem, Recalculation, SectionName, SectionRefusal
 from app.services import audit, recalculate
 from app.services.app_settings import SECTIONS, AppSettings, load_settings, save_section
 from app.services.dictionary_admin import wait_for_other_edits
@@ -79,7 +79,12 @@ def _section_schema() -> dict[str, Any]:
     return {"requestBody": {"content": {"application/json": {"schema": {"anyOf": models}}}}}
 
 
-@router.put("/{section}", summary="Change one section", openapi_extra=_section_schema())
+@router.put(
+    "/{section}",
+    summary="Change one section",
+    openapi_extra=_section_schema(),
+    responses={422: {"model": SectionRefusal, "description": "Values that do not fit"}},
+)
 def update_section(section: SectionName, values: dict[str, Any], edit: Editing) -> AppSettings:
     """Fields that are left out stay as they are. Answers with all sections.
 

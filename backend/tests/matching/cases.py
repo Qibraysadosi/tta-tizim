@@ -61,7 +61,7 @@ CASES = (
         (citizen(1, "Каримова Дилноза", A, course=MASSAJ, added=D1 - DAY, voucher=D2 - DAY),),
         None,
     ),
-    Case("S5", (lead("Dilnoza", A),), (citizen(1, "Каримова Дилноза", B, added=D1 + DAY),), Q2B, 1),
+    Case("S5", (lead("Dilnoza", A),), (citizen(1, "Каримова Дилноза", B, added=D1 + DAY),), Q2B, 1, (CHECK,)),
     Case(
         "S6",
         (lead("Dilnoza", A, courses=[MASSAJ]),),
@@ -71,13 +71,14 @@ CASES = (
         ),
         None,
     ),
-    Case("S7", (lead("Dilnoza", courses=[BUXGALTERIYA]),), _TWO_IN_ACCOUNTING_AND_MASSAGE, Q3, 2),
+    Case("S7", (lead("Dilnoza", courses=[BUXGALTERIYA]),), _TWO_IN_ACCOUNTING_AND_MASSAGE, Q3, 2, (CHECK,)),
     Case(
         "S8",
         (lead("Dilnoza", courses=[BUXGALTERIYA]),),
         (citizen(1, "Каримова Дилноза", B, course=BUXGALTERIYA, added=D2, voucher=D2),),
         Q3,
         1,
+        (CHECK,),
     ),
     Case(
         "S9",
@@ -114,7 +115,7 @@ CASES = (
         Q1,
         1,
     ),
-    Case("S17", (lead("Dilnoza"),), (citizen(1, "Каримова Дилноза", B, added=D1 + DAY),), Q2B, 1),
+    Case("S17", (lead("Dilnoza"),), (citizen(1, "Каримова Дилноза", B, added=D1 + DAY),), Q2B, 1, (CHECK,)),
     Case(
         "S18",
         tuple(

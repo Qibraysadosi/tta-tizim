@@ -21,6 +21,10 @@ class CardDefects(Result):
     no_course: Defect = Field(description="Nothing is written")
     unknown_district: Defect
     no_district: Defect
+    without_course: Defect = Field(
+        description="Of the cards that could be read; as many as the lead list with `course_id=0` has"
+    )
+    without_district: Defect
     unrecognized: Defect = Field(description="The card could not be read at all")
     duplicates: Defect = Field(description="Repeated applications of the same person")
 

@@ -6,7 +6,7 @@ import { useIsWide } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { cx } from "@/lib/cx";
 import { formatDateTime } from "@/lib/format";
-import { type Batch, isRunning, isWaiting, questionOf, useHistory } from "./import/api";
+import { type Batch, isRunning, isWaiting, questionOf, useUnfinished } from "./import/api";
 import { nameOfKind } from "./import/describe";
 import { History } from "./import/History";
 import { SourceList } from "./import/SourceList";
@@ -34,19 +34,21 @@ export default function ImportPage() {
   );
 }
 
-/** Files that need an answer or are still being read: whoever closed the page finds them again here. */
+/** Files that need an answer, and files that are still being read: whoever closed the page finds them again here. */
 function Unfinished() {
-  // The first page of the history: files that wait are never older than a week.
-  const { data } = useHistory(1);
-  const files = data?.items.filter((batch) => isWaiting(batch) || isRunning(batch)) ?? [];
-  if (files.length === 0) return null;
-  const hasQuestions = files.some(isWaiting);
+  const files = useUnfinished().data?.items ?? [];
   return (
-    <Card
-      title={t(hasQuestions ? "import.waiting.title" : "import.waiting.running_title")}
-      note={hasQuestions && t("import.waiting.note")}
-      flush
-    >
+    <>
+      <FileList title={t("import.waiting.title")} note={t("import.waiting.note")} files={files.filter(isWaiting)} />
+      <FileList title={t("import.waiting.running_title")} files={files.filter(isRunning)} />
+    </>
+  );
+}
+
+function FileList({ title, note, files }: { title: string; note?: string; files: readonly Batch[] }) {
+  if (files.length === 0) return null;
+  return (
+    <Card title={title} note={note} flush>
       <ul className="border-t border-rule">
         {files.map((batch) => (
           <li key={batch.id} className="border-b border-rule last:border-b-0">

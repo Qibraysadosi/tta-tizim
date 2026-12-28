@@ -8,11 +8,12 @@ import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/Notice";
 import { EmptyState, QueryCards } from "@/components/ui/states";
-import { t } from "@/i18n";
+import { t, tn } from "@/i18n";
 import { formatDateTime, formatFileSize } from "@/lib/format";
 import { type BatchDetail, isTable, questionOf, useBatch } from "./api";
 import { fileOf } from "./chosen-file";
 import { nameOfKind } from "./describe";
+import { readAs } from "./facts";
 import { KindForm } from "./KindChoice";
 import { PartialQuestion } from "./PartialQuestion";
 import { Problems, Result } from "./Result";
@@ -102,7 +103,8 @@ function Content({ batch, upload }: ContentProps) {
   }
   if (status === "needs_mapping") {
     if (questionOf(batch) === "looks_partial" && !params.has("columns")) {
-      return <PartialQuestion batch={batch} onShowColumns={() => setParams({ columns: "1" })} />;
+      // `state`: the wizard counts how far it is from this page
+      return <PartialQuestion batch={batch} onShowColumns={() => setParams({ columns: "1" }, { state: { depth: 1 } })} />;
     }
     return <Wizard batch={batch} />;
   }
@@ -201,9 +203,10 @@ interface AgainProps extends ContentProps {
 function Again({ batch, upload, options, isPrimary = false, children }: AgainProps) {
   const file = fileOf(batch.id);
   const variant = isPrimary ? "primary" : "secondary";
+  const known: UploadOptions = { ...options, ...(batch.kind && { kind: batch.kind }) };
   if (file) {
     return (
-      <Button variant={variant} className="w-full sm:w-fit" onClick={() => void upload.start(file, options)}>
+      <Button variant={variant} className="w-full sm:w-fit" onClick={() => void upload.start(file, known)}>
         {children}
       </Button>
     );
@@ -213,7 +216,7 @@ function Again({ batch, upload, options, isPrimary = false, children }: AgainPro
       variant={variant}
       className="w-full sm:w-fit"
       onFiles={([chosen]) => {
-        if (chosen) void upload.start(chosen, options);
+        if (chosen) void upload.start(chosen, known);
       }}
     >
       {children}
@@ -228,6 +231,33 @@ const OtherFile = ({ variant }: { variant: "primary" | "secondary" }) => (
   </Link>
 );
 
+/**
+ * How the list was read, and a button that changes it. The answer is remembered for the next files: a list that was once
+ * called a part would never let anybody go, and nobody would notice.
+ */
+function ReadAs({ batch, upload }: ContentProps) {
+  const answer = readAs(batch.summary);
+  if (!answer || (!answer.isPart && (answer.gone === 0 || batch.kind === "attendance"))) return null;
+  const isAboutDays = batch.kind === "attendance";
+  const title = !answer.isPart ? "import.next.full" : isAboutDays ? "import.next.part.attendance" : "import.next.part";
+  const text = !answer.isPart
+    ? "import.next.full.text"
+    : isAboutDays
+      ? "import.next.part.text.attendance"
+      : "import.next.part.text";
+  return (
+    <Card title={t(title)}>
+      <p className="mb-3 max-w-prose text-ink-2">
+        {answer.isPart && answer.missing > 0 && `${tn("import.next.part.missing", answer.missing)} `}
+        {t(text)}
+      </p>
+      <Again batch={batch} upload={upload} options={{ remap: true, step: "questions" }}>
+        {t(fileOf(batch.id) ? "import.next.answer" : "import.next.remap")}
+      </Again>
+    </Card>
+  );
+}
+
 /** What usually follows a result: the next file, or the same one with the columns put right. */
 function Next({ batch, upload }: ContentProps) {
   return (
@@ -235,11 +265,13 @@ function Next({ batch, upload }: ContentProps) {
       <div className="px-4 lg:px-0">
         <OtherFile variant="primary" />
       </div>
+      <ReadAs batch={batch} upload={upload} />
       {isTable(batch.kind) && (
         <Card title={t("import.next.wrong")}>
           <p className="mb-3 max-w-prose text-ink-2">
             {t(batch.kind === "ads" ? "import.next.wrong.ads" : "import.next.wrong.text")}
           </p>
+          <p className="mb-3 max-w-prose text-small text-ink-3">{t("import.next.wrong.left")}</p>
           <Again batch={batch} upload={upload} options={{ remap: true }}>
             {t(fileOf(batch.id) ? "import.duplicate.remap" : "import.next.remap")}
           </Again>

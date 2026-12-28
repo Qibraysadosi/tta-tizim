@@ -23,7 +23,7 @@ export function Signers({ signers }: { signers: Schema<"Signers"> }) {
               <Icon name="alert" className="size-4 self-center" />
               {t("tabel.no_signer")}
               {canEdit && (
-                <Link to="/sozlamalar/tabel" className="-my-2 py-2 font-semibold underline underline-offset-2">
+                <Link to="/sozlamalar/tabel" className="-my-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
                   {t("tabel.open_settings")}
                 </Link>
               )}

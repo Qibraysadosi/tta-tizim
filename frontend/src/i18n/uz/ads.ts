@@ -1,6 +1,6 @@
 /** Page «Reklama»: every key starts with "ads.". */
 export const ads = {
-  "ads.covered": "Faqat {days} bo'yicha: qolgan kunlar reklama faylida yo'q.",
+  "ads.covered": "Faqat {days} bo'yicha: qolgan kunlarning reklama fayli yoki lidlari yuklanmagan.",
 
   // What one person cost, and by how many people the money was divided
   "ads.per_keladi": "Bitta «keladi» narxi",
@@ -8,9 +8,11 @@ export const ads = {
   "ads.per_voucher": "Bitta vaucher narxi",
   "ads.keladi": "{count} ta lid «keladi» holatida",
   "ads.no_keladi": "hali hech kim «keladi» holatida emas",
+  "ads.work_not_loaded": "muhokama guruhi yuklanmagan",
   "ads.leads": "{count} ta lid",
   "ads.no_leads": "bu kunlarda lid kelmagan",
   "ads.to_check": "{count} tasi tekshirilsin",
+  "ads.several": "{count} tasida bir nechta nomzod",
   "ads.no_voucher": "vaucher tizimida hech kim topilmadi",
   "ads.voucher_not_loaded": "vaucher ro'yxati yuklanmagan",
 
@@ -33,6 +35,9 @@ export const ads = {
   "ads.none.period.title": "Bu davr uchun reklama sarfi yo'q",
   "ads.none.period.text":
     "{days}: shu vaqtda reklama bo'lmagan yoki uning fayli hali yuklanmagan. Boshqa davrni tanlab ko'ring.",
+  "ads.none.leads.title": "Bu kunlarning lidlari hali yuklanmagan",
+  "ads.none.leads.text":
+    "{days}: reklama sarfi bor, lekin uni nechta lidga bo'lishni bilib bo'lmaydi. Telegram kanalini eksport qilib, yuklang.",
   "ads.none.course.title": "Bu kurs uchun reklama sarfi topilmadi",
   "ads.none.course.text":
     "Pul qaysi kursga ketgani kampaniya nomidan bilinadi. Shu davrda nomida bu kurs yozilgan kampaniya yo'q.",

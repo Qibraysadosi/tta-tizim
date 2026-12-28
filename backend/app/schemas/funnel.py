@@ -14,12 +14,16 @@ FunnelGroupBy = Literal[GroupBy.COURSE, GroupBy.DISTRICT, GroupBy.SOURCE]
 
 
 class FunnelStage(BaseModel):
-    """Leads at one stage. Every number is null when the stage needs a voucher list and none was imported."""
+    """Leads at one stage. Every number is null when what the stage is known from was never loaded: the work
+    of the operators for `processed` and `keladi`, a voucher list for the last three.
+    """
 
     stage: Stage
     count: int | None = Field(description="Reached this stage or a later one: never grows along the funnel")
     direct: int | None = Field(description="Meet the condition of this very stage")
-    step_share: float | None = Field(description="Part of the previous stage; null for the first one")
+    step_share: float | None = Field(
+        description="Part of the previous stage; null for the first one and after an unknown one"
+    )
     total_share: float | None = Field(description="Part of all leads")
     to_check: int | None = Field(
         description="Only for `voucher`: how many of them somebody should check, the rules were not sure"

@@ -6,7 +6,6 @@ sign-in: it is committed at once, because the limit on attempts counts the failu
 
 from __future__ import annotations
 
-import math
 from datetime import timedelta
 from typing import Any
 
@@ -34,6 +33,14 @@ from app.services import audit
 from app.services.telegram_auth import InitDataError, telegram_user_id
 
 MIN_PASSWORD_LENGTH = 8
+# What guessers try first, always with digits or signs around it: "Parol2026!", "qwerty123". The limit on
+# attempts leaves them about 500 a day from one address, enough for a list of such passwords.
+COMMON_PASSWORDS = frozenset(
+    {"admin", "administrator", "allah", "assalom", "bismillah", "iloveyou", "muhammad", "operator"}
+    | {"ozbekiston", "panel", "parol", "password", "qazwsx", "qwer", "qwert", "qwerty", "qwertyui"}
+    | {"qwertyuiop", "rahbar", "salom", "tashkent", "toshkent", "uzbekistan", "zxcvbnm"}
+)
+MIN_DIFFERENT_CHARACTERS = 5
 # A whole office may share one address, so an address is allowed more failures than a single login.
 IP_LIMIT_FACTOR = 5
 # Failures of one login from all addresses together: whoever has many addresses to guess from is stopped too.
@@ -42,6 +49,9 @@ LOGIN_LIMIT_FACTOR = 10
 KNOWN_ADDRESS_AGE = timedelta(days=90)
 # All sign-ins from the Mini App are counted under this name. It has capital letters, which no login has.
 MINI_APP = "Telegram Mini App"
+# Nobody can guess a signature of Telegram, so the trail keeps only so many lines about forgeries in a window.
+# With a line for each a stranger with thousands of addresses would fill the disk of the database.
+MAX_FORGERIES = 500
 # For these fields of a change request null is a value ("remove"), not "leave as it is".
 REMOVABLE = {"operator_id", "telegram_id"}
 
@@ -105,7 +115,8 @@ def sign_in_with_telegram(
             max_age=timedelta(minutes=settings.telegram_init_max_age_minutes),
         )
     except InitDataError as error:
-        if error.code == "telegram_data_invalid":  # an app left open for a day is not an attack
+        # An app left open for a day is not an attack.
+        if error.code == "telegram_data_invalid" and _are_forgeries_few(db, digest):
             audit.record(db, audit.LOGIN_FAILED, request=request, object_type="login", object_id=digest)
             db.commit()
         raise ApiError(401, error.code) from None
@@ -149,15 +160,15 @@ def _limit_attempts(db: Session, login_digest: str, ip: str | None, *, one_accou
     ]
     if one_account and last_success is None:
         counted.append((failures.where(same_login), limit * LOGIN_LIMIT_FACTOR))
+    audit.refuse_too_many(db, counted, window, "too_many_attempts")
 
-    # A limit of N is used up when there is an N-th newest failure; that one has to leave the window first.
-    decisive = [db.scalar(query.offset(allowed - 1).limit(1)) for query, allowed in counted]
-    blocking = [moment for moment in decisive if moment]
-    if blocking:
-        seconds = math.ceil((max(blocking) + window - now).total_seconds())
-        raise ApiError(
-            429, "too_many_attempts", headers={"Retry-After": str(seconds)}, retry_after_seconds=seconds
-        )
+
+def _are_forgeries_few(db: Session, digest: str) -> bool:
+    lately = AuditLog.at > utc_now() - timedelta(minutes=get_settings().login_window_minutes)
+    recorded = select(AuditLog.id).where(
+        AuditLog.action == audit.LOGIN_FAILED, AuditLog.object_id == digest, lately
+    )
+    return db.scalar(recorded.offset(MAX_FORGERIES - 1).limit(1)) is None
 
 
 def user_from_token(db: Session, token: str | None, kind: TokenKind) -> User | None:
@@ -195,8 +206,17 @@ def _set_password(user: User, password: str) -> None:
         raise ApiError(400, "password_too_short", min_length=MIN_PASSWORD_LENGTH)
     if password.lower() == user.login:
         raise ApiError(400, "password_equals_login")
+    if _is_easy_to_guess(password.lower(), user.login):
+        raise ApiError(400, "password_too_simple")
     user.password_hash = hash_password(password)
     user.token_version += 1
+
+
+def _is_easy_to_guess(password: str, login: str) -> bool:
+    """Without letters it is mostly a birthday or a phone number, which others know."""
+    letters = "".join(filter(str.isalpha, password))
+    is_monotonous = len(set(password)) < MIN_DIFFERENT_CHARACTERS
+    return not letters or is_monotonous or letters in COMMON_PASSWORDS or login in password
 
 
 # --- User management ----------------------------------------------------------------------------------
@@ -246,11 +266,13 @@ def update_user(
         _check_operator(db, changes.get("role", user.role), changes.get("operator_id", user.operator_id))
     _check_admin_rights(db, user, changes, actor)
 
+    # Whoever holds a lost phone has to be out at once, not when the access token of the Mini App expires.
+    loses_telegram = "telegram_id" in changes and user.telegram_id is not None
     for name, value in changes.items():
         setattr(user, name, value)
     if data.password is not None:
         _set_password(user, data.password)
-    if changes.get("is_active") is False:
+    if changes.get("is_active") is False or loses_telegram:
         user.token_version += 1
     if "telegram_id" in changes:
         _check_way_in(user)

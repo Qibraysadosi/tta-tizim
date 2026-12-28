@@ -1,4 +1,4 @@
-/** Page 7, Guruhlar va davomat: four lists, the reasons in words, and the page of one group. */
+/** Page 7, Guruhlar va davomat: its lists, the reasons in words, and the page of one group. */
 import type { Page } from "@playwright/test";
 import type { components } from "../../src/api/schema";
 import { expect, isPhone, signIn, test } from "../support/demo";
@@ -25,15 +25,24 @@ const names = (page: Page, list: string) =>
     ? page.getByRole("list", { name: list }).locator("li > div:last-child > div:first-child > div:first-child").allTextContents()
     : page.getByRole("table", { name: list }).locator("tbody td:first-child").allTextContents();
 
-test("the four figures are those of the API, and a group opens with all its students", async ({ page }) => {
+test("the figures are those of the API, and a group opens with all its students", async ({ page }) => {
   const api = await signIn(page, "rahbar");
   const active = await api.get<GroupPage>("/api/groups?progress=active");
   const finished = await api.get<GroupPage>("/api/groups?progress=finished");
   const { counts } = await api.get<StudentPage>("/api/groups/exam");
   if (!counts) throw new Error("the demo database has no attendance");
+  expect(active.counts).toMatchObject({ active: active.total, finished: finished.total });
   await page.goto("/guruhlar");
-  const expected = [active.total, finished.total, counts.not_admitted, counts.impossible + counts.pace];
-  await expect.poll(() => figures(page)).toEqual(expected);
+  const { unknown } = active.counts; // this list is only there when it has something in it
+  const groups = [active.total, finished.total, ...(unknown > 0 ? [unknown] : [])];
+  await expect.poll(() => figures(page)).toEqual([...groups, counts.not_admitted, counts.impossible + counts.pace]);
+
+  // Running groups in the order of the API: the one that ends soonest needs somebody first
+  const codes = active.items.map(({ code }) => code);
+  const list = page.getByRole("main").getByRole("link", { name: /^\S+-\d+ / });
+  await expect.poll(async () => (await list.allInnerTexts()).map((text) => text.split(/\s/)[0])).toEqual(codes);
+  const ends = active.items.flatMap(({ ends_on: day, days_left: left }) => (day && left !== null && left >= -14 ? [day] : []));
+  expect(ends).toEqual([...ends].sort());
 
   await tab(page, "Tugagan guruhlar").check();
   await expect(page).toHaveURL(/progress=finished/);
@@ -47,7 +56,7 @@ test("the four figures are those of the API, and a group opens with all its stud
   const shown = await names(page, "O'quvchilar");
   expect([...shown].sort()).toEqual(students.map(({ full_name }) => full_name).sort());
   // The fewest hours stand on top: these are the people the page is opened for
-  const fewest = Math.min(...students.map(({ attended_hours }) => attended_hours));
+  const fewest = Math.min(...students.map(({ attended_hours }) => attended_hours ?? 0));
   expect(students.filter((one) => one.attended_hours === fewest).map((one) => one.full_name)).toContain(shown[0]);
 
   await page.getByRole("link", { name: "Orqaga" }).click();
@@ -66,7 +75,7 @@ test("who is not admitted, group by group, with the hours that are missing", asy
   await expect(reasons).toHaveCount(items.length);
   expect(await names(page, "Imtihonga qo'yilmaydi")).toEqual(items.map(({ full_name }) => full_name));
 
-  const missing = hours(limits.min_attendance_hours - first.attended_hours);
+  const missing = hours(first.missing_hours ?? 0);
   await expect(reasons.first()).toContainText(` ${missing} soat yetmadi.`);
   await expect(page.getByRole("link", { name: new RegExp(`^${first.group.code}`) })).toHaveAttribute(
     "href",
@@ -81,9 +90,7 @@ test("those at risk are narrowed by a chip, by course, and widened to old groups
   await expect(page).toHaveURL(new RegExp(RISK));
   const { counts, items: all } = await api.get<StudentPage>(`/api/groups/exam?${RISK}&page_size=200`);
 
-  // The groups with the fewest lessons left stand first
-  const byLessons = [...all].sort((a, b) => b.held_hours - a.held_hours).map(({ full_name }) => full_name);
-  await expect.poll(() => names(page, "Xavf ostida")).toEqual(byLessons);
+  await expect.poll(() => names(page, "Xavf ostida")).toEqual(all.map(({ full_name }) => full_name));
 
   await page.getByRole("button", { name: `Imkonsiz: ${counts?.impossible}` }).click();
   await expect(page).toHaveURL(/\?mark=impossible$/);
@@ -94,7 +101,7 @@ test("those at risk are narrowed by a chip, by course, and widened to old groups
   await tab(page, "Imtihonga qo'yilmaydi").check();
   await page.getByRole("button", { name: "Eski guruhlar ham" }).click();
   await expect(page).toHaveURL(/all_groups=true/);
-  await expect.poll(async () => (await figures(page))[2]).toBe(old.counts?.not_admitted);
+  await expect.poll(async () => (await figures(page)).at(-2)).toBe(old.counts?.not_admitted);
 
   const { items } = await api.get<GroupPage>("/api/groups?progress=active");
   const course = items.find((group) => group.course)?.course;

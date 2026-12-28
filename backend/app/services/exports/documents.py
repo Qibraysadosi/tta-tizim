@@ -104,7 +104,7 @@ def _matches(
 ) -> MatchPage:
     """The size of a page is only limited for requests from outside, hence no validation here."""
     paging = PageQuery.model_construct(page=number, page_size=ROWS_AT_ONCE)
-    return find_matches(db, filters, search, paging, full_phones=full_phones)
+    return find_matches(db, filters, search, load_settings(db).matching, paging, full_phones=full_phones)
 
 
 def attendance_sheet(db: Session, year: int, its_month: int, district_ids: Collection[int]) -> Document:

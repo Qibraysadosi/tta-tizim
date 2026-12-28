@@ -11,7 +11,7 @@ type LeadEvent = Schema<"LeadEventOut">;
 
 /** What happened to the lead, from its arrival on: reactions with the colour of their status, comments as written. */
 export function History({ detail }: { detail: Schema<"LeadDetail"> }) {
-  const { lead, events } = detail;
+  const { lead, events, is_work_known: isKnown } = detail;
   return (
     <Card title={t("leads.history")} note={describeFirstResponse(detail)}>
       <ol>
@@ -27,7 +27,7 @@ export function History({ detail }: { detail: Schema<"LeadDetail"> }) {
         ))}
         {events.length === 0 && (
           <Step>
-            <p className="text-ink-2">{t("leads.untouched")}</p>
+            <p className="text-ink-2">{t(isKnown ? "leads.untouched" : "leads.answers_not_loaded")}</p>
           </Step>
         )}
       </ol>
@@ -41,7 +41,9 @@ const colourOf = (events: readonly LeadEvent[]) => {
 };
 
 function EventContent({ event }: { event: LeadEvent }) {
-  if (event.kind === "comment") return <p className="whitespace-pre-wrap">{event.text}</p>;
+  if (event.kind === "comment") {
+    return <p className="whitespace-pre-wrap">{event.text ?? t("leads.comment_without_text")}</p>;
+  }
   if (event.status === null) return <p>{t("leads.odd_reaction", { emoji: event.emoji ?? "" })}</p>;
   return (
     <p className={cx("mb-0.5", event.removed_at && "line-through opacity-60")}>

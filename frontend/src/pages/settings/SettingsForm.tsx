@@ -30,12 +30,21 @@ function changesOf(now: unknown, before: unknown): Record<string, unknown> {
   return Object.fromEntries(Object.entries(now).filter(([name, value]) => !isSame(value, before[name])));
 }
 
-/** A field that holds no number is found here: as JSON it would arrive at the server as null. */
-const unreadable = (section: string, changes: Record<string, unknown>) =>
+/** What is wrong with a value before it is sent, or null. */
+function problemOf(section: string, value: unknown): string | null {
+  // A field that holds no number: as JSON it would arrive at the server as null.
+  if (typeof value === "number" && Number.isNaN(value)) return t("settings.problem.float_type");
+  // Without a word this part of the card would vanish from every lead that was ever read.
+  if (section === "cards" && Array.isArray(value) && value.length === 0) return t("settings.cards.empty");
+  return null;
+}
+
+const problemsIn = (section: string, changes: Record<string, unknown>): Record<string, string> =>
   Object.fromEntries(
-    Object.entries(changes)
-      .filter(([, value]) => typeof value === "number" && Number.isNaN(value))
-      .map(([name]) => [`${section}.${name}`, t("settings.problem.float_type")]),
+    Object.entries(changes).flatMap(([name, value]) => {
+      const problem = problemOf(section, value);
+      return problem ? [[`${section}.${name}`, problem]] : [];
+    }),
   );
 
 /**
@@ -96,7 +105,7 @@ function FormBody({ sections, initial, children }: SettingsFormProps & { initial
   );
 
   const submit = () => {
-    const wrong = Object.assign({}, ...changed.map((name) => unreadable(name, changesOf(values[name], saved[name])))) as Record<
+    const wrong = Object.assign({}, ...changed.map((name) => problemsIn(name, changesOf(values[name], saved[name])))) as Record<
       string,
       string
     >;

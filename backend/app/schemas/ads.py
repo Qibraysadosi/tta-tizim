@@ -24,25 +24,27 @@ class AdSummary(Result):
     costs: list[AdCosts] = Field(description="One per currency; empty when there is a reason")
     reason: NoSpend | None = Field(description="Why there is no spend to show")
     first_day: date | None = Field(
-        description="The part of the period that the imported reports cover; null when there is a reason"
+        description="The part of the period for which both the reports and the leads are loaded; null when "
+        "there is a reason"
     )
     last_day: date | None
 
 
 class AdLeads(BaseModel):
-    """The leads that the spend is divided by: those of the days that the reports cover."""
+    """The leads that the spend is divided by, those of the same days."""
 
     leads: int
-    keladi: int
+    keladi: int | None = Field(description="null: no work of the operators was ever loaded")
     found: int | None = Field(description="In the voucher system; null until a voucher list is imported")
     to_check: int | None = Field(description="Part of `found`: the rules were not sure")
+    several: int | None = Field(description="Another part of `found`: several people fitted equally well")
 
 
 class AdDay(BaseModel):
     day: date
     leads: int | None
     spend: dict[str, Money | None] = Field(
-        description="By currency; null: this day is not covered by the imported reports"
+        description="By currency; null: this day is not one of `summary.first_day` to `summary.last_day`"
     )
 
 

@@ -46,6 +46,7 @@ from tests.factories import (
     make_citizen,
     make_course,
     make_district,
+    make_event,
     make_lead,
     make_match,
     make_operator,
@@ -85,7 +86,8 @@ def world(db: Session) -> World:
         at = tashkent(december(20), "23:59")
         lead = make_lead(db, received_at=at, source=source, course_id=course, current_status=status)
         make_match(db, lead, make_citizen(db) if is_found else None)
-    make_lead(db, received_at=tashkent(december(21), "00:00"), course_id=massaj)
+    later = make_lead(db, received_at=tashkent(december(21), "00:00"), course_id=massaj)
+    make_event(db, later)  # the work of the operators is known, so the statuses above mean something
 
     first, near = (
         {"campaign": "Lid | Massaj", "ad_set": "22-45"},
@@ -144,7 +146,7 @@ def test_costs_of_a_week(db: Session, world: World) -> None:
         first_day=december(14),
         last_day=december(20),
         leads=LeadCounts(8, 8, 0, StatusCounts(keladi=3, rad_etdi=1, no_status=4)),
-        coverage=Coverage(leads=8, found=2, to_check=0),
+        coverage=Coverage(leads=8, found=2, to_check=0, several=0),
     )
 
 
@@ -172,22 +174,87 @@ def test_currencies_are_never_added_up(db: Session, world: World) -> None:
     ]
 
 
-def test_spend_without_leads_or_vouchers(db: Session) -> None:
+def test_costs_that_nobody_can_know_yet(db: Session) -> None:
     make_ad(db, december(14), "10.00")
-    assert _costs(db, WEEK) == (10, None, None, None)
-    make_lead(db, received_at=tashkent(december(14)), current_status=LeadStatus.KELADI)
-    assert _costs(db, WEEK) == (10, 10, 10, None)  # no voucher list yet
+    lead = make_lead(db, received_at=tashkent(december(14)), current_status=LeadStatus.KELADI)
+    assert _costs(db, WEEK) == (10, 10, None, None)  # neither the work of the operators nor a voucher list
+    make_event(db, lead)
+    assert _costs(db, WEEK) == (10, 10, 10, None)
+    # Money was spent on a course, but nobody has asked for it.
+    make_ad(db, december(14), "3.00", course_id=(smm := make_course(db, "SMM").id))
+    assert _costs(db, Filters(WEEK.first, WEEK.last, course_ids=(smm,))) == (3, None, None, None)
 
 
+def test_a_page_that_does_not_show_vouchers_has_none_counted(db: Session, world: World) -> None:
+    summary = ad_summary(db, WEEK, count_vouchers=None)
+    assert summary.coverage is None
+    assert _pick(summary.costs, "per_lead", "per_voucher") == [(Decimal("3.75"), None)]
+
+
+# ---------------------------------------------------------------- the reports and the leads end on other days
 def test_costs_only_look_at_the_days_of_the_reports(db: Session) -> None:
     """The report ends on the 15th: the leads of the 16th were not paid with this money."""
     make_ad(db, december(14), "6.00")
     make_ad(db, december(15), "4.00")
     for day in (13, 14, 15, 16, 16, 16):
-        make_lead(db, received_at=tashkent(december(day)), current_status=LeadStatus.KELADI)
+        make_event(db, make_lead(db, received_at=tashkent(december(day)), current_status=LeadStatus.KELADI))
     summary = ad_summary(db, Filters(december(10), december(20)))
     assert (summary.first_day, summary.last_day) == (december(14), december(15))
     assert _pick(summary.costs, "spend", "per_lead", "per_keladi") == [(10, 5, 5)]
+
+
+def test_costs_only_look_at_the_days_of_the_leads(db: Session) -> None:
+    """The report ends on the 18th, the newest lead came on the 16th at nine: what was spent on the 17th and
+    the 18th has brought leads that nobody has loaded yet."""
+    for day, spend in ((14, "6.00"), (15, "4.00"), (16, "2.00"), (17, "50.00"), (18, "70.00")):
+        make_ad(db, december(day), spend, campaign="Lid", impressions=100)
+    for day in (14, 15, 15, 16):
+        lead = make_lead(db, received_at=tashkent(december(day), "09:00"))
+    summary = ad_summary(db, WEEK)
+    assert (summary.first_day, summary.last_day) == (
+        december(14),
+        december(16),
+    )  # a day that is not over counts
+    assert _pick(summary.costs, "spend", "per_lead") == [(12, 3)]  # not 132 / 4 = 33
+    # The other tables of the page are about the same days and add up to the same sum.
+    assert [day.spend for day in daily_spend(db, WEEK)] == [6, 4, 2, None, None, None, None]
+    assert _pick(campaigns(db, WEEK), "spend", "impressions") == [(12, 300)]
+
+    # A comment of the 17th: the data reach until then, and no lead arrived on that day.
+    make_event(db, lead, occurred_at=tashkent(december(17), "08:00"))
+    summary = ad_summary(db, WEEK)
+    assert summary.last_day == december(17)
+    assert _pick(summary.costs, "spend", "per_lead") == [(62, Decimal("15.5"))]
+
+
+def test_spend_after_the_newest_lead_has_a_reason_of_its_own(db: Session) -> None:
+    massaj, smm = make_course(db, "Massaj").id, make_course(db, "SMM").id
+    make_ad(db, december(14), "10.00", course_id=massaj)
+    make_ad(db, december(18), "20.00", course_id=smm)
+    later = Filters(december(17), december(20))
+    # Without a single lead every price is unknown.
+    assert ad_summary(db, WEEK) == AdSummary((), NoSpend.LEADS_NOT_LOADED)
+    make_lead(db, received_at=tashkent(december(16)), course_id=massaj)
+    assert ad_summary(db, WEEK).reason is None
+    assert ad_summary(db, later) == AdSummary((), NoSpend.LEADS_NOT_LOADED)
+    assert (daily_spend(db, later), campaigns(db, later)) == ([], [])
+    # The campaign of SMM began when the leads had already ended.
+    of_smm = Filters(WEEK.first, WEEK.last, course_ids=(smm,))
+    assert ad_summary(db, of_smm) == AdSummary((), NoSpend.LEADS_NOT_LOADED)
+    # Where no report reaches, the leads are not what is missing.
+    assert ad_summary(db, Filters(december(19), december(20))) == AdSummary((), NoSpend.NO_DATA)
+
+
+def test_whole_days_whatever_the_time_of_the_comparison(db: Session) -> None:
+    """The home page compares half a day with half a day. Reports know no time: prices stay by whole days."""
+    make_ad(db, december(14), "10.00")
+    for clock in ("09:00", "20:00"):
+        make_lead(db, received_at=tashkent(december(14), clock))
+    today = Filters(december(15), december(15))
+    before = today.shifted(-1, tashkent(december(15), "12:00"))
+    assert before.until == tashkent(december(14), "12:00")
+    assert _costs(db, before) == (10, 5, None, None)
+    assert ad_summary(db, before, as_of=tashkent(december(14), "23:00")) == ad_summary(db, before)
 
 
 # ------------------------------------------------------------------------------------------ no answer
@@ -210,6 +277,7 @@ def test_spend_that_cannot_be_attributed(db: Session, world: World) -> None:
 
 
 def test_no_report_for_the_filters(db: Session, world: World) -> None:
+    """Nor is there any later one, so loading more leads would not help."""
     no_campaign = make_course(db, "Dizayn").id
     make_lead(db, received_at=tashkent(december(14)), course_id=no_campaign)
     for filters in (
@@ -289,12 +357,14 @@ def test_campaigns_of_one_course(db: Session, world: World) -> None:
 
 def test_a_part_of_the_impressions_is_not_a_sum(db: Session) -> None:
     """The report of the 14th has the column, the one of the 15th does not."""
+    make_lead(db, received_at=tashkent(december(16)))
     make_ad(db, december(14), "3", impressions=100, clicks=5)
     make_ad(db, december(15), "4", clicks=6)
     assert _pick(campaigns(db, WEEK), "spend", "impressions", "clicks", "click_rate") == [(7, None, 11, None)]
 
 
 def test_campaign_in_two_currencies_is_two_rows(db: Session) -> None:
+    make_lead(db, received_at=tashkent(december(16)))
     make_ad(db, december(14), "3")
     make_ad(db, december(15), "50000", currency="UZS")
     assert _pick(campaigns(db, WEEK), "currency", "spend") == [("USD", 3), ("UZS", 50_000)]

@@ -9,6 +9,7 @@ import { useFilteredLink, useFilters } from "@/hooks/useFilters";
 import { t } from "@/i18n";
 import { countActive, FILTER_FIELDS } from "@/lib/filters";
 import { formatWorkTime } from "@/lib/format";
+import { AnswerSpeed } from "./operators/AnswerSpeed";
 import { OperatorTable } from "./operators/OperatorTable";
 import { OperatorWork } from "./operators/OperatorWork";
 import { WorkChart } from "./operators/WorkChart";
@@ -36,7 +37,7 @@ function Everybody() {
           total === null || rows.length === 0 ? (
             <Card>
               <NoRows
-                source="telegram"
+                source="work"
                 onClear={countActive(filters, FILTER_FIELDS) > 0 ? filters.clear : undefined}
               />
             </Card>
@@ -52,7 +53,11 @@ function Everybody() {
               <Card title={t("operators.list")} flush>
                 <OperatorTable rows={rows} linkTo={(id) => link(`/operatorlar/${id}`)} />
               </Card>
-              <WorkChart filters={filters} />
+              {/* When nobody was the first to answer, the chart takes the whole width */}
+              <div className="grid gap-3 xl:auto-cols-fr xl:grid-flow-col xl:items-start lg:gap-5">
+                <AnswerSpeed response={total.response} of="everybody" />
+                <WorkChart filters={filters} />
+              </div>
             </div>
           )
         }

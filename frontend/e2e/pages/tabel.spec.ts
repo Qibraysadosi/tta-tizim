@@ -137,7 +137,11 @@ test("an administrator is led to the page where a missing signer is written, oth
   const { sheet } = await newestSheet(api);
   test.skip(sheet.signers.responsible_name !== "", "the demo database has a name here");
   await page.goto("/tabel");
-  await page.getByRole("link", { name: "Sozlamalarda yozish" }).click();
+  const write = page.getByRole("link", { name: "Sozlamalarda yozish" });
+  await expect(write).toBeVisible();
+  // Large enough for a thumb
+  if (isPhone()) expect((await write.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await write.click();
   await expect(page).toHaveURL(/\/sozlamalar\/tabel$/);
   await expect(page.getByRole("heading", { level: 1, name: "Tabel imzolovchilari" })).toBeVisible();
 

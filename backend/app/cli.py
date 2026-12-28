@@ -33,6 +33,7 @@ MESSAGES = {
     "login_taken": "Bu login band.",
     "password_equals_login": "Parol login bilan bir xil bo'lmasin.",
     "password_too_short": f"Parol kamida {MIN_PASSWORD_LENGTH} belgidan iborat bo'lsin.",
+    "password_too_simple": "Parolni topish oson: harf ham bo'lsin, login yoki «qwerty» kabi so'z bo'lmasin.",
 }
 
 

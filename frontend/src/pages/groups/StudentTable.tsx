@@ -5,15 +5,9 @@ import { Meter } from "@/components/ui/Meter";
 import { useIsTablet } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { EMPTY, formatDay, formatNumber, formatPercent } from "@/lib/format";
-import { describeHours, describeShortage, hoursLeft, type Limits, type Student, TONES } from "./hours";
+import { describeHours, describeShortage, type Limits, type Student, TONES } from "./hours";
 
-/** Nothing can be said about a student as long as no attendance of the group was imported. */
-const attended = ({ mark, attended_hours: hours }: Student) => (mark === null ? null : hours);
-
-const shareOf = (student: Student) => {
-  const hours = attended(student);
-  return hours === null || student.held_hours === 0 ? null : hours / student.held_hours;
-};
+const attended = ({ attended_hours: hours }: Student) => hours;
 
 /**
  * Name, hours, and the hours as a bar: the thin line after it is what can still be reached, the mark is what the exam
@@ -43,9 +37,9 @@ const columns = (limits: Limits): Column<Student>[] => [
     cell: (student) =>
       student.mark && (
         <Meter
-          value={student.attended_hours}
+          value={student.attended_hours ?? 0}
           max={limits.group_hours}
-          reach={student.attended_hours + hoursLeft(student, limits)}
+          reach={student.reachable_hours ?? 0}
           needed={limits.min_attendance_hours}
           tone={TONES[student.mark]}
           className="my-1 lg:min-w-40"
@@ -57,7 +51,7 @@ const columns = (limits: Limits): Column<Student>[] => [
     key: "share",
     header: t("groups.column.share"),
     align: "end",
-    cell: (student) => formatPercent(shareOf(student)),
+    cell: ({ attendance }) => formatPercent(attendance),
     phone: "hidden",
   },
   {
@@ -74,8 +68,8 @@ const columns = (limits: Limits): Column<Student>[] => [
 
 /** The group above its students: the way to the whole group, and how far it has got. */
 function GroupHeading({ student, limits }: { student: Student; limits: Limits }) {
-  const { group, course, held_hours: held, last_lesson_on: last } = student;
-  const isFinished = held >= limits.group_hours;
+  const { group, course, last_lesson_on: last } = student;
+  const isFinished = student.mark === "not_admitted";
   return (
     <Link
       to={`/guruhlar/${group.id}`}

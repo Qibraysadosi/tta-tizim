@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Schema } from "@/api/types";
 import { CitizenFacts, Fact, Phones, SideBySide } from "@/components/match/Comparison";
-import { explainMatch, marksOf, type Match, ruleLabel } from "@/components/match/explain";
+import { explainMatch, marksOf, type Match, ruleLabel, type Rules } from "@/components/match/explain";
 import { AnswerBadge, MarkBadges } from "@/components/match/MatchBadges";
 import { buttonClass } from "@/components/ui/button-class";
 import { t } from "@/i18n";
@@ -13,10 +13,11 @@ interface MatchDetailsProps {
   subject: Schema<"MatchSubject">;
   row: MatchRow;
   match: Match;
+  rules: Rules;
 }
 
 /** Everything behind one answer: why, both people side by side, and what the voucher system says about the found one. */
-export function MatchDetails({ subject, row, match }: MatchDetailsProps) {
+export function MatchDetails({ subject, row, match, rules }: MatchDetailsProps) {
   const { citizen } = match;
   return (
     <div className="space-y-5 px-4 py-4 sm:px-5">
@@ -25,7 +26,7 @@ export function MatchDetails({ subject, row, match }: MatchDetailsProps) {
           <AnswerBadge match={match} />
           <MarkBadges marks={marksOf(match)} />
         </div>
-        {explainMatch(match).map((sentence, index) => (
+        {explainMatch(match, rules).map((sentence, index) => (
           <p key={sentence} className="mt-2 text-ink-2">
             {index === 0 && match.rule && <span className="font-semibold text-ink">{ruleLabel(match.rule)}. </span>}
             {sentence}

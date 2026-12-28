@@ -1,12 +1,16 @@
 /**
- * The four lists of the page and their addresses. The parameters are those of the API, so a link from the home page
+ * The lists of the page and their addresses. The parameters are those of the API, so a link from the home page
  * says what it means: `/guruhlar?mark=not_admitted`, `/guruhlar?mark=pace`, `/guruhlar?progress=finished`.
  */
 import { pageNumber, type ParamPatch, patchParams } from "@/hooks/usePageParams";
 
-export const LISTS = ["active", "finished", "not_admitted", "at_risk"] as const;
+export const LISTS = ["active", "finished", "unknown", "not_admitted", "at_risk"] as const;
 export type List = (typeof LISTS)[number];
 export type ProblemListName = Extract<List, "not_admitted" | "at_risk">;
+/** Lists of groups; the names are those of the API. In `unknown` are the groups without any attendance. */
+export type Progress = Exclude<List, ProblemListName>;
+
+export const isOfGroups = (list: List): list is Progress => list !== "not_admitted" && list !== "at_risk";
 
 /** The two ways to be at risk: hopeless, and only if nothing changes. */
 export const RISKS = ["impossible", "pace"] as const;
@@ -19,7 +23,8 @@ export function readList(params: URLSearchParams): List {
   const marks = params.getAll("mark");
   if (marks.includes("not_admitted")) return "not_admitted";
   if (RISKS.some((risk) => marks.includes(risk))) return "at_risk";
-  return params.get("progress") === "finished" ? "finished" : "active";
+  const progress = params.get("progress");
+  return progress === "finished" || progress === "unknown" ? progress : "active";
 }
 
 /** Marks to ask the API for; none for a list of groups. */
@@ -31,7 +36,7 @@ export function readMarks(params: URLSearchParams): string[] {
 
 export function listParams(list: List): ParamPatch {
   return {
-    progress: list === "finished" ? "finished" : null,
+    progress: isOfGroups(list) && list !== "active" ? list : null,
     mark: list === "not_admitted" ? "not_admitted" : list === "at_risk" ? RISKS : null,
   };
 }
@@ -46,10 +51,11 @@ function apiPath(path: string, courses: readonly number[], own: ParamPatch, page
   return `${path}?${query.toString()}`;
 }
 
-/** The number in the address is the page of the list that is open; of the other one the first page is enough. */
-export function groupsPath(progress: "active" | "finished", courses: readonly number[], params: URLSearchParams): string {
-  const page = readList(params) === progress ? pageNumber(params) : 1;
-  return apiPath("/api/groups", courses, { progress }, page, PAGE_SIZE);
+/** The open list. How long the others are comes with every answer, so beside the students one group is enough. */
+export function groupsPath(courses: readonly number[], params: URLSearchParams): string {
+  const list = readList(params);
+  if (!isOfGroups(list)) return apiPath("/api/groups", courses, {}, 1, 1);
+  return apiPath("/api/groups", courses, { progress: list }, pageNumber(params), PAGE_SIZE);
 }
 
 /** Students with a problem. The numbers of all marks come with every answer, so for them one row is enough. */

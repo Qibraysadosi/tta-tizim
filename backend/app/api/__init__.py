@@ -8,6 +8,7 @@ from fastapi import APIRouter
 def create_api_router() -> APIRouter:
     # Imported here and not at the top: services raise `app.api.errors.ApiError`, and loading that module
     # must not pull in the routes, which import the same services.
+    from app.api.errors import REFUSALS
     from app.api.routes import (
         ads,
         auth,
@@ -30,7 +31,7 @@ def create_api_router() -> APIRouter:
         users,
     )
 
-    api_router = APIRouter()
+    api_router = APIRouter(responses=REFUSALS)
     api_router.include_router(health.router)
     api_router.include_router(auth.router)
     api_router.include_router(imports.router)

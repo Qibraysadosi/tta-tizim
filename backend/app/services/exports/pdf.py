@@ -23,6 +23,7 @@ from app.services.exports import look
 from app.services.exports import texts as t
 from app.services.exports.formats import duration, moment, money, number, percent, period, weekday
 from app.services.exports.report_data import DailySummary, label
+from app.services.metrics.ads import NoSpend
 from app.services.metrics.exam import ExamMark
 from app.services.metrics.filters import change
 from app.services.metrics.operators import Work
@@ -294,18 +295,23 @@ def _tile(pen: _Pen, tile: _Tile, x: float) -> int:
 
 def _processed_tile(summary: DailySummary) -> _Tile:
     counts = summary.today.counts
+    if not summary.has_work:
+        return _Tile(t.PROCESSED_SHARE, t.DASH, [t.NO_GROUP_HISTORY])
     notes = [t.COUNT_OF_LEADS.format(count=number(counts.processed))] if counts else []
     notes.append(t.DAY_BEFORE.format(value=percent(summary.yesterday.processed_share)))
     return _Tile(t.PROCESSED_SHARE, percent(summary.today.processed_share), notes)
 
 
 def _neglected_tile(summary: DailySummary) -> _Tile:
-    neglected = summary.today.neglected
-    notes = [
-        t.NEGLECTED_SINCE.format(hours=number(summary.neglect_hours, 1)),
-        t.IN_30_DAYS.format(value=number(summary.month_neglected)),
-    ]
-    return _Tile(t.NEGLECTED, number(neglected), notes, look.DANGER if neglected else look.INK)
+    today, month = summary.today.neglected, summary.month_neglected
+    count = today.count if today else None
+    since = t.NEGLECTED_SINCE.format(hours=number(summary.neglect_hours, 1))
+    notes = [since if summary.has_work else t.NO_GROUP_HISTORY]
+    if summary.has_work or month:
+        notes.append(t.IN_30_DAYS.format(value=number(month.count if month else None)))
+    if month and month.unknown:
+        notes.append(t.NOT_KNOWN.format(count=number(month.unknown)))
+    return _Tile(t.NEGLECTED, number(count), notes, look.DANGER if count else look.INK)
 
 
 def _coverage_tile(summary: DailySummary) -> _Tile:
@@ -315,15 +321,18 @@ def _coverage_tile(summary: DailySummary) -> _Tile:
     notes = [t.COUNT_OF_LEADS.format(count=number(today.found))] if today else []
     if today and today.to_check:
         notes.append(t.CHECK_SOME.format(count=number(today.to_check)))
+    if today and today.several:
+        notes.append(t.SEVERAL_FIT.format(count=number(today.several)))
     notes.append(t.IN_30_DAYS.format(value=percent(month.found_share if month else None)))
     return _Tile(t.COVERAGE, percent(today.found_share if today else None), notes)
 
 
 def _cost_tile(summary: DailySummary) -> _Tile:
     """Usually there is one currency; the costs in another one stand below."""
-    costs = summary.today.ads.costs
+    costs, reason = summary.today.ads.costs, summary.today.ads.reason
     if not costs:
-        return _Tile(t.PER_LEAD, t.DASH, [t.NO_SPEND_THAT_DAY])
+        is_later = reason == NoSpend.LEADS_NOT_LOADED
+        return _Tile(t.PER_LEAD, t.DASH, [t.NO_LEADS_THAT_DAY if is_later else t.NO_SPEND_THAT_DAY])
     notes = [t.SPENT.format(amount=money(costs[0].spend, costs[0].currency))]
     notes += [
         f"{money(c.per_lead, c.currency)}, {t.SPENT.format(amount=money(c.spend, c.currency))}"
@@ -371,8 +380,10 @@ def _operators(pen: _Pen, summary: DailySummary) -> None:
     _section(pen, t.OPERATORS_OF_THE_DAY)
     table = summary.operators
     if table.total is None:
-        pen.row_text(t.NOBODY_WORKED, color=look.INK_3)
-        pen.skip(ROW)
+        for line in _in_lines(t.NOBODY_WORKED if summary.has_work else t.NO_WORK, INNER):
+            pen.row_text(line, color=look.INK_3)
+            pen.skip(NEXT_LINE)
+        pen.skip(ROW - NEXT_LINE)
         return
     titles = (
         (t.HANDLED_SHORT, HANDLED_AT),

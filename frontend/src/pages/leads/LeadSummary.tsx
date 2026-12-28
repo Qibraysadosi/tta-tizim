@@ -57,12 +57,13 @@ export function LeadSummary({ detail }: { detail: LeadDetail }) {
 
 const Missing = () => <span className="text-ink-3">{t("leads.not_written")}</span>;
 
-/** The usual age needs no comment. One that the courses do not take is a reason not to invite the person. */
+/** Whether the courses take somebody of this age (TZ 2.5). One that does not fit is a reason not to invite the person. */
 function Age({ lead: { age, is_eligible: isEligible } }: { lead: LeadDetail["lead"] }) {
   if (age === null) return <Missing />;
   return (
     <span className="flex flex-wrap items-center gap-x-2">
       {age}
+      {isEligible && <span className="text-small text-ink-3">{t("leads.age_fit")}</span>}
       {isEligible === false && (
         <span className="flex items-center gap-1 text-small font-medium text-warn">
           <Icon name="alert" className="size-3.5" strokeWidth={2.25} />

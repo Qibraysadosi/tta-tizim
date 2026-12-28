@@ -19,18 +19,21 @@ export const vouchers = {
   "match.why.Q1": "Ismi va familiyasi vaucher tizimidagi odamniki bilan bir xil.",
   "match.why.Q1_similar": "F.I.Sh. vaucher tizimidagi odamnikiga {similarity} o'xshaydi, lekin to'liq bir xil emas.",
   "match.why.Q2a":
-    "Faqat ismi ma'lum. Vaucher tizimiga belgilangan sanadan keyin qo'shilganlardan birining ismi ham, telefoni ham mos.",
+    "Faqat ismi ma'lum. Vaucher tizimiga {added_since}dan boshlab qo'shilganlardan birining ismi ham, telefoni ham mos.",
+  "match.why.Q2a_similar":
+    "Faqat ismi ma'lum. Vaucher tizimiga {added_since}dan boshlab qo'shilganlardan birining telefoni mos, ismi esa o'xshash, lekin bir xil emas.",
   "match.why.Q2b":
-    "Faqat ismi ma'lum. Vaucher tizimiga belgilangan sanadan keyin qo'shilganlar orasida shu ismli odam bitta.",
-  "match.why.Q3": "Shu ismli odam belgilangan sanadan keyin tanlangan kursga vaucher olgan.",
+    "Faqat ismi ma'lum. Vaucher tizimiga {added_since}dan boshlab qo'shilganlar orasida shu ismli odam bitta.",
+  "match.why.Q3": "Tanlangan kursga {voucher_since}dan boshlab vaucher olganlar orasida shu ismli odam bor.",
   "match.why.Q3_other_surname":
-    "Shu ismli odam belgilangan sanadan keyin tanlangan kursga vaucher olgan, lekin familiyasi boshqa.",
+    "Tanlangan kursga {voucher_since}dan boshlab vaucher olganlar orasida shu ismli odam bor, lekin familiyasi boshqa.",
+  "match.why.only_first_name": "Telefoni buni tasdiqlamaydi, shuning uchun bu boshqa odam bo'lishi ham mumkin.",
   "match.others": "Yana {count} kishi ham shunday mos keladi, eng yaqini tanlangan.",
   "match.reason.no_name": "Ismi yozilmagan, shuning uchun tizimdan qidirib bo'lmaydi.",
   "match.reason.several_people":
     "Faqat ismi ma'lum. Vaucher tizimida shu ismli odam bir nechta, qaysi biri ekanini aniqlab bo'lmaydi.",
   "match.reason.not_recent":
-    "Faqat ismi ma'lum. Shu ismli odamlar vaucher tizimiga belgilangan sanadan oldin qo'shilgan.",
+    "Faqat ismi ma'lum. Shu ismli odamlar vaucher tizimiga {added_since}dan oldin qo'shilgan.",
   "match.reason.only_phone":
     "Telefoni vaucher tizimida bor, lekin boshqa ism-familiyada. Faqat telefon mos kelsa, «bor» sanalmaydi.",
   "match.reason.not_listed": "Vaucher tizimida bunday odam topilmadi.",
@@ -47,8 +50,12 @@ export const vouchers = {
   "vouchers.subject.sheet": "Kursga yozilganlar",
   "vouchers.answers": "Qaysilarini ko'rsatish",
   "vouchers.all": "Jami",
-  "vouchers.split": "Bor: {sure}, bor, lekin tekshirib ko'ring: {check}, yo'q: {not_found}",
-  "vouchers.to_check": "«Bor» deyilgan {found} tadan {check} tasini tekshirib ko'ring.",
+  "vouchers.split":
+    "Bor: {sure}, bor, lekin bir nechta nomzod: {several}, bor, lekin tekshirib ko'ring: {check}, yo'q: {not_found}",
+  // How far "bor" can be trusted. The last two follow the first one, each beside its colour of the bar.
+  "vouchers.doubtful.check": "«Bor» deyilgan {found} tadan {count} tasini tekshirib ko'ring",
+  "vouchers.doubtful.several": "«Bor» deyilgan {found} tadan {count} tasida bir nechta nomzod bor",
+  "vouchers.doubtful.also_several": "yana {count} tasida bir nechta nomzod bor",
   "vouchers.how_to_check": "Qatorni bosib, ikki tomonni solishtiring: bitta odammi?",
   "vouchers.search": "Ism yoki telefon",
   "vouchers.excel": "Excel",
@@ -101,16 +108,24 @@ export const vouchers = {
     "Bitta harfi yoki otasining ismi boshqacha bo'lsa, yonida «tekshirib ko'ring» turadi: «Karimova» va «Karimiva».",
   "vouchers.help.Q2": "Lidda faqat ism yozilgan",
   "vouchers.help.Q2.what":
-    "Tizimga belgilangan sanadan keyin qo'shilganlar orasidan qidiriladi. Ism bilan birga telefon ham mos kelishi yoki shu ismli odam yagona bo'lishi kerak.",
+    "Tizimga {added_since}dan boshlab qo'shilganlar orasidan qidiriladi. Ism bilan birga telefon ham mos kelishi yoki shu ismli odam yagona bo'lishi kerak.",
   "vouchers.help.Q2.example": "lidda «Dilnoza» va raqami, tizimda shu raqamli Karimova Dilnoza.",
+  "vouchers.help.Q2.check":
+    "Telefoni mos kelmagan yoki ismi ozgina boshqacha yozilgan bo'lsa, yonida «tekshirib ko'ring» turadi: bu boshqa Dilnoza bo'lishi mumkin.",
   "vouchers.help.Q3": "Shu kursda shu ismli odam",
   "vouchers.help.Q3.what":
-    "Lid tanlagan kursga belgilangan sanadan keyin vaucher olganlar orasidan shu ismli odam qidiriladi.",
+    "Lid tanlagan kursga {voucher_since}dan boshlab vaucher olganlar orasidan shu ismli odam qidiriladi.",
+  "vouchers.help.Q3.only_incomplete":
+    "Lid tanlagan kursga {voucher_since}dan boshlab vaucher olganlar orasidan shu ismli odam qidiriladi. Faqat familiyasi yozilmagan lidlar uchun.",
+  "vouchers.help.Q3.off": "Bu qoida sozlamada o'chirib qo'yilgan.",
   "vouchers.help.Q3.example": "lidda «Shoira», kursi massaj. Tizimda massaj kursiga vaucher olgan Shoira bor.",
   "vouchers.help.Q3.check":
-    "Lidda familiya yozilgan va u boshqa bo'lsa, yonida «tekshirib ko'ring» turadi: bu boshqa Shoira bo'lishi mumkin.",
+    "Familiyasi boshqa yoki telefoni mos kelmagan bo'lsa, yonida «tekshirib ko'ring» turadi: bu boshqa Shoira bo'lishi mumkin.",
+  "vouchers.help.Q3.check_first_name":
+    "Telefoni mos kelmagan bo'lsa, yonida «tekshirib ko'ring» turadi: bu boshqa Shoira bo'lishi mumkin.",
   "vouchers.help.phone": "Faqat telefon mos kelsa",
   "vouchers.help.phone.text": "Ism-familiya boshqa bo'lsa, javob «yo'q».",
   "vouchers.help.several": "«Bir nechta nomzod» belgisi",
-  "vouchers.help.several.text": "Qoidaga bir necha kishi mos kelgan. Ro'yxatda eng yaqini ko'rsatiladi.",
+  "vouchers.help.several.text":
+    "Qoidaga bir necha kishi mos kelgan. Ro'yxatda eng yaqini ko'rsatiladi. Ism-familiyasi bir xil odamlardan birini telefoni yoki otasining ismi ajratib bersa, bu belgi qo'yilmaydi.",
 } as const;

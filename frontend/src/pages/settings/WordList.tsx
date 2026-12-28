@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { type ClipboardEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/icons";
@@ -15,12 +15,19 @@ interface WordListProps {
   placeholder?: string;
   /** Longest text that the server takes. */
   maxLength?: number;
+  /** The words that a new panel has: a button takes a list that differs from them back. */
+  standard?: readonly string[];
 }
 
 /** More than this are folded: a course may have forty spellings, and what stands below them must stay in sight. */
 const SHOWN = 10;
 
+/** Between the words of a list, of the cells of a row and of the lines of a column in Excel. */
+const SEPARATORS = /[,;\t\r\n]/;
+
 const sameWord = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+/** In the same order, too: the word that stands earlier wins. */
+const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((word, i) => word === b[i]);
 
 /** Tells whether the mouse is held down; a tap on a phone ends with the same events. */
 function useIsPressed() {
@@ -44,7 +51,7 @@ function useIsPressed() {
  * "save" never forgets it.
  */
 export function WordList(props: WordListProps) {
-  const { label, hint, words, onChange, error, placeholder = t("settings.words.add"), maxLength = 255 } = props;
+  const { label, hint, words, onChange, error, placeholder = t("settings.words.add"), maxLength = 255, standard } = props;
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const isPressed = useIsPressed();
@@ -58,7 +65,7 @@ export function WordList(props: WordListProps) {
 
   const add = (typed: string) => {
     const given = typed
-      .split(/[,;\n]/)
+      .split(SEPARATORS)
       .map(tidy)
       .filter(Boolean);
     const [known, fresh] = [
@@ -79,6 +86,14 @@ export function WordList(props: WordListProps) {
     // Enter adds the word; it must not send the whole form.
     event.preventDefault();
     add(text);
+  };
+
+  /** The field itself would cut a long list off in the middle of a word and put the lines of a column together. */
+  const onPaste = (event: ClipboardEvent) => {
+    const pasted = event.clipboardData.getData("text");
+    if (!SEPARATORS.test(pasted.trim())) return;
+    event.preventDefault();
+    add(`${text}${pasted}`);
   };
 
   const onBlur = () => {
@@ -127,10 +142,11 @@ export function WordList(props: WordListProps) {
           onChange={(event) => {
             setNote(null);
             const typed = event.target.value;
-            if (/[,;\n]/.test(typed) && typed.replace(/[,;\s]/g, "")) add(typed);
+            if (SEPARATORS.test(typed) && typed.replace(/[,;\s]/g, "")) add(typed);
             else setText(typed);
           }}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
           onBlur={onBlur}
         />
         <Button
@@ -164,8 +180,12 @@ export function WordList(props: WordListProps) {
                 type="button"
                 aria-label={t("settings.words.remove", { word })}
                 title={t("settings.words.remove", { word })}
-                onClick={() => onChange(words.filter((other) => other !== word))}
-                className="flex size-10 shrink-0 items-center justify-center rounded-control text-ink-3 hover:text-danger lg:size-8"
+                onClick={(event) => {
+                  onChange(words.filter((other) => other !== word));
+                  // With the word its button is gone. The keyboard goes on from the field; a finger needs no focus.
+                  if (event.detail === 0) input.current?.focus();
+                }}
+                className="flex size-11 shrink-0 items-center justify-center rounded-control text-ink-3 hover:text-danger lg:size-8"
               >
                 <Icon name="close" className="size-4" strokeWidth={2.25} />
               </button>
@@ -173,12 +193,29 @@ export function WordList(props: WordListProps) {
           ))}
           {words.length > SHOWN && (
             <li>
-              <Button variant="ghost" className="min-h-10 px-2.5 text-small lg:min-h-8" onClick={() => setShowsAll(!showsAll)}>
+              <Button variant="ghost" className="min-h-11 px-2.5 text-small lg:min-h-8" onClick={() => setShowsAll(!showsAll)}>
                 {showsAll ? t("settings.words.less") : tn("settings.words.more", words.length - SHOWN)}
               </Button>
             </li>
           )}
         </ul>
+      )}
+      {standard && !sameList(words, standard) && (
+        <Button
+          variant="ghost"
+          icon="retry"
+          aria-label={t("settings.cards.standard.one", { list: label })}
+          className="-ml-3 mt-2 min-h-11 px-3 text-small lg:min-h-8"
+          onClick={(event) => {
+            setNote(null);
+            setAdded([]);
+            onChange([...standard]);
+            // The button goes with the difference; see above.
+            if (event.detail === 0) input.current?.focus();
+          }}
+        >
+          {t("settings.cards.standard")}
+        </Button>
       )}
     </div>
   );

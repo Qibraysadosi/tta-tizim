@@ -1,5 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { api } from "@/api/client";
 import { useApiQuery } from "@/api/query";
 import { Button } from "@/components/ui/Button";
@@ -13,30 +13,43 @@ const WATCH = 3_000;
 
 const isBusy = (state: Recalculation | undefined) => state?.status === "waiting" || state?.status === "running";
 
+const followed = new WeakSet<QueryClient>();
+
 /**
- * "Raqamlar qayta hisoblanmoqda" above every settings page: a change is saved at once, the figures follow a little later.
- * When they are there, all pages ask for them again.
+ * Waits for the end of a recalculation, also when the settings are left meanwhile: a page that was opened in between has
+ * read the old figures and would keep them, so all pages ask again.
  */
+async function follow(queryClient: QueryClient): Promise<void> {
+  if (followed.has(queryClient)) return;
+  followed.add(queryClient);
+  try {
+    let state = await api.get<Recalculation>(RECALCULATION);
+    while (isBusy(state)) {
+      queryClient.setQueryData([RECALCULATION], state);
+      await new Promise((resolve) => setTimeout(resolve, WATCH));
+      state = await api.get<Recalculation>(RECALCULATION);
+    }
+    queryClient.setQueryData([RECALCULATION], state);
+    if (state.status !== "idle") return;
+    showToast(t("settings.recalculated"));
+    await queryClient.invalidateQueries();
+  } catch {
+    // No connection, or signed out: the next page of the settings looks again.
+  } finally {
+    followed.delete(queryClient);
+  }
+}
+
+/** "Raqamlar qayta hisoblanmoqda" above every settings page: a change is saved at once, the figures follow a little later. */
 export function RecalculationNotice() {
   const canManage = useCan()("settings:manage");
   const queryClient = useQueryClient();
-  const { data } = useApiQuery<Recalculation>(RECALCULATION, {
-    enabled: canManage,
-    staleTime: 0,
-    refetchInterval: ({ state }) => (isBusy(state.data) ? WATCH : false),
-  });
+  const { data } = useApiQuery<Recalculation>(RECALCULATION, { enabled: canManage, staleTime: 0 });
   const start = useChange(() => api.post<Recalculation>(`${SETTINGS}/recalculate`));
 
-  const status = data?.status;
-  const before = useRef(status);
   useEffect(() => {
-    const wasBusy = before.current === "waiting" || before.current === "running";
-    before.current = status;
-    if (wasBusy && status === "idle") {
-      showToast(t("settings.recalculated"));
-      void queryClient.invalidateQueries();
-    }
-  }, [status, queryClient]);
+    if (isBusy(data)) void follow(queryClient);
+  }, [data, queryClient]);
 
   if (!data || data.status === "idle") return null;
   if (data.status === "failed") {

@@ -31,12 +31,24 @@ export function questionOf({ status, summary }: Batch): string | null {
 const WATCH_ONE = 2_000;
 const WATCH_LIST = 5_000;
 
+const watch = ({ state }: { state: { data?: Schema<"Page_ImportBatchOut_"> } }) =>
+  state.data?.items.some(isRunning) ? WATCH_LIST : false;
+
 const isHistory = ({ queryKey }: Query) => String(queryKey[0]).startsWith(`${IMPORTS}?`);
 
 export function useHistory(page: number) {
   return useApiQuery<Schema<"Page_ImportBatchOut_">>(`${IMPORTS}?page=${page}&page_size=${HISTORY_SIZE}`, {
     staleTime: 5_000,
-    refetchInterval: ({ state }) => (state.data?.items.some(isRunning) ? WATCH_LIST : false),
+    refetchInterval: watch,
+  });
+}
+
+/** Files that need an answer or are being read now, however many others came after them. */
+export function useUnfinished() {
+  const states = ["uploaded", "needs_mapping", "running"].map((status) => `status=${status}`).join("&");
+  return useApiQuery<Schema<"Page_ImportBatchOut_">>(`${IMPORTS}?${states}&page_size=100`, {
+    staleTime: 5_000,
+    refetchInterval: watch,
   });
 }
 

@@ -51,7 +51,7 @@ function Preview({ tabel }: { tabel: Tabel }) {
   const line = <span className="inline-block w-16 border-b border-ink-2 align-baseline" />;
   return (
     <Card title={t("settings.signers.preview")}>
-      <div aria-hidden="true" className="mx-auto max-w-md rounded-mark border border-rule-strong bg-sheet p-4 text-caption">
+      <div aria-hidden="true" className="mx-auto max-w-md overflow-hidden rounded-mark border border-rule-strong bg-sheet p-4 text-caption">
         <div className="ml-auto w-fit max-w-[75%] space-y-1">
           <p className="font-semibold">{t("settings.signers.approve")}</p>
           <p>{tabel.director_title}</p>

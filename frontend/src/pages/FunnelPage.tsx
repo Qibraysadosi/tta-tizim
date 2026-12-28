@@ -8,15 +8,13 @@ import { NoRows, QueryCards } from "@/components/ui/states";
 import { useFilters } from "@/hooks/useFilters";
 import { usePageParams } from "@/hooks/usePageParams";
 import { t } from "@/i18n";
-import { countActive } from "@/lib/filters";
+import { countActive, FILTER_FIELDS } from "@/lib/filters";
 import { FunnelComparison } from "./funnel/FunnelComparison";
 import { FunnelStages } from "./funnel/FunnelStages";
 import { type Grouping, GROUPINGS } from "./funnel/stages";
 
-const FIELDS = ["course", "district", "source"] as const;
-
 export default function FunnelPage() {
-  const filters = useFilters(FIELDS);
+  const filters = useFilters(FILTER_FIELDS);
   const [params, change] = usePageParams();
   // The funnel of a single course is compared by district: by course there would be only one row.
   const usual: Grouping = filters.ids.course.length === 1 ? "district" : "course";
@@ -28,11 +26,11 @@ export default function FunnelPage() {
 
   return (
     <Page title={t("nav.funnel")}>
-      <FilterBar fields={FIELDS} />
+      <FilterBar fields={FILTER_FIELDS} />
       <StaleBanner kinds={["telegram", "voucher"]} />
       {isEmpty ? (
         <Card>
-          <NoRows source="telegram" onClear={countActive(filters, FIELDS) > 0 ? filters.clear : undefined} />
+          <NoRows source="telegram" onClear={countActive(filters, FILTER_FIELDS) > 0 ? filters.clear : undefined} />
         </Card>
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,4fr)]">

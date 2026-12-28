@@ -384,7 +384,10 @@ def _reactions(raw: Any, zone: tzinfo) -> Iterator[Reaction]:
             if isinstance(person, dict) and (peer := _peer(person.get("from_id")))
         )
         count = item["count"] if isinstance(item.get("count"), int) else 0
-        emoji = PAID if item.get("type") == "paid" else _string(item.get("emoji"))
+        is_paid = item.get("type") == "paid"
+        if is_paid:
+            count = min(count, 1)  # that of the stars, not of the people
+        emoji = PAID if is_paid else _string(item.get("emoji"))
         emoji = emoji[:MAX_EMOJI] if emoji else None
         earlier = found.get(emoji, Reaction(emoji, 0))
         found[emoji] = Reaction(emoji, earlier.count + max(count, len(people)), (*earlier.people, *people))

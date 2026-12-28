@@ -59,12 +59,23 @@ describe("everybody", () => {
     const total = await screen.findByRole("heading", { name: /ta lidga ishlov berildi/ });
     expect(total).toHaveTextContent("140 ta lidga ishlov berildi");
     expect(plain(total.nextElementSibling?.textContent)).toBe("83 ta izoh, o'rtacha javob vaqti 42 daqiqa (ish vaqti hisobida)");
+    // Everywhere else the day is the one on which the lead arrived
+    expect(screen.getByText("Ish qilingan kun bo'yicha: lidning o'zi oldinroq kelgan bo'lishi mumkin.")).toBeInTheDocument();
 
     expect(rows().map((row) => plain(row.textContent))).toEqual([
       expect.stringMatching(/^Barno94.*Keladi 20.*O'rtacha javob 10 daqiqa$/),
       expect.stringMatching(/^Aziza47.*Keladi 12.*O'rtacha javob 42 daqiqa$/),
       expect.stringMatching(/^Noma'lum operator3.*Keladi 1.*O'rtacha javob —$/),
     ]);
+    // How soon the centre as a whole answers: the median and nine of ten, by working hours and by the calendar
+    const speed = screen.getByRole("heading", { name: "Javob tezligi" }).closest("section") as HTMLElement;
+    expect(speed).toHaveTextContent(/Shu davrda birinchi marta javob berilgan \d+ ta lid bo'yicha\./);
+    expect(within(speed).getAllByRole("rowheader").map((measure) => measure.textContent)).toEqual([
+      "O'rtacha",
+      "Yarmi shundan tez",
+      "10 tadan 9 tasi shundan tez",
+    ]);
+
     // Every row leads to the page of the operator with the same filters; the unknown one has a page too
     expect(rows().map((row) => within(row).getByRole("link").getAttribute("href"))).toEqual([
       "/operatorlar/2?period=30d&course_id=3",
@@ -107,6 +118,18 @@ describe("everybody", () => {
     await userEvent.click(screen.getByRole("button", { name: "Filtrlarni tozalash" }));
     expect(router.state.location.search).toBe("?period=30d");
   });
+});
+
+test("without the history of the discussion group the page asks for that file, not for a longer period", () => {
+  const data = { "/api/meta": { ...meta, has_work: false }, "/api/operators?from=2026-12-16&to=2026-12-22": nothing };
+  const { unmount } = renderApp(<OperatorsPage />, { at: "/operatorlar", role: "admin", data });
+  expect(screen.getByRole("heading", { name: "Operatorlar ishi hali yuklanmagan" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Import sahifasini ochish" })).toHaveAttribute("href", "/import");
+  expect(screen.queryByText(/Davrni kengaytiring/)).not.toBeInTheDocument();
+  unmount();
+
+  renderApp(<OperatorsPage />, { at: "/operatorlar", data });
+  expect(screen.getByText("Faylni administrator yuklaydi.")).toBeInTheDocument();
 });
 
 describe("one operator", () => {

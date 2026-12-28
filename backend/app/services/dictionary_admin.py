@@ -13,7 +13,7 @@ from __future__ import annotations
 import hashlib
 import re
 from collections import defaultdict
-from collections.abc import Collection, Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import date
 from itertools import chain, count
@@ -57,7 +57,8 @@ from app.schemas.users import UserUpdate
 from app.services import audit, recalculate, users
 from app.services.dictionaries import GENERIC_MARK, clean_username, load_dictionaries
 from app.services.lead_queries import hide_phones
-from app.services.normalize import normalize_text
+from app.services.metrics.filters import Filters, lead_conditions
+from app.services.normalize import DictionaryIndex, normalize_text
 from app.services.recalculate import Actor, Change
 
 Values = dict[str, Any]
@@ -382,7 +383,7 @@ def unrecognized(db: Session, kind: UnrecognizedKind) -> list[UnknownText]:
     """
     sightings: defaultdict[str, list[_Sighting]] = defaultdict(list)
     for sighting in _SOURCES[kind](db):
-        if sighting.identity and len(sighting.text) <= MAX_SPELLING:
+        if sighting.identity and _is_listed(sighting.text):
             sightings[sighting.identity].append(sighting)
     texts = []
     for identity, same in sightings.items():
@@ -391,6 +392,19 @@ def unrecognized(db: Session, kind: UnrecognizedKind) -> list[UnknownText]:
         total = sum(sighting.rows for sighting in same)
         texts.append(UnknownText(key, latest.text, total, latest.last_day, latest.person))
     return sorted(texts, key=lambda text: (-text.count, -text.last_day.toordinal(), text.text))
+
+
+def leads_with_unknown_course(db: Session, filters: Filters) -> int:
+    """Leads of a period whose course is not known because of a text that `unrecognized` lists. The others
+    name nothing ("bepul kurs"), so the settings page could not help with them.
+    """
+    courses = load_dictionaries(db).courses
+    query = select(Lead.raw_course, func.count()).where(*lead_conditions(filters), Lead.course_id.is_(None))
+    return sum(
+        number
+        for text, number in db.execute(query.group_by(Lead.raw_course))
+        if text and any(_is_listed(part) for part in _unknown_parts(courses, text))
+    )
 
 
 Written = tuple[str, int, date]  # a text, the number of rows that have it, the last day one of them came
@@ -406,10 +420,20 @@ def _unknown_courses(db: Session) -> Iterator[_Sighting]:
         _of_files(db, VoucherCitizen, VoucherCitizen.raw_direction, *citizens),
         _of_files(db, VoucherGroup, VoucherGroup.raw_direction),
     ):
-        if courses.find_all(text).unknown:
-            # Without the number, whose signs may look like those between two courses: "logoped 00/111/22/33".
-            for part in courses.find_all(_without_phones(text)).unknown:
-                yield _Sighting(normalize_text(part), part, number, day)
+        for part in _unknown_parts(courses, text):
+            yield _Sighting(normalize_text(part), part, number, day)
+
+
+def _unknown_parts(courses: DictionaryIndex, text: str) -> Sequence[str]:
+    if not courses.find_all(text).unknown:
+        return ()
+    # Without the number, whose signs may look like those between two courses: "logoped 00/111/22/33".
+    return courses.find_all(_without_phones(text)).unknown
+
+
+def _is_listed(text: str) -> bool:
+    """A longer text cannot be a spelling of anything."""
+    return len(text) <= MAX_SPELLING
 
 
 def _unknown_districts(db: Session) -> Iterator[_Sighting]:

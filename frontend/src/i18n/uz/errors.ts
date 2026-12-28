@@ -13,9 +13,11 @@ export const errors = {
   "error.not_authenticated": "Sessiya muddati tugadi. Qaytadan kiring.",
   "error.login_failed": "Login yoki parol noto'g'ri.",
   "error.too_many_attempts": "Juda ko'p urinish bo'ldi. Birozdan keyin qayta urinib ko'ring.",
+  "error.too_many_searches": "Telefon raqami bo'yicha juda ko'p qidirildi. 10 daqiqadan keyin qayta urinib ko'ring.",
   "error.wrong_password": "Hozirgi parol noto'g'ri.",
   "error.password_too_short": "Yangi parol kamida {min_length} ta belgidan iborat bo'lsin.",
   "error.password_equals_login": "Yangi parol login bilan bir xil bo'lmasin.",
+  "error.password_too_simple": "Bu parolni topish oson. Unda harf ham bo'lsin, login yoki «parol», «qwerty» kabi so'z bo'lmasin.",
   "error.operator_not_linked": "Hisobingiz operatorga bog'lanmagan. Administratorga ayting.",
   "error.sign_out": "Chiqib bo'lmadi: server javob bermadi. Qayta urinib ko'ring.",
   "error.period_reversed": "Davr boshlanishi tugashidan keyin bo'lib qolgan.",
@@ -44,9 +46,9 @@ export const errors = {
   "error.file_letters_lost":
     "Bu CSV faylda q, g' va h harflarining kirillchasi yo'qolgan, o'rnida «?» turibdi. Ro'yxatni Excel'da «CSV UTF-8» yoki «Excel Workbook (.xlsx)» qilib saqlang va qayta yuklang.",
   "error.days_missing": "Faylda dars kunlari topilmadi. Har kungi soat yozilgan jadval kerak, jami soatning o'zi yetarli emas.",
-  "error.all_rows_failed": "Hech bir qatorni o'qib bo'lmadi. Ko'pincha noto'g'ri ustun tanlangani uchun shunday bo'ladi: faylni qayta yuklab, ustunlarni tekshiring.",
+  "error.all_rows_failed": "Hech bir qatorni o'qib bo'lmadi. Ko'pincha noto'g'ri ustun tanlangani uchun shunday bo'ladi: «Ustunlarni qayta moslash»ni bosib, ustunlarni tekshiring.",
   "error.ads_not_daily":
-    "Hisobot kunlarga bo'linmagan: qaysi kuni qancha sarflangani faylda yo'q. Ads Manager'da «By time → Day» ni qo'shib, qaytadan yuklab oling.",
+    "Hisobot kunlarga bo'linmagan: qaysi kuni qancha sarflangani faylda yo'q. Ads Manager'da «By time → Day»ni qo'shib, qaytadan yuklab oling.",
   "error.kind_not_supported": "Bu turdagi faylni panel hali o'qiy olmaydi.",
   "error.file_missing": "Yuklangan fayl serverda topilmadi. Uni qaytadan yuklang.",
   "error.interrupted": "Import paytida server qayta ishga tushgan. Faylni qaytadan yuklang.",
@@ -67,7 +69,7 @@ export const errors = {
   "error.mapping_unknown_header": "Tanlangan ustun faylda topilmadi. Sahifani yangilab, qaytadan tanlang.",
   "error.mapping_unknown_code": "Holat uchun noma'lum ma'no tanlangan. Sahifani yangilab, qaytadan tanlang.",
   "error.mapping_unknown_option": "Panelda yo'q savolga javob yuborildi. Sahifani yangilab, qaytadan urinib ko'ring.",
-  "error.mapping_option_invalid": "Javob to'g'ri emas: butun son yozing yoki «ha», «yo'q» ni tanlang.",
+  "error.mapping_option_invalid": "Javob to'g'ri emas: butun son yozing yoki «ha», «yo'q»ni tanlang.",
 
   // Settings, dictionaries and accounts
   "error.settings_invalid": "Ba'zi qiymatlar to'g'ri emas. Belgilangan joylarni to'g'rilang.",
@@ -91,7 +93,7 @@ export const errors = {
   "error.busy": "Panel hozir boshqa ishni bajaryapti. Birozdan keyin qayta urinib ko'ring.",
   "error.telegram_not_configured": "Telegram orqali kirishni administrator yoqadi. Hozircha login va parol bilan kiring.",
   "error.telegram_not_linked":
-    "Telegram ID raqamingizni administratorga yuboring. U hisobingizni ulagach, «Qayta tekshirish» ni bosing.",
+    "Telegram ID raqamingizni administratorga yuboring. U hisobingizni ulagach, «Qayta tekshirish»ni bosing.",
   "error.telegram_data_invalid":
     "Panelga boshqa botning tokeni yozilgan bo'lishi mumkin. Administratorga ayting, hozircha login va parol bilan kiring.",
   "error.telegram_data_expired": "Xavfsizlik uchun panelni yopib, qaytadan oching.",

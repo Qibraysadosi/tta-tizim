@@ -4,13 +4,17 @@ import { FunnelChart } from "@/components/charts/FunnelChart";
 import { Card } from "@/components/ui/Card";
 import { useFilteredLink } from "@/hooks/useFilters";
 import { t } from "@/i18n";
-import { biggestLoss, type Stage } from "./stages";
+import { biggestLoss, type Stage, type StageCode } from "./stages";
 
 /** The six stages. The title is the answer itself: where most leads stopped. */
 export function FunnelStages({ stages }: { stages: readonly Stage[] }) {
   const link = useFilteredLink();
   const loss = biggestLoss(stages);
-  const hasVouchers = stages.some(({ stage, count }) => stage === "voucher" && count !== null);
+  const isKnown = (code: StageCode) => stages.some(({ stage, count }) => stage === code && count !== null);
+  const missing = [
+    !isKnown("processed") && t("funnel.no_work"),
+    !isKnown("voucher") && t("funnel.no_vouchers"),
+  ].filter(Boolean);
 
   /** The stages count whoever reached a later one too, so the number of a mark can be smaller than its stage. */
   const noteOf = ({ stage, count, direct, to_check: toCheck }: Stage): ReactNode => {
@@ -49,7 +53,7 @@ export function FunnelStages({ stages }: { stages: readonly Stage[] }) {
           };
         })}
       />
-      <p className="mt-4 text-small text-ink-3">{t(hasVouchers ? "funnel.explanation" : "funnel.no_vouchers")}</p>
+      <p className="mt-4 text-small text-ink-3">{missing.join(" ") || t("funnel.explanation")}</p>
     </Card>
   );
 }

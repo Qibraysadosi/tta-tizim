@@ -43,7 +43,10 @@ class Signers(Result):
 class Tabel(BaseModel):
     year: int
     month: int
-    districts: list[NamedDistrict] = Field(description="The chosen ones; empty: all districts")
+    districts: list[NamedDistrict] = Field(
+        description="Those of the chosen ones that are in the dictionary. Empty without a choice, when the "
+        "sheet is about everybody, but also when only 0 (not recognised) was chosen"
+    )
     days: list[TabelDay]
     rows: list[TabelRow] = Field(description="Students with attendance in this month, by name")
     signers: Signers

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -11,9 +12,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from starlette.requests import Request
 
+from app.core.clock import local_today, utc_now
 from app.core.config import get_settings
-from app.models import AuditLog, SheetEnrollment, User
-from app.models.enums import Role
+from app.models import AuditLog, ImportBatch, SheetEnrollment, User
+from app.models.enums import ImportKind, ImportStatus, Role
+from app.services.importers.freshness import DATA_UNTIL
 from tests.auth.helpers import bearer, error_of
 from tests.factories import make_operator, make_user
 from tests.importers.helpers import HEADER, PEOPLE, csv_file, xlsx
@@ -272,6 +275,16 @@ def test_history_is_paged_and_filtered(admin: TestClient) -> None:
     assert admin.get("/api/imports", params={"kind": "ads"}).json()["items"] == []
 
 
+def test_files_that_need_an_answer_are_found_behind_any_number_of_others(admin: TestClient) -> None:
+    unknown = upload(admin, UNKNOWN).json()["id"]
+    waiting = upload(admin, SHEET).json()["id"]
+    load(admin, csv_file(HEADER, *PEOPLE[:1]), "bir.csv")
+    found = admin.get("/api/imports", params={"status": ["uploaded", "needs_mapping"]}).json()
+    assert ([item["id"] for item in found["items"]], found["total"]) == ([waiting, unknown], 2)
+    assert admin.get("/api/imports", params={"status": "running", "kind": "sheet"}).json()["total"] == 0
+    assert admin.get("/api/imports", params={"status": "sleeping"}).status_code == 422
+
+
 def test_freshness_is_shown_to_everybody(client: TestClient, sign_in: SignIn) -> None:
     sign_in(Role.ADMIN)
     done = load(client, SHEET)
@@ -282,10 +295,13 @@ def test_freshness_is_shown_to_everybody(client: TestClient, sign_in: SignIn) ->
         sources = {source.pop("kind"): source for source in response.json()}
         assert sources["sheet"] == {
             "last_import_at": done["finished_at"],
+            "data_until": None,
+            "as_of": local_today().isoformat(),
             "is_stale": False,
             "limit_days": 7,
         }
-        assert sources["telegram"] == {"last_import_at": None, "is_stale": True, "limit_days": 2}
+        never = {"last_import_at": None, "data_until": None, "as_of": None}
+        assert sources["telegram"] == {**never, "is_stale": True, "limit_days": 2}
 
 
 # --- Access -----------------------------------------------------------------------------------------------
@@ -317,3 +333,14 @@ def test_api_description_of_the_upload(client: TestClient) -> None:
     assert {"$ref": "#/components/schemas/ImportKind"} in body["properties"]["kind"]["anyOf"]
     assert "ImportKind" in schema["components"]["schemas"]
     assert {"200", "201"} <= operation["responses"].keys()
+
+
+def test_home_page_counts_the_age_of_old_data(admin: TestClient, db: Session) -> None:
+    """An export of nine days ago that was uploaded today must not be "0 days old" there."""
+    finished = {"status": ImportStatus.DONE, "file_name": "x", "sha256": "x", "finished_at": utc_now()}
+    until = (local_today() - timedelta(days=9)).isoformat()
+    db.add(ImportBatch(kind=ImportKind.TELEGRAM, options={DATA_UNTIL: until}, **finished))
+    db.commit()
+    alerts = admin.get("/api/overview").json()["alerts"]
+    stale = [alert["params"] for alert in alerts if alert["code"] == "import_stale"]
+    assert {"source": "telegram", "days": 9} in stale

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from functools import cache
 
@@ -38,6 +38,8 @@ from app.schemas.overview import (
     ShareTile,
 )
 from app.services.app_settings import AppSettings
+from app.services.backups import last_backup
+from app.services.dictionary_admin import leads_with_unknown_course
 from app.services.importers.freshness import source_freshness
 from app.services.metrics import operators
 from app.services.metrics.ads import AdSummary, ad_summary
@@ -45,22 +47,28 @@ from app.services.metrics.coverage import Coverage, voucher_coverage
 from app.services.metrics.daily import daily_series
 from app.services.metrics.exam import ExamLists, ExamMark, Student, exam_lists
 from app.services.metrics.filters import Filters, change
-from app.services.metrics.leads import LeadCounts, Neglected, data_as_of, lead_counts, neglected_leads
+from app.services.metrics.leads import LeadCounts, Neglected, Reach, data_reach, lead_counts, neglected_leads
 from app.services.metrics.quality import data_quality
 
 SERIES_DAYS = 30
 DAY = timedelta(days=1)
 MAX_DEFECT_SHARE = 0.05  # when more cards than this were not understood, somebody should have a look
 FAILED_IMPORT_AGE = timedelta(days=7)  # an older failure is no news any more
+MAX_BACKUP_AGE = timedelta(days=2)  # one is made every night
+BACKUP_SETUP_TIME = timedelta(days=7)  # after the first import
 
 # How urgent an alert is and which page helps.
-_KINDS: dict[AlertCode, tuple[Severity, AlertTarget]] = {
+_KINDS: dict[AlertCode, tuple[Severity, AlertTarget | None]] = {
     AlertCode.STUDENTS_NOT_ADMITTED: (Severity.CRITICAL, AlertTarget.GROUPS),
     AlertCode.STUDENTS_CANNOT_REACH: (Severity.CRITICAL, AlertTarget.GROUPS),
+    AlertCode.WORK_MISSING: (Severity.WARNING, AlertTarget.IMPORT),
     AlertCode.NEGLECTED_LEADS: (Severity.WARNING, AlertTarget.LEADS),
+    AlertCode.WORK_OUTDATED: (Severity.WARNING, AlertTarget.IMPORT),
     AlertCode.STUDENTS_BEHIND_PACE: (Severity.WARNING, AlertTarget.GROUPS),
     AlertCode.IMPORT_FAILED: (Severity.WARNING, AlertTarget.IMPORT),
     AlertCode.IMPORT_STALE: (Severity.WARNING, AlertTarget.IMPORT),
+    AlertCode.BACKUP_STALE: (Severity.WARNING, None),
+    AlertCode.BACKUP_MISSING: (Severity.WARNING, None),
     AlertCode.UNRECOGNIZED_CARDS: (Severity.WARNING, AlertTarget.LEADS),
     AlertCode.UNKNOWN_COURSES: (Severity.WARNING, AlertTarget.SETTINGS),
     AlertCode.IMPORT_MISSING: (Severity.INFO, AlertTarget.IMPORT),
@@ -75,58 +83,73 @@ def build_overview(db: Session, filters: Filters, settings: AppSettings, *, sees
     """
     # Tiles, costs and alerts ask for the same numbers: the database counts each of them once.
     count_leads, count_vouchers = cache(lead_counts), cache(voucher_coverage)
-    previous, today = filters.previous(), local_today()
+    reach, today = data_reach(db), local_today()
+    as_of = reach.as_of if reach else None
     of_operators = bool(filters.operator_ids)
+
+    @cache
+    def count_neglected(days: Filters) -> Neglected | None:
+        return None if of_operators else neglected_leads(db, days, settings, reach=reach, limit=0)
+
+    previous = filters.previous(as_of)
     counts, counts_before = count_leads(db, filters), count_leads(db, previous)
-    neglected = None if of_operators else neglected_leads(db, filters, settings, limit=0)
-    exam = exam_lists(db, settings, filters.course_ids, recent_only=True) if sees_all else None
+    this_day = _days(filters, today, today)
     week = _days(filters, today - today.weekday() * DAY, today)
     month = _days(filters, today - (SERIES_DAYS - 1) * DAY, today)
+    yesterday = this_day.shifted(-1, as_of)
+    # What tells about answers goes as far as they are loaded, and so does the period beside it.
+    known, known_week = (reach.answered(days) if reach else None for days in (filters, week))
+    before = filters.previous(known.until or as_of) if known else previous
+    last_week = week.shifted(-7, known_week.until or as_of if known_week else as_of)
+    exam = exam_lists(db, settings, filters.course_ids, recent_only=True) if sees_all else None
     return Overview(
         period=Period.of(filters),
         previous_period=Period.of(previous),
-        as_of=data_as_of(db),
+        as_of=as_of,
         tiles=OverviewTiles(
             today_leads=_count_tile(
-                _leads(count_leads(db, _days(filters, today, today))),
-                _leads(count_leads(db, _days(filters, today - DAY, today - DAY))),
+                _leads(count_leads(db, this_day)), _leads(count_leads(db, yesterday)), yesterday
             ),
             week_keladi=_count_tile(
-                _keladi(count_leads(db, week)), _keladi(count_leads(db, week.shifted(-7)))
+                _keladi(count_leads(db, known_week)) if known_week else None,
+                _keladi(count_leads(db, last_week)),
+                last_week,
             ),
             leads=LeadsTile(
-                **dict(_count_tile(_leads(counts), _leads(counts_before))),
+                **dict(_count_tile(_leads(counts), _leads(counts_before), previous)),
                 persons=counts.persons if counts else None,
             ),
             processed_share=_share_tile(
-                None if of_operators else _processed(counts),
-                None if of_operators else _processed(counts_before),
+                _processed(count_leads(db, known)) if known and not of_operators else None,
+                None if of_operators else _processed(count_leads(db, before)),
+                before,
             ),
-            neglected=NeglectedTile(
-                count=neglected.count if neglected else None, hours=settings.leads.neglect_hours
+            neglected=_neglected_tile(count_neglected(filters), reach, settings),
+            voucher_coverage=_coverage_tile(
+                count_vouchers(db, filters), count_vouchers(db, previous), previous
             ),
-            voucher_coverage=_coverage_tile(count_vouchers(db, filters), count_vouchers(db, previous)),
             not_admitted=len(exam.not_admitted) if exam else None,
+            # The price of a voucher is not on this page, so nobody has to be looked up for it.
             cost_per_lead=_cost_tile(
-                ad_summary(db, filters, count_leads=count_leads, count_vouchers=count_vouchers),
-                ad_summary(db, previous, count_leads=count_leads, count_vouchers=count_vouchers),
+                ad_summary(db, filters, as_of=as_of, count_leads=count_leads, count_vouchers=None),
+                ad_summary(db, previous, as_of=as_of, count_leads=count_leads, count_vouchers=None),
             )
             if sees_all
             else None,
         ),
-        statuses=StatusCounts.model_validate(counts.statuses) if counts else None,
-        work=_work(db, filters, week, month, settings) if of_operators else None,
+        statuses=StatusCounts.model_validate(counts.statuses) if counts and counts.statuses else None,
+        work=_work(db, filters, this_day, week, month, settings, as_of) if of_operators else None,
         series=[
             OverviewDay(
                 day=point.day,
                 leads=point.leads,
                 processed=point.processed,
-                keladi=point.statuses.keladi,
+                keladi=point.statuses.keladi if point.statuses else None,
                 in_voucher=point.in_voucher,
             )
-            for point in daily_series(db, month)
+            for point in daily_series(db, month, reach=reach)
         ],
-        alerts=_alerts(db, month, settings, neglected, exam) if sees_all else [],
+        alerts=_alerts(db, month, settings, count_neglected(month), exam, reach) if sees_all else [],
     )
 
 
@@ -140,30 +163,47 @@ def _leads(counts: LeadCounts | None) -> int | None:
 
 
 def _keladi(counts: LeadCounts | None) -> int | None:
-    return counts.statuses.keladi if counts else None
+    return counts.statuses.keladi if counts and counts.statuses else None
 
 
 def _processed(counts: LeadCounts | None) -> float | None:
     return counts.processed_share if counts else None
 
 
-def _count_tile(value: int | None, previous: int | None) -> CountTile:
-    return CountTile(value=value, previous=previous, change=change(value, previous))
+def _count_tile(value: int | None, previous: int | None, compared_with: Filters) -> CountTile:
+    return CountTile(
+        value=value,
+        previous=previous,
+        previous_until=compared_with.until,
+        change=change(value, previous),
+    )
 
 
-def _share_tile(value: float | None, previous: float | None) -> ShareTile:
+def _share_tile(value: float | None, previous: float | None, compared_with: Filters) -> ShareTile:
     points = None if value is None or previous is None else value - previous
-    return ShareTile(value=value, previous=previous, change=points)
+    return ShareTile(value=value, previous=previous, previous_until=compared_with.until, change=points)
 
 
-def _coverage_tile(coverage: Coverage | None, before: Coverage | None) -> CoverageTile:
+def _neglected_tile(found: Neglected | None, reach: Reach | None, settings: AppSettings) -> NeglectedTile:
+    return NeglectedTile(
+        count=found.count if found else None,
+        hours=settings.leads.neglect_hours,
+        as_of=reach.work_until if reach else None,
+        unknown=found.unknown if found else 0,
+    )
+
+
+def _coverage_tile(
+    coverage: Coverage | None, before: Coverage | None, compared_with: Filters
+) -> CoverageTile:
+    share = coverage.found_share if coverage else None
+    share_before = before.found_share if before else None
     return CoverageTile(
-        **dict(
-            _share_tile(coverage.found_share if coverage else None, before.found_share if before else None)
-        ),
+        **dict(_share_tile(share, share_before, compared_with)),
         leads=coverage.leads if coverage else None,
         found=coverage.found if coverage else None,
         to_check=coverage.to_check if coverage else None,
+        several=coverage.several if coverage else None,
     )
 
 
@@ -181,6 +221,7 @@ def _cost_tile(summary: AdSummary, previous: AdSummary) -> CostTile:
                 value=costs.per_lead,
                 previous=before.get(costs.currency),
                 change=change(number(costs.per_lead), number(before.get(costs.currency))),
+                per_keladi=costs.per_keladi,
             )
             for costs in summary.costs
         ],
@@ -192,7 +233,13 @@ def _cost_tile(summary: AdSummary, previous: AdSummary) -> CostTile:
 
 # ------------------------------------------------------------------------------------------ work of operators
 def _work(
-    db: Session, filters: Filters, week: Filters, month: Filters, settings: AppSettings
+    db: Session,
+    filters: Filters,
+    this_day: Filters,
+    week: Filters,
+    month: Filters,
+    settings: AppSettings,
+    as_of: datetime | None,
 ) -> OperatorWork:
     def total(days: Filters) -> operators.Work | None:
         return operators.operator_table(db, days, settings).total
@@ -203,14 +250,12 @@ def _work(
     def keladi(work: operators.Work | None) -> int | None:
         return work.statuses.keladi if work else None
 
-    today, period = month.last, total(filters)
+    period, previous = total(filters), filters.previous(as_of)
+    yesterday, last_week = this_day.shifted(-1, as_of), week.shifted(-7, as_of)
     return OperatorWork(
-        today=_count_tile(
-            handled(total(_days(filters, today, today))),
-            handled(total(_days(filters, today - DAY, today - DAY))),
-        ),
-        week_keladi=_count_tile(keladi(total(week)), keladi(total(week.shifted(-7)))),
-        handled=_count_tile(handled(period), handled(total(filters.previous()))),
+        today=_count_tile(handled(total(this_day)), handled(total(yesterday)), yesterday),
+        week_keladi=_count_tile(keladi(total(week)), keladi(total(last_week)), last_week),
+        handled=_count_tile(handled(period), handled(total(previous)), previous),
         period=Work.model_validate(period) if period else None,
         series=[WorkDay.model_validate(day) for day in operators.operator_days(db, month, settings)],
     )
@@ -223,12 +268,26 @@ def _alerts(
     settings: AppSettings,
     neglected: Neglected | None,
     exam: ExamLists | None,
+    reach: Reach | None,
 ) -> list[Alert]:
-    """What needs attention, the most urgent first."""
-    found = [*_student_alerts(exam), *_import_alerts(db, settings), *_card_alerts(db, month)]
+    """What needs attention, the most urgent first.
+
+    Leads and cards are those of the last 30 days, whatever period the page shows: with "today" chosen, the
+    people who have been waiting since yesterday must not disappear.
+    """
+    found = [
+        *_student_alerts(exam),
+        *_import_alerts(db, settings),
+        *_backup_alerts(db),
+        *_card_alerts(db, month),
+    ]
+    if reach and reach.work_until is None:
+        found.append(_alert(AlertCode.WORK_MISSING))
     if neglected and neglected.count:
-        hours = settings.leads.neglect_hours
-        found.append(_alert(AlertCode.NEGLECTED_LEADS, neglected.count, hours=hours))
+        found.append(_alert(AlertCode.NEGLECTED_LEADS, neglected.count, hours=settings.leads.neglect_hours))
+    if neglected and neglected.unknown:
+        until = neglected.as_of.isoformat()
+        found.append(_alert(AlertCode.WORK_OUTDATED, neglected.unknown, as_of=until))
     severities, codes = list(Severity), list(AlertCode)
     return sorted(found, key=lambda alert: (severities.index(alert.severity), codes.index(alert.code)))
 
@@ -258,7 +317,7 @@ def _import_alerts(db: Session, settings: AppSettings) -> Iterator[Alert]:
         if source.last_import_at is None:
             yield _alert(AlertCode.IMPORT_MISSING, source=source.kind)
         elif source.is_stale:
-            days = (today - local_day(source.last_import_at)).days
+            days = (today - (source.as_of or local_day(source.last_import_at))).days
             yield _alert(AlertCode.IMPORT_STALE, source=source.kind, days=days)
     success = aliased(ImportBatch)
     repeated = exists().where(
@@ -281,14 +340,27 @@ def _import_alerts(db: Session, settings: AppSettings) -> Iterator[Alert]:
         yield _alert(AlertCode.IMPORT_FAILED, count, **({"source": kind} if kind else {}))
 
 
+def _backup_alerts(db: Session) -> Iterator[Alert]:
+    """The cron job of the server has stopped, or nobody has set it up in the first week."""
+    last = last_backup()
+    if last is None:
+        first_import = db.scalar(select(func.min(ImportBatch.created_at)))
+        if first_import and utc_now() - first_import > BACKUP_SETUP_TIME:
+            yield _alert(AlertCode.BACKUP_MISSING)
+    elif (age := utc_now() - last) > MAX_BACKUP_AGE:
+        yield _alert(AlertCode.BACKUP_STALE, days=age.days)
+
+
 def _card_alerts(db: Session, month: Filters) -> Iterator[Alert]:
-    """Always about the last 30 days: on a single day three odd cards would already be an alarm."""
+    """On a single day three odd cards would already be an alarm, in a month they are not."""
     quality = data_quality(db, month)
     if quality is None:
         return
-    for code, defect in (
-        (AlertCode.UNRECOGNIZED_CARDS, quality.unrecognized),
-        (AlertCode.UNKNOWN_COURSES, quality.unknown_course),
-    ):
-        if defect.share is not None and defect.share > MAX_DEFECT_SHARE:
-            yield _alert(code, defect.count, share=defect.share)
+    unread, unknown = quality.unrecognized, quality.unknown_course
+    if (unread.share or 0) > MAX_DEFECT_SHARE:
+        yield _alert(AlertCode.UNRECOGNIZED_CARDS, unread.count, share=unread.share or 0)
+    if (unknown.share or 0) > MAX_DEFECT_SHARE:
+        # Only what the page behind the alert lists: "bepul kurs" is no course that somebody could enter.
+        count = leads_with_unknown_course(db, month)
+        if count > MAX_DEFECT_SHARE * quality.cards:
+            yield _alert(AlertCode.UNKNOWN_COURSES, count, share=count / quality.cards)

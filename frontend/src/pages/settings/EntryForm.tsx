@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { LeaveDialog } from "@/components/ui/LeaveDialog";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
@@ -20,8 +20,20 @@ interface EntryFormProps {
 /** The inside of a window with one entry: fields, and the two buttons that stay in view. */
 export function EntryForm({ isDirty, isBusy, error, onSubmit, onClose, submitLabel, children }: EntryFormProps) {
   const guard = useLeaveGuard(isDirty, { withinPage: true });
+  const form = useRef<HTMLFormElement>(null);
+  /** On a phone the buttons are at hand and the text that was refused may be a screen above them. */
+  const showReason = () =>
+    requestAnimationFrame(() =>
+      form.current?.querySelector("[role=alert], [aria-invalid=true]")?.scrollIntoView({ block: "center" }),
+    );
+  const wasBusy = useRef(isBusy);
+  useEffect(() => {
+    if (wasBusy.current && !isBusy) showReason();
+    wasBusy.current = isBusy;
+  }, [isBusy]);
   return (
     <form
+      ref={form}
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -31,6 +43,7 @@ export function EntryForm({ isDirty, isBusy, error, onSubmit, onClose, submitLab
           guard.release();
           onClose();
         });
+        showReason();
       }}
     >
       <div className="space-y-5 px-4 py-4 sm:px-5">

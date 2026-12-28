@@ -3,7 +3,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { errorText } from "@/api/errors";
-import { type ImportKind, useMeta } from "@/api/meta";
+import { type ImportKind, type Meta, useMeta } from "@/api/meta";
 import { useCan } from "@/hooks/useAuth";
 import { t } from "@/i18n";
 import { cx } from "@/lib/cx";
@@ -37,8 +37,11 @@ export function EmptyState({ icon, title, text, action, role }: MessageProps) {
   );
 }
 
+/** What can be missing: a kind of file, or the work of the operators, which has a Telegram file of its own. */
+type Source = ImportKind | "work";
+
 /** Nothing has been imported yet: says which file is needed, where it comes from and who can upload it. */
-export function NoData({ source }: { source: ImportKind }) {
+export function NoData({ source }: { source: Source }) {
   const canImport = useCan()("import");
   return (
     <EmptyState
@@ -68,15 +71,21 @@ export function NothingFound({ onClear }: { onClear?: () => void }) {
   );
 }
 
+/** Which file has to come first before a page about `source` can show anything; null when it is there. */
+function missingSource(source: Source, meta: Meta): Source | null {
+  if (source === "telegram" || source === "work") {
+    // Leads and work may also come without a file, through the API.
+    if (meta.first_day === null) return "telegram";
+    return source === "work" && !meta.has_work ? "work" : null;
+  }
+  return meta.freshness.some(({ kind, last_import_at }) => kind === source && last_import_at === null) ? source : null;
+}
+
 /** An empty list: `source` was never imported, or it was and the filters leave nothing of it. */
-export function NoRows({ source, onClear }: { source: ImportKind; onClear?: () => void }) {
+export function NoRows({ source, onClear }: { source: Source; onClear?: () => void }) {
   const { data: meta } = useMeta();
-  // Leads may also come without a file, through the API.
-  const isMissing =
-    source === "telegram"
-      ? meta?.first_day === null
-      : meta?.freshness.some(({ kind, last_import_at }) => kind === source && last_import_at === null);
-  return isMissing ? <NoData source={source} /> : <NothingFound onClear={onClear} />;
+  const missing = meta ? missingSource(source, meta) : null;
+  return missing ? <NoData source={missing} /> : <NothingFound onClear={onClear} />;
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {

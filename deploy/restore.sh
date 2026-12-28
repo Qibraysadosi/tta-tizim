@@ -114,6 +114,8 @@ COUNT="SELECT count(*) || ' ta lid (oxirgisi ' || coalesce(max(received_day)::te
     (SELECT count(*) FROM users) || ' ta foydalanuvchi' FROM leads"
 RESTORED=$(sql tta_yangi "$COUNT") || fail "$FOREIGN"
 case "$RESTORED" in *", 0 ta "*) fail "Nusxa bo'sh: unda birorta ham foydalanuvchi yo'q." ;; esac
+# Nusxadan keyin tugatilgan sessiya, masalan yo'qolgan telefondagisi, qayta ochilib qolmasin: hamma qaytadan kiradi.
+[ -n "${NESTED:-}" ] || sql tta_yangi 'UPDATE users SET token_version = token_version + 1000'
 sql tta_yangi 'VACUUM ANALYZE' # busiz birinchi daqiqalarda sahifalar sekin ochilardi
 [ -z "$REPORTS" ] || in_app 'cd /data && rm -rf reports.yangi && mkdir reports.yangi && tar -C reports.yangi --strip-components=1 -xf -' < "$REPORTS"
 
@@ -148,6 +150,8 @@ trap '' HUP INT TERM
 set +e
 in_app 'rm -rf /data/reports.eski' < /dev/null
 echo "Tiklandi: $RESTORED. Panelni ochib, raqamlarni tekshiring."
+[ -n "${NESTED:-}" ] ||
+    echo "Hisoblar, parollar va API tokenlar ham o'sha kundagi holatiga qaytdi: keyin yopilganlarini Sozlamalarda yana yoping."
 if [ -n "$UNDO" ]; then
     sql postgres 'DROP DATABASE tta_eski'
     echo "Oldingi holatga qaytmoqchi bo'lsangiz: sh deploy/restore.sh $UNDO"

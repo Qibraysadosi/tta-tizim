@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -138,9 +138,17 @@ class ImportKindIn(BaseModel):
 
 
 class SourceFreshness(BaseModel):
-    """When a data source was last imported."""
+    """How old the data of a source are."""
 
     kind: ImportKind
     last_import_at: datetime | None
+    data_until: date | None = Field(
+        default=None, description="The last day that its files tell about; null: they do not tell it"
+    )
+    as_of: date | None = Field(
+        default=None,
+        description="Count the age from this day: an old export that was uploaded today is old data. "
+        "null: never imported",
+    )
     is_stale: bool = Field(description="Older than the limit in the settings, or never imported")
     limit_days: int

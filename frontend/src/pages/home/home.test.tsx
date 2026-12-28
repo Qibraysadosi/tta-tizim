@@ -5,9 +5,19 @@ import type { Schema } from "@/api/types";
 import type { OpenLink } from "@/hooks/useOpenLink";
 import { renderApp } from "@/test-utils";
 import HomePage from "../HomePage";
-import { alertLink, describeAlert, describeCost, describeVoucher, topItems } from "./describe";
+import {
+  alertLink,
+  describeAlert,
+  describeAnswers,
+  describeCost,
+  describeNeglected,
+  describePrevious,
+  describeVoucher,
+  topItems,
+} from "./describe";
+import { DailyChart } from "./DailyChart";
 import { firstFigure, knownDays, leadsToday, nameFigure } from "./figures";
-import { funnelGroups, NOW, operatorOverview, overview } from "./sample";
+import { funnelGroups, meta, NOW, operatorOverview, overview } from "./sample";
 
 beforeEach(() => vi.setSystemTime(NOW));
 afterEach(() => vi.useRealTimers());
@@ -76,11 +86,24 @@ describe("alerts", () => {
       alert("students_behind_pace", 1204, { groups: 40 }),
       "1 204 ta o'quvchi hozirgidek qatnashsa, imtihonga qo'yilmaydi (40 ta guruhda)",
     ],
-    [alert("neglected_leads", 10, { hours: 1.5 }), "10 ta lidga 1,5 ish soatidan beri hech kim javob bermagan"],
+    [
+      alert("neglected_leads", 10, { hours: 1.5 }),
+      "10 ta lidga 1,5 ish soatidan beri hech kim javob bermagan (30 kunda)",
+    ],
+    [
+      alert("work_missing", null, {}),
+      "Hali yuklanmagan: muhokama guruhi tarixi (operatorlarning reaksiya va izohlari)",
+    ],
+    [
+      alert("work_outdated", 12, { as_of: "2026-12-21T12:30:00+00:00" }),
+      "12 ta lidga javob berilgani noma'lum: muhokama guruhi tarixi kecha 17:30 gacha yuklangan",
+    ],
     [alert("import_failed", 2, { source: "voucher" }), "2 ta fayl yuklanmay qoldi: Vaucher ro'yxati"],
     [alert("import_failed", 1, {}), "1 ta fayl yuklanmay qoldi: turi aniqlanmagan fayl"],
     [alert("import_stale", null, { source: "ads", days: 12 }), "12 kundan beri yangilanmagan: Reklama sarfi"],
     [alert("import_missing", null, { source: "attendance" }), "Hali yuklanmagan: Davomat"],
+    [alert("backup_stale", null, { days: 3 }), "3 kundan beri zaxira nusxa olinmagan. Panelni o'rnatgan odamga ayting"],
+    [alert("backup_missing", null, {}), "Zaxira nusxa hali bir marta ham olinmagan. Panelni o'rnatgan odamga ayting"],
     [alert("unrecognized_cards", 43, { share: 0.0632 }), "43 ta kartochkani panel o'qiy olmadi (30 kunda, 6,3%)"],
     [alert("unknown_courses", 57, { share: 0.08 }), "57 ta lidning kursi tanilmadi (30 kunda, 8%)"],
   ])("%o reads as a sentence", (given, sentence) => {
@@ -90,11 +113,12 @@ describe("alerts", () => {
 
   test("each leads to the list with exactly these rows", () => {
     const link: OpenLink = (path, extra = {}) => `${path}?${new URLSearchParams(extra).toString()}`;
-    expect(alertLink({ code: "neglected_leads", target: "leads" }, link)).toBe("/lidlar?neglected=true");
+    expect(alertLink({ code: "neglected_leads", target: "leads" }, link)).toBe("/lidlar?period=30d&neglected=true");
     expect(alertLink({ code: "unrecognized_cards", target: "leads" }, link)).toBe("/lidlar?period=30d&unrecognized=true");
     expect(alertLink({ code: "students_not_admitted", target: "groups" }, link)).toBe("/guruhlar?mark=not_admitted");
     expect(alertLink({ code: "students_cannot_reach", target: "groups" }, link)).toBe("/guruhlar?mark=impossible");
     expect(alertLink({ code: "students_behind_pace", target: "groups" }, link)).toBe("/guruhlar?mark=pace");
+    expect(alertLink({ code: "backup_stale", target: null }, link)).toBeUndefined(); // only the server helps
   });
 });
 
@@ -102,10 +126,11 @@ describe("the price of a lead", () => {
   const { period } = overview;
   const cost = (change: Partial<Schema<"CostTile">>) =>
     describeCost({ costs: [], reason: null, first_day: period.first_day, last_day: period.last_day, ...change }, period);
-  const usd = { currency: "USD", spend: "222.30", value: "0.75", previous: null, change: null };
+  const usd = { currency: "USD", spend: "222.30", value: "0.75", previous: null, change: null, per_keladi: null };
 
-  test("stands beside what was spent", () => {
+  test("stands beside what was spent, and beside the price of one who promised to come", () => {
     expect(cost({ costs: [usd] })).toEqual({ value: "0,75", unit: "$", note: "jami 222,30\u00a0$ sarflandi" });
+    expect(plain(cost({ costs: [{ ...usd, per_keladi: "2.31" }] }).note)).toBe("bitta «keladi» 2,31 $, jami 222,30 $ sarflandi");
   });
 
   test("names the days when the reports do not cover the whole period", () => {
@@ -125,14 +150,45 @@ describe("the price of a lead", () => {
       note: "bu davr uchun reklama sarfi yuklanmagan",
     });
     expect(cost({ reason: "not_attributable" }).note).toBe("bu filtr bo'yicha hisoblab bo'lmaydi");
+    expect(cost({ reason: "leads_not_loaded" }).note).toBe("bu davr lidlari hali yuklanmagan");
   });
 });
 
-test("the share in the voucher system never stands without what is to be checked", () => {
+test("a day that is not over stands beside the same part of another one, and says so", () => {
+  const whole = { previous: 41, previous_until: null };
+  const part = { previous: 22, previous_until: "2026-12-21T04:30:00Z" };
+  expect([describePrevious(whole, "yesterday"), describePrevious(whole, "week_ago")]).toEqual([
+    "kecha 41 ta",
+    "bir hafta oldin 41 ta",
+  ]);
+  expect([describePrevious(part, "yesterday"), describePrevious(part, "week_ago")]).toEqual([
+    "kecha shu vaqtgacha 22 ta",
+    "o'tgan hafta shu vaqtgacha 22 ta",
+  ]);
+  expect(describePrevious({ ...part, previous: null }, "yesterday")).toBeNull();
+});
+
+test("leads whose answers are not loaded yet are not called neglected", () => {
+  const say = (count: number | null, unknown: number, as_of = "2026-12-21T12:30:00Z") => {
+    const tile = { count, unknown, hours: 3, as_of };
+    const answers = describeAnswers({ as_of: overview.as_of, tiles: { ...overview.tiles, neglected: tile } });
+    return describeNeglected(tile, "7 kunda", answers);
+  };
+  expect(say(15, 12)).toBe("reaksiyalar kecha 17:30 gacha yuklangan, yana 12 tasi noma'lum");
+  expect(say(15, 0)).toBe("reaksiyalar kecha 17:30 gacha yuklangan"); // the later ones have not waited long enough
+  expect(say(null, 12)).toBe("reaksiyalar kecha 17:30 gacha yuklangan");
+  // Both files end together
+  expect(say(15, 0, "2026-12-22T04:30:00Z")).toBe("7 kunda kelganlardan");
+  expect(say(null, 0, "2026-12-22T04:30:00Z")).toBeNull(); // nothing arrived, the page itself says why
+});
+
+test("the share in the voucher system never stands without what is doubtful", () => {
   const tile = overview.tiles.voucher_coverage;
-  expect(describeVoucher(tile)).toBe("124 tadan 60 tasi tekshirilsin");
-  expect(describeVoucher({ ...tile, to_check: 0 })).toBe("124 ta lid");
-  expect(describeVoucher({ ...tile, found: null, to_check: null })).toBe("vaucher ro'yxati yuklanmagan");
+  expect(describeVoucher(tile)).toBe("124 tadan 60 tasi tekshirilsin, yana 21 tasida bir nechta nomzod");
+  expect(describeVoucher({ ...tile, several: 0 })).toBe("124 tadan 60 tasi tekshirilsin");
+  expect(describeVoucher({ ...tile, to_check: 0 })).toBe("124 tadan 21 tasida bir nechta nomzod");
+  expect(describeVoucher({ ...tile, to_check: 0, several: 0 })).toBe("124 ta lid");
+  expect(describeVoucher({ ...tile, found: null, to_check: null, several: null })).toBe("vaucher ro'yxati yuklanmagan");
   expect(describeVoucher({ ...tile, leads: null, found: null })).toBe("");
 });
 
@@ -165,6 +221,7 @@ describe("the page", () => {
   const QUERY = "from=2026-12-16&to=2026-12-22";
   const courses = { period: overview.period, stages: [], groups: funnelGroups([[3, "Massaj", 30], [1, "Buxgalteriya", 10]]) };
   const data = {
+    "/api/meta": meta,
     [`/api/overview?${QUERY}`]: overview,
     [`/api/funnel?${QUERY}&group_by=course`]: courses,
     [`/api/funnel?${QUERY}&group_by=district`]: { ...courses, groups: funnelGroups([[7, "Yunusobod", 25]]) },
@@ -180,26 +237,112 @@ describe("the page", () => {
     // 1. How many leads, for which course, from which district
     expect(at("Bugungi lidlar, 09:30 gacha")).toEqual([
       "/lidlar?period=today",
-      "Bugungi lidlar, 09:30 gacha9kecha 40 ta, 7 kunda 249 ta",
+      "Bugungi lidlar, 09:30 gacha9kecha shu vaqtgacha 11 ta, 7 kunda 249 ta",
     ]);
     expect(at("Massaj")).toEqual(["/lidlar?course_id=3", "Massaj3075%"]);
     expect(at("Yunusobod")).toEqual(["/lidlar?district_id=7", "Yunusobod25100%"]);
     // 2. How the operators worked, and which leads nobody has called
     expect(at("Ishlov berilgan")).toEqual([
       "/operatorlar",
-      "Ishlov berilgan96%oldingi davrdan 1,5 foiz punktiga kam",
+      "Ishlov berilgan96%oldingi davrning shu vaqtidagidan 1,5 foiz punktiga kam",
     ]);
     expect(at("Qarovsiz lidlar")).toEqual(["/lidlar?neglected=true", "Qarovsiz lidlar77 kunda kelganlardan"]);
     expect(at("Shu hafta «keladi»")).toEqual([
       "/lidlar?period=this_week&status=keladi",
-      "Shu hafta «keladi»12shu hafta kelganlardan, bir hafta oldin 20 ta",
+      "Shu hafta «keladi»12shu hafta kelganlardan, o'tgan hafta shu vaqtgacha 14 ta",
     ]);
     // 3. Who is in the voucher system
-    expect(at("Vaucher tizimida bor")).toEqual(["/vaucher", "Vaucher tizimida bor50%124 tadan 60 tasi tekshirilsin"]);
+    expect(at("Vaucher tizimida bor")).toEqual([
+      "/vaucher",
+      "Vaucher tizimida bor50%124 tadan 60 tasi tekshirilsin, yana 21 tasida bir nechta nomzod",
+    ]);
     // 4. Who will not take the exam
     expect(at("Imtihonga qo'yilmaydi")).toEqual(["/guruhlar?mark=not_admitted", "Imtihonga qo'yilmaydi27"]);
-    // 5. What one lead cost
-    expect(at("Bitta lid narxi")).toEqual(["/reklama", "Bitta lid narxi0,50$jami 123,40 $ sarflandi"]);
+    // 5. What one lead cost, and one of those who promised to come
+    expect(at("Bitta lid narxi")).toEqual([
+      "/reklama",
+      "Bitta lid narxi0,50$bitta «keladi» 1,99 $, jami 123,40 $ sarflandi",
+    ]);
+  });
+
+  test("before the history of the discussion group is there, nobody is accused of having called nobody", () => {
+    const unknown = { value: null, previous: null, previous_until: null, change: null };
+    const missing: Schema<"Alert"> = { code: "work_missing", severity: "warning", count: null, params: {}, target: "import" };
+    const half: Schema<"Overview"> = {
+      ...overview,
+      tiles: {
+        ...overview.tiles,
+        processed_share: unknown,
+        week_keladi: unknown,
+        neglected: { count: null, hours: 3, as_of: null, unknown: 0 },
+      },
+      statuses: null,
+      series: overview.series.map((day) => ({ ...day, processed: null, keladi: null })),
+      alerts: [missing],
+    };
+    const answers = { ...data, "/api/meta": { ...meta, has_work: false }, [`/api/overview?${QUERY}`]: half };
+    const { unmount } = renderApp(<HomePage />, { role: "admin", data: answers });
+    expect(at("Ishlov berilgan")).toEqual(["/operatorlar", "Ishlov berilgan—muhokama guruhi yuklanmagan"]);
+    // A link would lead to an empty list, as if everybody had been answered
+    expect(at("Qarovsiz lidlar")[0]).toBeUndefined();
+    expect(at("Shu hafta «keladi»")[1]).toBe("Shu hafta «keladi»—muhokama guruhi yuklanmagan");
+    expect(at("Hali yuklanmagan: muhokama guruhi tarixi (operatorlarning reaksiya va izohlari)")[0]).toBe("/import");
+    expect(screen.queryByRole("heading", { name: "Qo'ng'iroqlar natijasi" })).not.toBeInTheDocument();
+    // Leads are known, only not what became of them
+    expect(at("Bugungi lidlar, 09:30 gacha")[1]).toContain("9kecha shu vaqtgacha 11 ta");
+    unmount();
+
+    renderApp(<HomePage />, { data: answers });
+    expect(at("Hali yuklanmagan: muhokama guruhi tarixi (operatorlarning reaksiya va izohlari)")[0]).toBeUndefined();
+  });
+
+  test("when the answers end before the leads, the figures about answers say so", () => {
+    const neglectedTile = { count: 7, unknown: 12, hours: 3, as_of: "2026-12-20T12:30:00Z" };
+    const noKeladi = { ...overview.tiles.week_keladi, value: null, change: null };
+    const half: Schema<"Overview"> = {
+      ...overview,
+      tiles: { ...overview.tiles, neglected: neglectedTile, week_keladi: noKeladi },
+    };
+    renderApp(<HomePage />, { data: { ...data, [`/api/overview?${QUERY}`]: half } });
+    const until = "reaksiyalar 20-dekabr 17:30 gacha yuklangan";
+    expect(at("Ishlov berilgan")[1]).toContain(until);
+    expect(at("Qarovsiz lidlar")).toEqual(["/lidlar?neglected=true", `Qarovsiz lidlar7${until}, yana 12 tasi noma'lum`]);
+    expect(at("Shu hafta «keladi»")[1]).toBe(`Shu hafta «keladi»—${until}`);
+  });
+
+  test("days whose answers are not loaded yet are a dash in the chart, not a zero", async () => {
+    const days = [
+      { day: "2026-12-20", count: 40, keladi: 10 },
+      { day: "2026-12-21", count: 40, keladi: null },
+      { day: "2026-12-22", count: 9, keladi: null },
+    ];
+    renderApp(<DailyChart title="Kunlik lidlar" days={days} />);
+    await userEvent.click(screen.getByRole("button", { name: "Jadval" }));
+    const cells = screen.getAllByRole("row").slice(1).map((row) => row.textContent);
+    expect(cells).toEqual(["20-dekabr, yakshanba1030", "21-dekabr, dushanba—40", "22-dekabr, seshanba—9"]);
+  });
+
+  test("a page of dashes says that the period is not loaded yet, and where that is done", () => {
+    const show = (as_of: string, role: "admin" | "rahbar") => {
+      const nothing = { value: null, previous: null, previous_until: null, change: null, persons: null };
+      const empty = { ...overview, as_of, tiles: { ...overview.tiles, leads: nothing } };
+      const { unmount } = renderApp(<HomePage />, { role, data: { ...data, [`/api/overview?${QUERY}`]: empty } });
+      const line = screen.getByText(/^16–22-dekabr uchun/).textContent;
+      const link = screen.queryByRole("link", { name: "Import" })?.getAttribute("href");
+      unmount();
+      return [line, link];
+    };
+    expect(show("2026-12-13T13:00:00Z", "admin")).toEqual([
+      "16–22-dekabr uchun lidlar hali yuklanmagan. So'nggi ma'lumot: 13-dekabr 18:00.",
+      "/import",
+    ]);
+    expect(show("2026-12-13T13:00:00Z", "rahbar")[1]).toBeUndefined();
+    // The data go on after these days: they have a hole
+    expect(show("2026-12-22T04:30:00Z", "admin")[0]).toBe(
+      "16–22-dekabr uchun birorta lid yo'q: kelmagan yoki fayli yuklanmagan.",
+    );
+    renderApp(<HomePage />, { data });
+    expect(screen.queryByText(/^16–22-dekabr uchun/)).not.toBeInTheDocument();
   });
 
   test("all districts are one tap away, without leaving the page", async () => {
@@ -247,7 +390,10 @@ describe("the page", () => {
   });
 
   test("in the morning, before the file of today, shows yesterday under its own name", () => {
-    const tiles = { ...overview.tiles, today_leads: { value: null, previous: 40, change: null } };
+    const tiles = {
+      ...overview.tiles,
+      today_leads: { value: null, previous: 40, previous_until: null, change: null },
+    };
     const series = overview.series.map((day, index) => (index === 29 ? { ...day, leads: 0, keladi: 0 } : day));
     const morning = { ...overview, as_of: "2026-12-21T13:02:00Z", tiles, series };
     renderApp(<HomePage />, { data: { ...data, [`/api/overview?${QUERY}`]: morning } });
@@ -257,11 +403,46 @@ describe("the page", () => {
     ]);
   });
 
-  test("the figures of a chosen operator have no link to a page that would show those of everybody", () => {
+  test("the figures of a chosen operator lead to the lists of the same operator", () => {
     const answer = { ...overview, work: operatorOverview.work };
     renderApp(<HomePage />, { at: "/?operator_id=3", data: { [`/api/overview?${QUERY}&operator_id=3`]: answer } });
     expect(at("7 kunda ishlov berildi")[0]).toBe("/lidlar?operator_id=3&by=work");
-    expect(at("Vaucher tizimida bor")[0]).toBeUndefined();
+    expect(at("Vaucher tizimida bor")[0]).toBe("/vaucher?operator_id=3");
+    expect(screen.queryByRole("heading", { name: "Ma'lumot sifati" })).not.toBeInTheDocument();
+  });
+
+  test("the quality of the cards stands at the end, and every defect that a list can show leads to it", () => {
+    const some = (count: number) => ({ count, share: count / 317 });
+    const defects = {
+      cards: 317,
+      no_valid_phone: some(8),
+      unknown_course: some(4),
+      no_course: some(2),
+      unknown_district: some(3),
+      no_district: some(0),
+      without_course: some(6),
+      without_district: some(3),
+      unrecognized: some(0),
+      duplicates: some(25),
+    };
+    const quality: Schema<"Quality"> = { period: overview.period, defects };
+    const { unmount } = renderApp(<HomePage />, { data: { ...data, [`/api/quality?${QUERY}`]: quality } });
+    const card = screen.getByRole("heading", { name: "Ma'lumot sifati" }).closest("section") as HTMLElement;
+    expect(card).toHaveTextContent("317 ta kartochkadan");
+    const rows = within(card).getAllByRole("listitem");
+    expect(rows.map((row) => [row.textContent, row.querySelector("a")?.getAttribute("href")])).toEqual([
+      ["To'g'ri telefoni yo'q82,5%", undefined],
+      ["Kursi aniqlanmagan61,9%", "/lidlar?course_id=0"],
+      ["Tumani aniqlanmagan30,9%", "/lidlar?district_id=0"],
+      ["Panel o'qiy olmagan00%", undefined],
+      ["Takror ariza257,9%", "/lidlar?duplicates=true"],
+    ]);
+    unmount();
+
+    const perfect = Object.fromEntries(Object.keys(defects).map((key) => [key, some(0)]));
+    const clean = { ...quality, defects: { ...perfect, cards: 317 } };
+    renderApp(<HomePage />, { data: { ...data, [`/api/quality?${QUERY}`]: clean } });
+    expect(screen.getByText("Hamma kartochka to'liq va tushunarli to'ldirilgan.")).toBeInTheDocument();
   });
 
   test("the chart switches between a week and a month", async () => {
@@ -278,11 +459,11 @@ describe("the page", () => {
     renderApp(<HomePage />, { role: "operator", data: { [`/api/overview?${QUERY}`]: operatorOverview } });
     expect(at("Bugun ishlov berildi, 09:30 gacha")).toEqual([
       "/lidlar?period=today&by=work",
-      "Bugun ishlov berildi, 09:30 gacha5kecha 12 ta",
+      "Bugun ishlov berildi, 09:30 gacha5kecha shu vaqtgacha 12 ta",
     ]);
     expect(at("7 kunda ishlov berildi")).toEqual([
       "/lidlar?by=work",
-      "7 kunda ishlov berildi47oldingi davrdan 19% kam",
+      "7 kunda ishlov berildi47oldingi davrning shu vaqtidagidan 19% kam",
     ]);
     expect(at("O'rtacha javob vaqti")).toEqual(["/operatorlar", "O'rtacha javob vaqti42 daqiqaish vaqti hisobida"]);
     expect(at("Vaucher tizimida bor")[0]).toBeUndefined();

@@ -50,6 +50,7 @@ VOUCHERS = "Vaucher tizimi"
 IN_VOUCHER = "Vaucher tizimida bor"
 COVERAGE = "Vaucher qamrovi"
 TO_CHECK = "Shundan «tekshirib ko'ring»"
+SEVERAL = "Shundan «bir nechta nomzod»"
 ADS = "Reklama"
 SPEND = "Sarf"
 PER_LEAD = "Bitta lid narxi"
@@ -80,6 +81,7 @@ STAGES = {
 }
 NO_SPEND = {
     NoSpend.NO_DATA: "Bu davrdagi reklama sarfi haqida ma'lumot yo'q.",
+    NoSpend.LEADS_NOT_LOADED: "Bu davr lidlari hali yuklanmagan, shuning uchun reklama narxi hisoblanmadi.",
     NoSpend.NOT_ATTRIBUTABLE: "Reklama sarfini tanlangan filtr bo'yicha ajratib bo'lmaydi.",
 }
 
@@ -103,6 +105,11 @@ FILTER_OPERATOR = "operator — {names}"
 NOT_COMPLETE = "Davr hali to'liq emas: raqamlar o'zgaradi."
 NOTHING_ARRIVED = "Bu davrda lid kelmagan yoki ma'lumot hali yuklanmagan."
 NOTHING_DONE = "Bu davrda operatorlar ishi haqida ma'lumot yo'q."
+NO_WORK = "Muhokama guruhi tarixi hali yuklanmagan, shuning uchun operatorlar ishi haqida ma'lumot yo'q."
+ANSWERS_UNTIL = (
+    "Reaksiya va izohlar {moment} gacha yuklangan, shuning uchun yana {count} ta lidga javob berilgani "
+    f"noma'lum. Ular «{NEGLECTED}» ga kirmaydi."
+)
 
 # ------------------------------------------------------------------------------- weekly and monthly report
 SHEET_SUMMARY = "Xulosa"
@@ -151,7 +158,9 @@ CHART_FUNNEL = "Har bosqichga yetgan lidlar"
 
 NOT_COMPARED = "Davr hali to'liq emas, shuning uchun oldingi davr bilan solishtirilmadi."
 ADS_PARTLY = "Reklama ({period} bo'yicha)"
-ADS_NOTE = "Reklama hisobi {period} bo'yicha: davrning boshqa kunlari uchun reklama fayli yuklanmagan."
+ADS_NOTE = (
+    "Reklama hisobi {period} bo'yicha: davrning boshqa kunlari uchun reklama fayli yoki lidlar yuklanmagan."
+)
 ADS_NOTE_BEFORE = "Oldingi davrning reklama hisobi {period} bo'yicha."
 EXAM_NOTE = "O'quvchilar soni hozirgi holat bo'yicha: oxirgi {days} kunda darsi bo'lgan guruhlar."
 EXAM_COURSE_ONLY = "Bu songa filtrlardan faqat kurs ta'sir qiladi."
@@ -200,11 +209,15 @@ PERSONS_COUNT = "{count} kishi"
 DAY_BEFORE = "oldingi kun {value}"
 COUNT_OF_LEADS = "{count} ta lid"
 IN_30_DAYS = "oxirgi 30 kunda {value}"
+NOT_KNOWN = "yana {count} tasi noma'lum"  # the answers of their time are not loaded yet
 CHECK_SOME = "{count} tasini tekshirib ko'ring"
+SEVERAL_FIT = "{count} tasida bir nechta nomzod"
 SPENT = "sarf\u00a0{amount}"  # on one line
 NO_SPEND_THAT_DAY = "sarf haqida ma'lumot yo'q"
+NO_LEADS_THAT_DAY = "lidlar hali yuklanmagan"
 NO_ATTENDANCE = "davomat yuklanmagan"
 NO_VOUCHERS = "vaucher ro'yxati yuklanmagan"
+NO_GROUP_HISTORY = "muhokama guruhi tarixi yuklanmagan"
 FINISHED_GROUPS = ("guruhi tugagan,", "soati yetmaydi")
 RISK_IMPOSSIBLE = "imkonsiz: {count}"
 RISK_PACE = "shu sur'atda yetmaydi: {count}"

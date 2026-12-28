@@ -4,13 +4,16 @@ import type { BarItem } from "@/components/charts/HorizontalBars";
 import type { OpenLink } from "@/hooks/useOpenLink";
 import { t, type MessageKey } from "@/i18n";
 import { UNKNOWN_ID } from "@/lib/filters";
-import { EMPTY, formatMoney, formatNumber, formatPercent, formatPeriod, moneyParts } from "@/lib/format";
+import { EMPTY, formatDateTime, formatMoney, formatNumber, formatPercent, formatPeriod, moneyParts } from "@/lib/format";
 
 export type Alert = Schema<"Alert">;
 
+/** Moment in the middle of a sentence: "kecha 18:05". */
+const inSentence = (iso: string | null) => formatDateTime(iso).toLowerCase();
+
 /** The number that opens the sentence and the rest of it: "27" + "ta o'quvchi imtihonga qo'yilmaydi". */
 export function describeAlert({ code, count, params }: Alert): { number: string | null; text: string } {
-  const number = code === "import_stale" ? params.days : count;
+  const number = code === "import_stale" || code === "backup_stale" ? params.days : count;
   return {
     number: typeof number === "number" ? formatNumber(number) : null,
     text: t(`home.alert.${code}`, {
@@ -18,6 +21,7 @@ export function describeAlert({ code, count, params }: Alert): { number: string 
       // A file that could not even be recognised belongs to no source
       source: t(params.source === undefined ? "home.unknown_file" : (`source.${params.source}` as MessageKey)),
       share: formatPercent(Number(params.share)),
+      moment: inSentence(params.as_of === undefined ? null : String(params.as_of)),
     }),
   };
 }
@@ -31,19 +35,22 @@ const PAGES: Record<Schema<"AlertTarget">, string> = {
 
 /** What the page has to show so that its list is as long as the number of the alert says. */
 const LISTS: Partial<Record<Schema<"AlertCode">, Readonly<Record<string, string>>>> = {
-  neglected_leads: { neglected: "true" },
   // Counted over the last 30 days, whatever period the home page shows
+  neglected_leads: { period: "30d", neglected: "true" },
   unrecognized_cards: { period: "30d", unrecognized: "true" },
   students_not_admitted: { mark: "not_admitted" },
   students_cannot_reach: { mark: "impossible" },
   students_behind_pace: { mark: "pace" },
 };
 
-/** Address of exactly the rows that the alert counts; undefined when the page is closed to this user. */
+/** Address of exactly the rows that the alert counts; undefined when no page helps or it is closed to this user. */
 export const alertLink = ({ code, target }: Pick<Alert, "code" | "target">, link: OpenLink) =>
-  link(PAGES[target], LISTS[code]);
+  target ? link(PAGES[target], LISTS[code]) : undefined;
 
-/** What one lead cost, and how much was spent. Days that no advertising report covers are not part of it. */
+/**
+ * What one lead cost, what one of those who promised to come cost (the owner's question 5, TZ 1.1), and how much was
+ * spent. Only days for which both the report and the leads are loaded are part of it.
+ */
 export function describeCost(
   { costs, reason, first_day, last_day }: Schema<"CostTile">,
   period: Schema<"Period">,
@@ -53,6 +60,8 @@ export function describeCost(
   const sum = formatMoney(Number(main.spend), main.currency);
   const isWhole = first_day === period.first_day && last_day === period.last_day;
   const notes = [
+    main.per_keladi !== null &&
+      t("home.per_keladi", { sum: formatMoney(Number(main.per_keladi), main.currency) }),
     isWhole || !first_day || !last_day
       ? t("home.spent", { sum })
       : t("home.spent_on", { days: formatPeriod(first_day, last_day), sum }),
@@ -68,11 +77,41 @@ export function describeCost(
   };
 }
 
-/** The share must not be taken for certain: how many of the found ones somebody should look at stands beside it. */
-export function describeVoucher({ leads, found, to_check }: Schema<"CoverageTile">): string {
-  if (found === null) return leads === null ? "" : t("home.voucher_not_loaded");
-  return to_check ? t("home.voucher_to_check", { found, to_check }) : t("home.voucher_found", { found });
+/**
+ * Up to when the answers are loaded, when that is earlier than the leads: the history of the group has a file of its
+ * own. The figures about answers go only so far. Undefined when both end together.
+ */
+export function describeAnswers({ as_of, tiles }: Pick<Schema<"Overview">, "as_of" | "tiles">): string | undefined {
+  const until = tiles.neglected.as_of;
+  return until === null || until === as_of ? undefined : t("home.answers_until", { moment: inSentence(until) });
 }
+
+/** Which leads the number is about, and how many others look untouched only because their answers are not loaded. */
+export function describeNeglected({ count, unknown }: Schema<"NeglectedTile">, period: string, answers?: string) {
+  const about = answers ?? (count === null ? null : t("home.neglected_of", { period }));
+  return unknown && count !== null ? `${about}, ${t("home.neglected_unknown", { count: unknown })}` : about;
+}
+
+/** The share must not be taken for certain: how many of the found ones are doubtful stands beside it. */
+export function describeVoucher({ leads, found, to_check, several }: Schema<"CoverageTile">): string {
+  if (found === null) return leads === null ? "" : t("home.voucher_not_loaded");
+  if (to_check && several) return t("home.voucher_both", { found, to_check, several });
+  if (to_check) return t("home.voucher_to_check", { found, to_check });
+  return several ? t("home.voucher_several", { found, several }) : t("home.voucher_found", { found });
+}
+
+/** "kecha 41 ta", or "kecha shu vaqtgacha 22 ta" while the day is not over; null when it is not known. */
+export function describePrevious(
+  { previous, previous_until }: Pick<Schema<"CountTile">, "previous" | "previous_until">,
+  which: "yesterday" | "week_ago",
+): string | null {
+  if (previous === null) return null;
+  return t(previous_until === null ? `home.${which}` : `home.${which}_so_far`, { count: previous });
+}
+
+/** What the change of a figure is compared with, for `StatTile`. */
+export const comparedTo = ({ previous_until }: { previous_until: string | null }): string =>
+  t(previous_until === null ? "delta.previous_period" : "delta.previous_so_far");
 
 /** So many names are read at a glance; the rest is one line until somebody asks for all. */
 export const SHOWN = 5;

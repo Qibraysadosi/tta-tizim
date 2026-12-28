@@ -42,7 +42,7 @@ test("the list leads to every page, and counts what waits to be assigned", async
     "Reaksiyalar",
     "Solishtirish qoidalari",
     "Ish vaqti va qarovsizlik",
-    "Imtihon va eskirish",
+    "Imtihon va ma'lumot eskirishi",
     "Tabel imzolovchilari",
     "Foydalanuvchilar",
     "API tokenlar",
@@ -112,7 +112,10 @@ test("a course: a taken spelling is explained, back closes the window, unsaved t
   await form.getByRole("textbox", { name: "Boshqa yozilishlari" }).fill(taken.name);
   await form.getByRole("button", { name: "Saqlash" }).click();
   await expect(form.getByRole("alert")).toHaveText(new RegExp(`yozuvi allaqachon «${taken.name}» nomiga tegishli`));
-  await form.getByRole("button", { name: /yozuvini olib tashlash$/ }).click();
+  const cross = form.getByRole("button", { name: /yozuvini olib tashlash$/ });
+  // Large enough for a thumb
+  if (isPhone()) expect((await cross.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await cross.click();
 
   await page.goBack();
   const question = page.getByRole("dialog", { name: "O'zgarishlar saqlanmagan" });
@@ -223,6 +226,10 @@ test("a new account gets a password that is shown once and works", async ({ page
   // A tap beside the window must not throw the password away.
   await page.mouse.click(5, 5);
   await page.getByRole("dialog", { name: "Parolni yozib oldingizmi?" }).getByRole("button", { name: "Qaytish" }).click();
+  // Once it is copied, nobody is asked any more.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await form.getByRole("button", { name: "Nusxalash" }).click();
+  await expect(form.getByRole("button", { name: "Nusxalandi" })).toBeVisible();
   await form.getByRole("button", { name: "Tushunarli" }).click();
   await expect(form).toBeHidden();
 
@@ -281,7 +288,10 @@ test("a token for a bot is shown once, opens the ingest API and is dead as soon 
   await expect(form.getByRole("heading", { name: "Tokenni hozir nusxalang" })).toBeVisible({ timeout: 20_000 });
   const token = await form.locator("dd").innerText();
   expect(token).toMatch(/^tta_[\w-]{40,}$/);
+  // Nothing was copied: the main button would throw the token away, so it asks.
   await form.getByRole("button", { name: "Tushunarli" }).click();
+  const isTaken = page.getByRole("dialog", { name: "Tokenni nusxalab oldingizmi?" });
+  await isTaken.getByRole("button", { name: "Yopish" }).last().click();
   await expect(form).toBeHidden();
   // Only its first characters can be seen from now on.
   await expect(page.getByText(`${token.slice(0, 12)}…`)).toBeVisible();
@@ -321,7 +331,7 @@ test.describe("pictures", () => {
     ["12-sozlamalar", "/sozlamalar", /^\d+ ta$/],
     ["12-sozlamalar-tanilmaganlar", "/sozlamalar/tanilmaganlar", /marta uchragan/],
     ["12-sozlamalar-kurs", "/sozlamalar/kurslar?id=2", "Kurs ochiq"],
-    ["12-sozlamalar-reaksiyalar", "/sozlamalar/reaksiyalar", "Yangi belgi"],
+    ["12-sozlamalar-reaksiyalar", "/sozlamalar/reaksiyalar", "Yangi reaksiya"],
     ["12-sozlamalar-solishtirish", "/sozlamalar/solishtirish", "3. Shu kursda shu ismli odam"],
     ["12-sozlamalar-ish-vaqti", "/sozlamalar/ish-vaqti", "Qarovsiz lid"],
     ["12-sozlamalar-foydalanuvchilar", "/sozlamalar/foydalanuvchilar", "Demo rahbar"],

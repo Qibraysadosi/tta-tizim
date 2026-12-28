@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from "react";
-import { errorText } from "@/api/errors";
+import { ApiError, errorText } from "@/api/errors";
 import { Button } from "@/components/ui/Button";
 import { buttonClass } from "@/components/ui/button-class";
 import { Card } from "@/components/ui/Card";
@@ -134,9 +134,25 @@ export function Sending({ upload }: { upload: Uploading }) {
   );
 }
 
+/** The server has looked at the file and does not take it: once more the same file gets the same answer. */
+const isRefused = (error: unknown) => error instanceof ApiError && (error.status === 413 || error.status === 422);
+
 function Failed({ upload }: { upload: Uploading }) {
   const { state } = upload;
   if (state.status !== "failed") return null;
+  const buttons = isRefused(state.error) ? (
+    <>
+      <FileButton onFiles={([file]) => file && void upload.start(file)}>{t("import.next.other")}</FileButton>
+      <Button onClick={upload.cancel}>{t("action.cancel")}</Button>
+    </>
+  ) : (
+    <>
+      <Button variant="primary" icon="retry" onClick={() => void upload.start(state.file, state.options)}>
+        {t("action.retry")}
+      </Button>
+      <Button onClick={upload.cancel}>{t("import.next.other")}</Button>
+    </>
+  );
   return (
     <div role="alert" className="space-y-3 py-1">
       <div className="flex items-start gap-2.5">
@@ -146,12 +162,7 @@ function Failed({ upload }: { upload: Uploading }) {
           <p className="text-ink-2">{errorText(state.error)}</p>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" icon="retry" onClick={() => void upload.start(state.file)}>
-          {t("action.retry")}
-        </Button>
-        <Button onClick={upload.cancel}>{t("import.next.other")}</Button>
-      </div>
+      <div className="flex flex-wrap gap-2">{buttons}</div>
     </div>
   );
 }

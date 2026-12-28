@@ -20,13 +20,16 @@ interface ShownOnceProps {
   onClose: () => void;
 }
 
+/** Only a page that came over https has a clipboard. */
+const hasClipboard = () => (navigator.clipboard as Clipboard | undefined) !== undefined;
+
 /** A new password or token. The server keeps only a digest of it, so this window is the one chance to take it. */
 export function ShownOnce({ title, children, above, secret, copy, note, question, onClose }: ShownOnceProps) {
   const [isTaken, setTaken] = useState(false);
-  // A tap beside the window would throw it away.
+  // A tap beside the window would throw it away, and so would the button under it.
   const guard = useLeaveGuard(!isTaken, { withinPage: true });
   return (
-    <div className="space-y-4 px-4 py-4 sm:px-5">
+    <div className="space-y-4 px-4 py-4 sm:px-5" onCopy={() => setTaken(true)}>
       <div className="space-y-1">
         <h3 className="text-lead font-semibold">{title}</h3>
         <p className="text-ink-2">{children}</p>
@@ -44,16 +47,12 @@ export function ShownOnce({ title, children, above, secret, copy, note, question
         </div>
       </dl>
       {note && <p className="text-small text-ink-2">{note}</p>}
+      {!hasClipboard() && <p className="text-small text-ink-2">{t("settings.once.by_hand")}</p>}
       <div className="flex flex-wrap gap-2.5 pb-2">
-        <CopyButton text={copy} label={t("settings.once.copy")} onCopied={() => setTaken(true)} />
-        <Button
-          variant="primary"
-          className="flex-1"
-          onClick={() => {
-            guard.release();
-            onClose();
-          }}
-        >
+        {hasClipboard() && (
+          <CopyButton text={copy} label={t("settings.once.copy")} onCopied={() => setTaken(true)} />
+        )}
+        <Button variant="primary" className="flex-1" onClick={onClose}>
           {t("settings.once.done")}
         </Button>
       </div>

@@ -161,3 +161,12 @@ NOT_CARDS = (
     "https://example.com/yangilik",
     "Test xabar, e'tibor bermang",
 )
+
+# Posts about leads that no program can take apart.
+UNREADABLE = (
+    "🆕 YANGI ARIZA",
+    "YANGI ARIZA\n\nMa'lumot kelmadi, saytdagi formani tekshiring",
+    "Holat: xato\nSabab: forma bo'sh yuborilgan\nKod: 502",
+    "Bir opa qo'ng'iroq qilib, singlisi qachon kelsa bo'lishini so'radi, raqami {phone}, ertaga gaplashamiz",
+    "{phone} dan yozishdi, lekin ismini ham, nimaga qiziqqanini ham aytmadi, telefonini keyin yoqarkan",
+)

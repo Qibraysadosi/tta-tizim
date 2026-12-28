@@ -122,7 +122,9 @@ def test_partly_wrong_file(imports: Imports, db: Session) -> None:
         "repeated_rows": 0,
         "invalid_phones": 1,
         "unknown_courses": 1,
+        "is_part": False,
         "left_out": 0,
+        "not_in_file": 0,
     }
     assert [(row.raw_name, row.phones, row.course_id is None) for row in people(db)] == [
         ("Karimova Dilnoza Alisher qizi", ["+998001111111"], False),

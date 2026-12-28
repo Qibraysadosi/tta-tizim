@@ -348,6 +348,7 @@ test("StaleBanner names one outdated source, counts several and takes only those
     operators: [],
     first_day: null,
     last_day: null,
+    has_work: true,
     freshness: [
       { kind: "telegram", last_import_at: "2026-12-22T01:00:00Z", is_stale: false, limit_days: 2 },
       { kind: "voucher", last_import_at: "2026-12-12T20:00:00Z", is_stale: true, limit_days: 7 },

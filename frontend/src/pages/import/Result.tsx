@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import type { ImportKind } from "@/api/meta";
+import { type ImportKind, useMeta } from "@/api/meta";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/icons";
@@ -9,24 +9,33 @@ import { t, tn, type MessageKey } from "@/i18n";
 import { cx } from "@/lib/cx";
 import { formatNumber } from "@/lib/format";
 import type { BatchDetail } from "./api";
-import { describeResult, type Fact } from "./facts";
+import { countDropped, describeResult, type Fact, workMissing } from "./facts";
 import { groupProblems, type ProblemGroup } from "./problems";
 
 /** What an import has done: the answer in one sentence, the four counters, what needs attention, the rows with errors. */
 export function Result({ batch, kind }: { batch: BatchDetail; kind: ImportKind }) {
-  const facts = describeResult(kind, batch.summary);
-  const isNothingNew = batch.rows_new + batch.rows_updated + batch.rows_error === 0;
+  const { data: meta } = useMeta();
+  // Once the other file is loaded too, the result of the first one has nothing to add
+  const isHalf = kind === "telegram" && meta?.has_work === false && meta.first_day !== null;
+  const facts = [...(isHalf ? [workMissing] : []), ...describeResult(kind, batch.summary)];
+  const isNothingNew = batch.rows_new + batch.rows_updated + countDropped(batch.summary) === 0;
+  const hasErrors = batch.rows_error > 0;
+  const nothingNew = t(hasErrors ? "import.done.nothing_new.errors" : "import.done.nothing_new.text");
   const rows = tn(kind === "telegram" ? "import.done.messages" : "import.done.rows", batch.rows_total);
   return (
     <>
       <Card>
         <div className="flex items-start gap-3">
-          <Icon name="check" className="mt-0.5 size-6 text-success" strokeWidth={2.25} />
+          {isNothingNew && hasErrors ? (
+            <Icon name="alert" className="mt-0.5 size-6 text-warn" />
+          ) : (
+            <Icon name="check" className="mt-0.5 size-6 text-success" strokeWidth={2.25} />
+          )}
           <div className="min-w-0 space-y-1">
             <h2 className="text-title font-semibold">
               {isNothingNew ? t("import.done.nothing_new") : t(`import.done.${kind}`)}
             </h2>
-            <p className="text-ink-2">{isNothingNew ? `${rows}. ${t("import.done.nothing_new.text")}` : `${rows}:`}</p>
+            <p className="text-ink-2">{isNothingNew ? `${rows}. ${nothingNew}` : `${rows}:`}</p>
           </div>
         </div>
         <Counters batch={batch} />
@@ -76,7 +85,10 @@ function Facts({ facts }: { facts: readonly Fact[] }) {
             <div className="min-w-0">
               <p className={cx("[overflow-wrap:anywhere]", !isWarning && "text-ink-2")}>{text}</p>
               {fix && (fix.to.startsWith("/sozlamalar") ? canManage : true) && (
-                <Link to={fix.to} className="mt-0.5 inline-block font-medium text-accent underline underline-offset-2">
+                <Link
+                  to={fix.to}
+                  className="-mb-2 inline-flex min-h-11 items-center font-medium text-accent underline underline-offset-2"
+                >
                   {fix.label}
                 </Link>
               )}

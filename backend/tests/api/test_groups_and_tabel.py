@@ -74,11 +74,12 @@ def groups(db: Session) -> Groups:
     return ids
 
 
-def test_groups_newest_first(rahbar: Panel, groups: Groups) -> None:
+def test_groups_that_still_run_come_first(rahbar: Panel, groups: Groups) -> None:
     page = rahbar.get("/groups")
     assert (page["total"], page["limits"]) == (4, LIMITS)
-    assert [group["code"] for group in page["items"]] == ["SMM-03", "SMM-02", "MAS-01", "MAS-00"]
-    new, active, finished, old = page["items"]
+    assert page["counts"] == {"active": 1, "finished": 2, "unknown": 1}
+    assert [group["code"] for group in page["items"]] == ["SMM-02", "SMM-03", "MAS-01", "MAS-00"]
+    active, new, finished, old = page["items"]
     assert active == {
         "id": groups.active,
         "code": "SMM-02",
@@ -101,6 +102,7 @@ def test_groups_newest_first(rahbar: Panel, groups: Groups) -> None:
     # the exam of the old group is over, but in its own row the result stays
     assert (old["course"], old["problems"]) == (None, {**FINE, "not_admitted": 1})
     assert (new["average_attendance"], new["last_lesson_on"], new["problems"]) == (None, None, None)
+    assert (new["held_hours"], new["is_finished"]) == (None, None)  # not "0 of 120 hours, running"
 
 
 def test_filters_and_pages_of_the_groups(rahbar: Panel, groups: Groups) -> None:
@@ -108,11 +110,15 @@ def test_filters_and_pages_of_the_groups(rahbar: Panel, groups: Groups) -> None:
         return [group["code"] for group in rahbar.get("/groups", **params)["items"]]
 
     assert codes(progress="finished") == ["MAS-01", "MAS-00"]
-    assert codes(progress="active") == ["SMM-03", "SMM-02"]
+    assert codes(progress="active") == ["SMM-02"]
+    assert codes(progress="unknown") == ["SMM-03"]
     assert codes(course_id=groups.massaj) == ["MAS-01"]
     assert codes(course_id=[0, groups.massaj], progress="finished") == ["MAS-01", "MAS-00"]
     assert (len(codes(page_size=3)), codes(page_size=3, page=2)) == (3, ["MAS-00"])
     assert rahbar.get("/groups", page_size=3, page=2)["total"] == 4
+    # The numbers on the buttons follow the course, not the chosen list.
+    counts = rahbar.get("/groups", course_id=groups.smm, progress="finished")["counts"]
+    assert counts == {"active": 1, "finished": 0, "unknown": 1}
     assert rahbar.status("/groups", progress="stopped") == 422
 
 
@@ -130,13 +136,30 @@ def test_students_of_a_group(rahbar: Panel, groups: Groups) -> None:
         "full_name": "Olimova Oydin",
         "group": {"id": groups.finished, "code": "MAS-01"},
         "course": {"id": groups.massaj, "name": "Massaj"},
-        "attended_hours": 59.5,
         "held_hours": 120.0,
         "last_lesson_on": "2026-12-11",
+        "attended_hours": 59.5,
+        "attendance": pytest.approx(59.5 / 120),
+        "left_hours": 0.0,
+        "missing_hours": 0.5,
+        "reachable_hours": 59.5,
+        "projected_hours": 59.5,
         "mark": "not_admitted",
     }
     (newcomer,) = rahbar.get(f"/groups/{groups.new}")["students"]
-    assert (newcomer["mark"], newcomer["last_lesson_on"]) == (None, None)
+    known = {name for name, value in newcomer.items() if value is not None}
+    assert known == {"id", "full_name", "group", "course"}  # everything about hours is unknown
+
+
+def test_what_a_student_can_still_reach(rahbar: Panel, groups: Groups) -> None:
+    """The group has held 40 of 120 hours, the exam needs 60 of them."""
+    names = ("full_name", "attended_hours", "attendance", "left_hours", "missing_hours")
+    ends = ("reachable_hours", "projected_hours", "mark")
+    students = rahbar.get(f"/groups/{groups.active}")["students"]
+    assert [tuple(student[name] for name in names + ends) for student in students] == [
+        ("Aliyev Vali", 30.0, 0.75, 80.0, 30.0, 110.0, 90.0, "good"),  # 30 + 80; 30 / 40 * 120
+        ("Boboyev Bek", 0.0, 0.0, 80.0, 60.0, 80.0, 0.0, "pace"),
+    ]
 
 
 def test_unknown_group(rahbar: Panel, groups: Groups) -> None:

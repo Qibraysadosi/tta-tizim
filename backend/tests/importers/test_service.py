@@ -7,7 +7,7 @@ import json
 import os
 import threading
 from collections.abc import Iterator
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -22,12 +22,12 @@ from app.models import AuditLog, ImportBatch, ImportMapping, SheetEnrollment
 from app.models.enums import ImportKind, ImportStatus
 from app.services import pipeline
 from app.services.app_settings import FreshnessSettings
-from app.services.importers import registry, service
+from app.services.importers import freshness, registry, service
 from app.services.importers.base import ImportContext, ImportFailed
 from app.services.importers.detect import detect
 from app.services.importers.freshness import source_freshness
 from app.services.importers.mapping import FieldSpec, TabularImporter, open_mapped, value_code
-from tests.factories import make_user
+from tests.factories import make_user, tashkent
 from tests.importers.conftest import Imports
 from tests.importers.helpers import HEADER, PEOPLE, csv_file, save, workbook, xlsx
 
@@ -186,6 +186,33 @@ def test_wrong_answer_can_be_corrected(imports: Imports, db: Session) -> None:
     imports.run(imports.agree(batch, columns={"name": "f i sh"}))
     active = select(SheetEnrollment.raw_name).where(SheetEnrollment.is_active).order_by(SheetEnrollment.id)
     assert list(db.scalars(active)) == [row[1] for row in PEOPLE]
+
+
+def test_wish_to_choose_the_columns_again_survives_the_question_about_the_kind(
+    imports: Imports, db: Session
+) -> None:
+    """The columns of the unknown file are remembered, but the user has come back because they are wrong."""
+    unknown = xlsx(("Kim", "Gap"), ("Aliyev Vali", "Umarov Said"))
+    assert imports.upload(unknown).batch.kind is None
+    for columns in ({"name": "gap"}, {"name": "kim"}):
+        batch = service.choose_kind(db, imports.upload(unknown, remap=True).batch.id, ImportKind.SHEET)
+        db.commit()
+        assert batch.status == ImportStatus.NEEDS_MAPPING
+        assert imports.run(imports.agree(batch, columns=columns)).status == ImportStatus.DONE
+    again = service.choose_kind(db, imports.upload(unknown, force=True).batch.id, ImportKind.SHEET)
+    db.commit()
+    assert again.status == ImportStatus.RUNNING
+
+
+def test_answer_with_which_no_row_could_be_read_is_asked_for_again(imports: Imports, db: Session) -> None:
+    """Otherwise every later file with these columns would fail as well, and without a wizard."""
+    file = xlsx((*HEADER, "Bo'sh", "Yana"), *((*row, "-", "-") for row in PEOPLE))
+    failed = imports.run(imports.agree(imports.upload(file).batch, columns={"name": "bosh", "phone": "yana"}))
+    assert (failed.status, failed.summary["code"]) == (ImportStatus.FAILED, "all_rows_failed")
+    batch = imports.upload(file).batch
+    assert batch.status == ImportStatus.NEEDS_MAPPING
+    assert imports.run(imports.agree(batch, columns={"name": "f i sh"})).status == ImportStatus.DONE
+    assert imports.upload(file, force=True).batch.status == ImportStatus.RUNNING
 
 
 def people(count: int) -> bytes:
@@ -647,6 +674,56 @@ def test_freshness_of_every_source(db: Session) -> None:
     }
     assert sources[1].last_import_at == now - timedelta(days=6)
     assert sources[1].limit_days == 7
+
+
+TODAY = date(2026, 12, 29)
+
+
+def test_old_export_that_is_uploaded_today_is_old_data(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The last day inside the file counts; for the voucher list it is only told."""
+    monkeypatch.setattr(freshness, "local_today", lambda: TODAY)
+    monkeypatch.setattr(freshness, "utc_now", lambda: tashkent(TODAY, "12:00"))
+
+    def add(kind: ImportKind, day: int, data_until: str | None = None) -> None:
+        finished = tashkent(date(2026, 12, day), "09:00")
+        batch = ImportBatch(
+            kind=kind, status=ImportStatus.DONE, file_name="x", sha256="x", finished_at=finished
+        )
+        batch.options = {freshness.DATA_UNTIL: data_until} if data_until else {}
+        db.add(batch)
+
+    add(ImportKind.TELEGRAM, 26, "2026-12-26")
+    add(ImportKind.TELEGRAM, 29, "2026-12-20")  # an older export does not make the newer data older
+    add(ImportKind.ATTENDANCE, 29, "2026-12-20")
+    add(ImportKind.VOUCHER, 29, "2026-12-01")
+    add(ImportKind.SHEET, 24)
+    add(ImportKind.ADS, 29, "2026-12-28")
+    db.commit()
+    sources = source_freshness(db, FreshnessSettings())
+    assert {source.kind: (source.data_until, source.as_of, source.is_stale) for source in sources} == {
+        ImportKind.TELEGRAM: (date(2026, 12, 26), date(2026, 12, 26), True),
+        ImportKind.ATTENDANCE: (date(2026, 12, 20), date(2026, 12, 20), True),
+        ImportKind.VOUCHER: (date(2026, 12, 1), TODAY, False),
+        ImportKind.SHEET: (None, date(2026, 12, 24), False),
+        ImportKind.ADS: (date(2026, 12, 28), date(2026, 12, 28), False),
+    }
+
+
+def test_last_day_inside_a_file(imports: Imports, db: Session) -> None:
+    """A day from a wrong column does not outlive its correction."""
+    header = ("Kampaniya", "Sarf, usd", "Sana", "Boshqa sana")
+    file = xlsx(header, ("Massaj", 5, "2026-12-01", "2026-12-20"), ("SMM", 4, "2026-12-03", "2026-12-21"))
+    columns = {"campaign": "kampaniya", "spend": "sarf usd"}
+    for day, expected in (("boshqa sana", 21), ("sana", 3)):
+        batch = imports.upload(file, kind=ImportKind.ADS, remap=True).batch
+        imports.run(imports.agree(batch, columns=columns | {"day": day}))
+        db.rollback()
+        known = {source.kind: source.data_until for source in source_freshness(db, FreshnessSettings())}
+        assert known[ImportKind.ADS] == date(2026, 12, expected)
+    chats = [{"last_at": "2026-12-20T20:30:00+00:00"}, {"last_at": ""}]
+    assert freshness.last_day_inside(ImportKind.TELEGRAM, {"chats": chats}) == date(2026, 12, 21)
+    assert freshness.last_day_inside(ImportKind.TELEGRAM, {"chats": []}) is None
+    assert freshness.last_day_inside(ImportKind.SHEET, {}) is None
 
 
 def test_import_failure_is_not_an_api_error() -> None:

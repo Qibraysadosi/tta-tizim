@@ -10,14 +10,15 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from enum import IntEnum
 from functools import lru_cache
 from typing import Any, NamedTuple
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic_core import PydanticCustomError
 
 from app.models.enums import ParseState, SourceCode
 from app.services.normalize import DictionaryIndex, PhoneValue, normalize_text, split_phones
@@ -32,6 +33,7 @@ MIN_LAYOUT_LABELS = 3  # this many labels with the exact wording of a layout ide
 MAX_COURSE_WORDS = 12  # "noldan boshlab kompyuter savodxonligi va buxgalteriya kurslari"
 MAX_FREE_WORDS = 100  # nobody describes a course at greater length; the rest of the text is left alone
 MAX_TEXT = 4096  # characters: the limit of Telegram itself
+MIN_PHONE = 5  # digits of a mistyped phone, when the card has a good one, too
 AGES = range(5, 100)
 
 
@@ -96,6 +98,24 @@ class CardFormats(BaseModel):
         ),
     )
 
+    @field_validator(
+        "name",
+        "surname",
+        "patronymic",
+        "phone",
+        "extra_contact",
+        "age",
+        "district",
+        "course",
+        "headings",
+    )
+    @classmethod
+    def _has_a_word(cls, words: tuple[str, ...]) -> tuple[str, ...]:
+        # A saved change reads all cards again: without a single word this part would vanish from every lead.
+        if not any(map(normalize_text, words)):
+            raise PydanticCustomError("no_words", "at least one word is required")
+        return words
+
 
 DEFAULT_FORMATS = CardFormats()
 
@@ -119,6 +139,9 @@ class ParsedCard:
     course_guessed: bool = False
     # Phrases that no label explains, in their order; the guessed name is not among them, guessed courses are.
     words: tuple[str, ...] = ()
+    # Fields whose label is not in the settings, as (label, value): "Qiziqishi: massaj".
+    unknown: tuple[tuple[str, str], ...] = ()
+    people: int = 1  # in one post; only the first one becomes a lead
 
 
 class _Kind(IntEnum):
@@ -166,7 +189,8 @@ class _Label(NamedTuple):
 # ---------------------------------------------------------------------------------------------- characters
 _KEYCAP = re.compile("\\d\ufe0f?\u20e3")
 _INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u2060-\u2064\ufe00-\ufe0f]")
-_MARKUP = re.compile(r"\*+|`+|~~|__")
+_MARKUP = re.compile(r"\*+|`+|~~|__|</?(?:b|i|u|s|a|p|br|em|strong|code|pre|span)\b[^<>\n]*>", re.IGNORECASE)
+_ACUTE = str.maketrans("´", "'")  # typed for the letter o'; NFKC would make a space of it: "O ktam"
 _DASHES = str.maketrans(dict.fromkeys("‐‑‒–—―−", "-"))
 _SYMBOL = re.compile(r"""[^\w\s.,;:'"ʻʼ‘’`´«»()\[\]<>+\-/\\|&№#@%=?!•·]""")
 _NUMBERING = re.compile(r"^\d{1,2}[.)]\s+(?=\D)")
@@ -195,12 +219,14 @@ _AGE_WORD = r"\s*(?:yosh\w*|ёш\w*|лет|года?|let)\b"
 _AGE_INSIDE = re.compile(rf"(?<!\d)(\d{{1,2}}){_AGE_WORD}(?:\s*da\b)?", re.IGNORECASE)
 _PHONE_RUN = re.compile(  # seven or more digits that stand together, up to the last of them
     r"\+?\(?(?>"
-    rf"(?:998[ ().\-]*)?\d(?:[ ().\-]*\d){{8}}(?=[ \-]+\d\d?{_AGE_WORD})"  # "00 111 22 33 | 20 yosh"
+    rf"(?:998[ ().\-]*)?\d(?:[ ().\-]*\d){{8}}(?=[ .\-]+\d\d?{_AGE_WORD})"  # "00 111 22 33 | 20 yosh"
     r"|\d(?:[ ().\-]*\d){6,}"
     r")(?!\s*(?:so['ʻ‘’`]?m|sum|сум|сўм|ming|\$|usd))",  # "15 000 000 so'm" is a price
     re.IGNORECASE,
 )
 _NUMBER = re.compile(r"\d+")
+# "00 111-22-33/44" are two phones, and 44 is nobody's age; but in "001112233/24/massaj" it is one.
+_OTHER_ENDING = re.compile(rf"\n/\d\d\b(?!\s*/|{_AGE_WORD})", re.IGNORECASE)
 _PARENTHESES = re.compile(r"\([^)]*\)?")
 _PIECES = re.compile(r"[,;|•·/\n\t!?]+|\.\s|\s-+\s|\s{3,}")
 _NAME_WORD = re.compile(r"[^\W\d_]+(?:['ʻʼ‘’`´.\-][^\W\d_]*)*")
@@ -216,6 +242,15 @@ _BLANK = re.compile(r"(?<!mirzo)(?<!мирзо)\s+", re.IGNORECASE)  # "Mirzo Ul
 _FOREIGN = re.compile(r"@\w|:|\bwww\.|\bt\.me/", re.IGNORECASE)  # a nickname, a link, some other field
 _OTHER_FIELD = re.compile(r"^([^\W\d_][^:\n]{0,40}):\s*(\S.*)$", re.MULTILINE)
 _EDGES = ' \t.,;:|/\\-•·!?#"«»<>[]_'
+_ID_LABELS = frozenset({"id", "aydi"})  # "Telegram ID: 712345678" has the nine digits of a phone
+# Unknown fields that cannot be the course or the district of the person, whatever stands behind them:
+# "Manba: SMM" names who brought the lead, and nobody lives in "Filial: Chilonzor" or "Ish joyi: Chilonzor".
+_OTHER_MATTERS = _ID_LABELS | frozenset(
+    _list(
+        "manba, source, istochnik, platforma, kanal, operator, menejer, masul, filial, markaz, ish, "
+        "tugilgan, sana, vaqt, data, date, time"
+    )
+)
 _NOTHING = frozenset({"yoq", "nomalum", "net", "none", "null", "kiritilmagan", "korsatilmagan"})
 
 
@@ -237,7 +272,7 @@ def _keys(text: str) -> tuple[str, ...]:
 
 def _clean_lines(text: str) -> list[str]:
     """Lines without markup, emoji, bullets and numbering; decorative letters (𝐈𝐬𝐦) become plain ones."""
-    text = unicodedata.normalize("NFKC", text[:MAX_TEXT]).translate(_DASHES)
+    text = unicodedata.normalize("NFKC", text[:MAX_TEXT].translate(_ACUTE)).translate(_DASHES)
     text = _INVISIBLE.sub("", _MARKUP.sub("", _KEYCAP.sub(" ", text)))
     lines = (_SYMBOL.sub(" ", line).lstrip(" \t-•·>").rstrip() for line in text.splitlines())
     return [_NUMBERING.sub("", line) for line in lines if line]
@@ -388,7 +423,7 @@ class _Item:
 class _Reading:
     items: list[_Item]
     stray: list[str]  # lines and parts of lines that belong to no label
-    foreign: int  # lines with labels that the vocabulary does not have
+    foreign: list[tuple[str, str]]  # labels that the vocabulary does not have, with their values
 
     def values(self, kind: _Kind) -> list[str]:
         """Values of one field: the preferred label first; phones stay in the order of the card."""
@@ -405,7 +440,7 @@ class _Reading:
 def _read(text: str, vocabulary: _Vocabulary) -> _Reading:
     items: list[_Item] = []
     stray: list[str] = []
-    foreign = 0
+    foreign: list[tuple[str, str]] = []
     waiting: _Item | None = None  # a label whose value stands on the next line
     for line in _clean_lines(text):
         labels = vocabulary.labels(line)
@@ -420,12 +455,17 @@ def _read(text: str, vocabulary: _Vocabulary) -> _Reading:
         elif waiting:
             waiting.value = line
             waiting = None
-        elif other := _OTHER_FIELD.match(line):
+        elif (other := _OTHER_FIELD.match(line)) and other[2].startswith("//"):
+            continue  # "https://…" is no field
+        elif other:
             # Of a field that nobody asked for ("Sana: 22.12.2026") nothing is needed, except when it holds a
             # phone. "Yangi lid: Malika, …" is no field at all, only a title in front of the card.
-            is_title = all(map(_is_heading, vocabulary.cover(_keys(other[1]))))
-            foreign += not is_title
-            if is_title or any(phone.e164 for phone in _cut_phones(other[2])[1]):
+            keys = _keys(other[1])
+            is_title = all(map(_is_heading, vocabulary.cover(keys)))
+            if not is_title:
+                foreign.append((other[1].strip(), other[2]))
+            has_phone = any(phone.e164 for phone in _cut_phones(other[2])[1])
+            if is_title or (has_phone and _ID_LABELS.isdisjoint(keys)):
                 stray.append(other[2])
         else:
             stray.append(line)
@@ -517,7 +557,7 @@ class _Loose:
 
 def _explain(text: str, vocabulary: _Vocabulary) -> _Loose:
     text, phones = _cut_phones(text)
-    text = _PARENTHESES.sub(" ", text)
+    text = _PARENTHESES.sub(" ", _OTHER_ENDING.sub("\n", text) if phones else text)
     loose = _Loose(phones, _AGE_INSIDE.findall(text))
     for piece in _PIECES.split(_AGE_INSIDE.sub("\n", text)):
         phrase = _tidy(piece)
@@ -547,10 +587,18 @@ def _first_text(values: Iterable[str]) -> tuple[str | None, list[PhoneValue]]:
 
 
 def _unique(phones: Iterable[PhoneValue]) -> list[PhoneValue]:
+    """Every number once. Beside a good one, a part of it ("111 22 33" of "OO 111 22 33") and a number of a
+    few digits ("Ariza raqami: 1254") are no phones."""
     unique: dict[str, PhoneValue] = {}
     for phone in phones:
         unique.setdefault(phone.e164 or phone.raw, phone)
-    return list(unique.values())
+    good = [phone.e164 for phone in unique.values() if phone.e164]
+
+    def is_needless(phone: PhoneValue) -> bool:
+        digits = re.sub(r"\D", "", phone.raw)
+        return len(digits) < MIN_PHONE or any(number.endswith(digits) for number in good)
+
+    return [phone for phone in unique.values() if phone.e164 or not good or not is_needless(phone)]
 
 
 # ------------------------------------------------------------------------------------------------- result
@@ -592,7 +640,7 @@ def parse_card(text: str, formats: CardFormats = DEFAULT_FORMATS) -> ParsedCard:
     if is_prose or not (labelled or phones):  # words alone are no evidence of a card
         return ParsedCard()
 
-    is_unknown_layout = reading.foreign > max(len(reading.items), 1)
+    is_unknown_layout = len(reading.foreign) > max(len(reading.items), 1)
     name_guessed = not names and not is_unknown_layout
     guess = (full_name or next(filter(_is_name, unexplained), "")) if name_guessed else ""
     if guess:
@@ -609,8 +657,24 @@ def parse_card(text: str, formats: CardFormats = DEFAULT_FORMATS) -> ParsedCard:
         name_guessed=name_guessed,
         course_guessed=course is None,
         words=tuple(words),
+        unknown=tuple(field for field in reading.foreign if _OTHER_MATTERS.isdisjoint(_keys(field[0]))),
+        people=_people(reading, labelled),
     )
     return replace(card, state=_state(card))
+
+
+def _people(reading: _Reading, labelled: int) -> int:
+    """How many people a post names: behind the same label again and again ("Operator ismi" is another one),
+    or line by line, each with a phone."""
+    if labelled:
+        names = {
+            (_keys(item.wording), _keys(item.value))
+            for item in reading.items
+            if item.label.kind == _Kind.NAME and item.value
+        }
+        return max(Counter(wording for wording, _ in names).values(), default=1)
+    lines = [_cut_phones(line) for part in reading.stray for line in part.splitlines()]
+    return max(sum(any(phone.e164 for phone in phones) and bool(_words(rest)) for rest, phones in lines), 1)
 
 
 def _state(card: ParsedCard) -> ParseState:
@@ -625,7 +689,8 @@ def _state(card: ParsedCard) -> ParseState:
 def place_words(card: ParsedCard, courses: DictionaryIndex, districts: DictionaryIndex) -> ParsedCard:
     """Explain the phrases without labels with the dictionaries: "massaj" is a course, "Chilonzor" a district.
 
-    A guessed name is examined last: it may hold a course or a district too, or be nothing but these.
+    A guessed name is examined last: it may hold a course or a district too, or be nothing but these. Fields
+    with a label that nobody has taught yet ("Qiziqishi: massaj") only fill what is still missing.
     """
     name, district = card.raw_name, card.raw_district
     # "kompyuter grafikasi kursi" says itself that it is a course: it stays whole when nobody knows it. Of
@@ -633,6 +698,7 @@ def place_words(card: ParsedCard, courses: DictionaryIndex, districts: Dictionar
     stated = (card.raw_course or "").split(", ")
     found: list[str] = []
     left: list[str] = []
+    crowded = ""  # the first phrase with a district; the name may stand in it, too
     examined = 0
     for phrase in card.words:
         if examined >= MAX_FREE_WORDS:
@@ -648,6 +714,7 @@ def place_words(card: ParsedCard, courses: DictionaryIndex, districts: Dictionar
                 found.append(course)
         joined = f"{district}, {phrase}" if district else phrase  # "Toshkent shahri, Chilonzor"
         if None not in (districts.find(phrase), districts.find(joined)):
+            crowded = crowded or phrase
             district = joined
         elif phrase:
             left.append(phrase)
@@ -659,7 +726,16 @@ def place_words(card: ParsedCard, courses: DictionaryIndex, districts: Dictionar
             district, name = _cut_district(name, districts)
         if not name and (name := next(filter(_is_name, left), "")):
             left.remove(name)
+        if not name and district:  # "massaj 00 111 22 33 Dilnoza Qibray"
+            part, rest = _cut_district(crowded, districts)
+            if part and _is_name(rest):
+                district, name = district.replace(crowded, part, 1), rest
     raw_course = ", ".join(found) or card.raw_course
+    for _, value in card.unknown:
+        if not raw_course and (match := courses.find_all(value)).ids and not match.unknown:
+            raw_course = value
+        elif not district and districts.find(value) is not None:
+            district = value
     card = replace(card, raw_name=name, raw_course=raw_course, raw_district=district, words=tuple(left))
     return replace(card, state=_state(card))
 
@@ -703,14 +779,22 @@ def _without_strangers(words: list[str], first: int, last: int, courses: Diction
 
 
 def _cut_district(phrase: str, districts: DictionaryIndex) -> tuple[str | None, str]:
-    """The district at the end of "Malika Chilonzor". The shortest ending that is known is taken, because a
-    district is also found inside a longer text."""
+    """The district at the end of "Malika Chilonzor", or at the beginning of "Chilonzor Malika". The shortest
+    ending that is known is taken, because a district is also found inside a longer text."""
     words = _BLANK.split(phrase)
     if not _NAMES_OF_BOTH.isdisjoint(map(_key, words)):
         return None, phrase
     for start in range(len(words) - 1, -1, -1):
-        if districts.find(" ".join(words[start:])) is not None:
-            return " ".join(words[start:]), " ".join(words[:start])
+        found = districts.find(" ".join(words[start:]))
+        if found is None:
+            continue
+        end = len(words)
+        # Nothing stands in front of it, so what follows and means nothing for a district is the name.
+        while not start and end > 1 and districts.find(" ".join(words[: end - 1])) == found:
+            if not districts.find_all(words[end - 1]).unknown:
+                break
+            end -= 1
+        return " ".join(words[start:end]), " ".join((*words[:start], *words[end:]))
     return None, phrase
 
 

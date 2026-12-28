@@ -102,3 +102,15 @@ def test_sample_file_names_only_known_settings() -> None:
     known = {name.upper() for name in Settings.model_fields} | {"POSTGRES_PASSWORD", "PANEL_PORT"}
     lines = SAMPLE.read_text("utf-8").splitlines()
     assert {line.split("=")[0] for line in lines if line and not line.startswith("#")} <= known
+
+
+@pytest.mark.parametrize(
+    ("line", "is_public"),
+    [("", False), ("ENABLE_DOCS=", False), ("ENABLE_DOCS=false", False), ("ENABLE_DOCS=true", True)],
+)
+def test_server_shows_the_api_docs_only_when_told_to(tmp_path: Path, line: str, is_public: bool) -> None:
+    file = tmp_path / ".env"
+    file.write_text(f"ENVIRONMENT=prod\nSECRET_KEY={SECRET}\n{line}\n")
+    assert _settings(file).enable_docs is is_public
+    file.write_text(line)
+    assert _settings(file).enable_docs is (line != "ENABLE_DOCS=false")  # on the computer of a developer

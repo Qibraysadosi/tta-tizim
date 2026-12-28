@@ -22,7 +22,7 @@ export const tabel = {
   "tabel.empty.text": "Bu oyda dars bo'lmagan yoki davomat hali yuklanmagan. Boshqa oyni tanlab ko'ring.",
   "tabel.empty.text_import":
     "Bu oyda dars bo'lmagan yoki davomat hali yuklanmagan. Boshqa oyni tanlang yoki davomat faylini yuklang.",
-  "tabel.empty_district.title": "{month}: tanlangan hududda davomat yo'q",
-  "tabel.empty_district.text": "Bu hududdan shu oyda darsga yozilgan o'quvchi topilmadi.",
-  "tabel.any_district": "Barcha tumanlarni ko'rsatish",
+  "tabel.empty_district.title": "{month}: tanlangan tumanda davomat yo'q",
+  "tabel.empty_district.text": "Shu oyda darsga qatnashgan o'quvchilar orasida bu tumandan hech kim yo'q.",
+  "tabel.any_district": "Hamma tumanlarni ko'rsatish",
 } as const;

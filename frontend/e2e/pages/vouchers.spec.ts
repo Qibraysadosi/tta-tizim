@@ -44,6 +44,15 @@ test("the counters are those of the API, and a tap on one of them filters the ta
   await expect(rows(page).first()).toBeVisible();
   expect(await figures(page)).toEqual(numbersOf(counts));
 
+  // "Bor" is only as green as it is certain: neither to be checked nor one of several candidates
+  const { found, to_check: toCheck, several } = counts;
+  const spaced = (count: number | null) => String(count).replace(/\B(?=(\d{3})+$)/g, "\\s");
+  await expect(page.getByText(new RegExp(`^«Bor» deyilgan ${spaced(found)} tadan`))).toHaveText(
+    new RegExp(`tadan ${spaced(toCheck)} tasini tekshirib ko'ring, ?yana ${spaced(several)} tasida bir nechta nomzod bor\\.$`),
+  );
+  const sure = spaced((found ?? 0) - (toCheck ?? 0) - (several ?? 0));
+  await expect(page.getByRole("img", { name: new RegExp(`^Bor: ${sure}, bor, lekin bir nechta nomzod: ${spaced(several)},`) })).toBeVisible();
+
   await tab(page, "Yo'q").check();
   await expect(page).toHaveURL(/result=not_found/);
   await expect(rows(page)).toHaveCount(Math.min(counts.not_found ?? 0, 50));
@@ -172,11 +181,17 @@ test("the table is saved as an Excel file", async ({ page }) => {
 });
 
 test("the rules are explained in a sheet that Esc closes", async ({ page }) => {
-  await signIn(page, "rahbar");
+  const api = await signIn(page, "rahbar");
+  const { rules } = await api.get<MatchPage>("/api/matching?page_size=1");
   await page.goto("/vaucher");
   await page.getByRole("button", { name: "Qoidalar" }).click();
   const help = page.getByRole("dialog", { name: "Qoidalar qanday ishlaydi" });
   await expect(help.getByRole("heading", { level: 3 })).toHaveCount(3);
+  // The dates are those of the settings, not "a certain day"
+  for (const day of [rules.added_since, rules.voucher_since]) {
+    const [year, , date] = day.split("-").map(Number);
+    await expect(help.getByText(new RegExp(`${year}-yil ${date}-[a-z]+dan boshlab`))).not.toHaveCount(0);
+  }
   await page.keyboard.press("Escape");
   await expect(help).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Qoidalar" })).toBeFocused();

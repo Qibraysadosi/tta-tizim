@@ -12,12 +12,22 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sintetik.catalog import COMMENTS, COURSES, DISTRICTS, NOT_CARDS, OPERATORS, OTHER_INSTITUTIONS, OUR_NAME
+from sintetik.catalog import (
+    COMMENTS,
+    COURSES,
+    DISTRICTS,
+    NOT_CARDS,
+    OPERATORS,
+    OTHER_INSTITUTIONS,
+    OUR_NAME,
+    UNREADABLE,
+)
 from sintetik.people import PeopleFactory, Person, broken_phone, messy_name, messy_phone
 
 TZ = ZoneInfo("Asia/Tashkent")
 OPEN, CLOSE = time(9), time(18)
 LESSON_HOURS = 4
+LESSONS_OVER = time(14)
 GROUP_HOURS = 120
 SOURCES = (("meta_form", 70), ("site", 16), ("instagram", 11), ("manual", 3))
 HOUR_WEIGHTS = (2, 1, 1, 0.5, 0.5, 1, 2, 4, 6, 8, 9, 9, 8, 8, 8, 8, 8, 9, 10, 12, 13, 12, 9, 5)
@@ -35,10 +45,18 @@ class WorldConfig:
     leads: int = 8000
     citizens: int = 1500
     groups: int = 40
+    now: time = time(15, 30)  # of the last day: what is later has not happened yet
+    # Cards that nobody can read and rows that an import must refuse (TZ 4.13): the demo and the sample files
+    # have them, tests of a single importer do without.
+    has_mistakes: bool = False
 
     @property
     def start(self) -> date:
         return self.end - timedelta(days=self.days - 1)
+
+    @property
+    def last_lesson_day(self) -> date:
+        return self.end if self.now >= LESSONS_OVER else self.end - timedelta(days=1)
 
 
 @dataclass(slots=True)
@@ -53,7 +71,7 @@ class CallEvent:
 class SyntheticLead:
     message_id: int
     at: datetime
-    person: Person | None  # None for posts that are not lead cards
+    person: Person | None  # None for posts that are not lead cards, or that cannot be read
     source: str
     text: str
     course: int | None = None
@@ -124,7 +142,10 @@ def build_world(config: WorldConfig) -> World:
     groups = _build_groups(config, rng, citizens)
     _hold_lessons(config, rng, groups)
     _set_statuses(config, rng, citizens)
-    return World(config, leads, citizens, groups, _build_ads(rng, leads))
+    ads = _build_ads(rng, leads)
+    if config.has_mistakes:
+        _add_unreadable(config, leads)
+    return World(config, leads, citizens, groups, ads)
 
 
 # --- leads ------------------------------------------------------------------------------------------
@@ -151,7 +172,7 @@ def _daily_counts(config: WorldConfig, rng: random.Random) -> list[int]:
 def _build_leads(config: WorldConfig, rng: random.Random, people: PeopleFactory) -> list[SyntheticLead]:
     leads: list[SyntheticLead] = []
     recent: list[Person] = []
-    now = datetime.combine(config.end, time(15, 30), tzinfo=TZ)
+    now = datetime.combine(config.end, config.now, tzinfo=TZ)
     message_id = 100
     for offset, amount in enumerate(_daily_counts(config, rng)):
         day = config.start + timedelta(days=offset)
@@ -238,6 +259,19 @@ def _card(
     if source == "instagram":
         return f"📩 Instagram\n👤 {name}\n📞 {phone}\n📚 {course}\n📍 {district}, {person.age} yosh"
     return f"{name}, {phone}, {district}, {course}"
+
+
+def _add_unreadable(config: WorldConfig, leads: list[SyntheticLead]) -> None:
+    """Between the cards: what a bot has posted when it failed, and notes in free words. They are about leads,
+    so the panel puts them on the list of cards that a person has to look at."""
+    rng = random.Random(config.seed + 3)
+    free = [i for i, lead in enumerate(leads[:-1]) if leads[i + 1].message_id > lead.message_id + 1]
+    chosen = rng.sample(free, min(max(2, config.leads // 100), len(free)))
+    for index in sorted(chosen, reverse=True):
+        before, after = leads[index], leads[index + 1]
+        text = rng.choice(UNREADABLE).format(phone=messy_phone(rng, f"00{rng.randrange(10_000_000):07d}"))
+        at = before.at + timedelta(seconds=(after.at - before.at) // timedelta(seconds=2))
+        leads.insert(index + 1, SyntheticLead(before.message_id + 1, at, None, "unreadable", text))
 
 
 # --- calls ------------------------------------------------------------------------------------------
@@ -393,7 +427,7 @@ def _build_groups(
 
 
 def _schedule(start: date) -> list[date]:
-    """Lessons on weekdays, four hours a day, exactly 120 hours in total."""
+    """Lessons on weekdays, four hours a day before `LESSONS_OVER`, exactly 120 hours in total."""
     days: list[date] = []
     day = start
     while len(days) * LESSON_HOURS < GROUP_HOURS:
@@ -405,7 +439,7 @@ def _schedule(start: date) -> list[date]:
 
 def _hold_lessons(config: WorldConfig, rng: random.Random, groups: list[SyntheticGroup]) -> None:
     for group in groups:
-        for day in group.held_days(config.end):
+        for day in group.held_days(config.last_lesson_day):
             for member in group.members:
                 if rng.random() < member.diligence:
                     member.attendance[day] = 2 if rng.random() < 0.04 else LESSON_HOURS
@@ -415,7 +449,7 @@ def _set_statuses(config: WorldConfig, rng: random.Random, citizens: list[Synthe
     """Status texts exactly as a Cyrillic export would show them."""
     for citizen in citizens:
         group = citizen.group
-        if group and len(group.held_days(config.end)) == len(group.lesson_days):
+        if group and len(group.held_days(config.last_lesson_day)) == len(group.lesson_days):
             passed = sum(citizen.attendance.values()) >= GROUP_HOURS / 2
             citizen.status = "Ўқишни тугатган" if passed else "Ўқишдан четлаштирилган"
         elif group:

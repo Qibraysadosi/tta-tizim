@@ -78,9 +78,23 @@ export function columnProblems(fields: readonly Field[], columns: Draft["columns
   return problems;
 }
 
-/** Columns that no field reads: shown so that nothing is left out without anybody noticing. */
-export const unusedColumns = (headers: readonly Column[], columns: Draft["columns"]) =>
-  headers.filter(({ key }) => !Object.values(columns).includes(key));
+/** "01.12.2026", "Se 01.12", "2026-12-01", "1-dekabr", "7": a number from 1 to 31 that is not a part of a longer one. */
+const NAMES_A_DAY = /(?:^|\D)(?:0?[1-9]|[12]\d|3[01])(?:\D|$)/;
+
+/**
+ * Columns of an attendance sheet that stand for a day. The import finds them by itself; only a file with a line for
+ * every day has a column with the date instead, and that one is chosen.
+ */
+export const dayColumns = ({ kind, headers }: Pick<Preview, "kind" | "headers">, columns: Draft["columns"]): Column[] =>
+  kind === "attendance" && !(columns.day && columns.hours)
+    ? headers.filter(({ key, title }) => NAMES_A_DAY.test(title) && !Object.values(columns).includes(key))
+    : [];
+
+/** Columns that nobody reads: shown so that nothing is left out without anybody noticing. */
+export const unusedColumns = (preview: Pick<Preview, "kind" | "headers">, columns: Draft["columns"]): Column[] => {
+  const read = new Set([...Object.values(columns), ...dayColumns(preview, columns).map(({ key }) => key)]);
+  return preview.headers.filter(({ key }) => !read.has(key));
+};
 
 export const codeOf = (draft: Draft, field: string, value: StatusField["values"][number]): string | null => {
   const chosen = draft.codes[field]?.[value.raw];

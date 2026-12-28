@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Iterable
 from datetime import timedelta
@@ -175,7 +176,7 @@ def test_summary_counts_rules_and_flags(db: Session) -> None:
         checked=8,
         found=6,
         rules=Counter({Q1: 3, Q2A: 1, Q2B: 1, Q3: 1}),
-        flags=Counter({CHECK: 2, MULTIPLE: 1, NO_NAME: 1}),
+        flags=Counter({CHECK: 3, MULTIPLE: 1, NO_NAME: 1}),
         inserted=8,
     )
 
@@ -185,16 +186,17 @@ def test_summary_counts_rules_and_flags(db: Session) -> None:
 
 @pytest.fixture
 def writes(engine: Engine) -> Iterable[list[str]]:
-    """First words of all statements that change data, in the order they are executed."""
+    """The table of every statement that has changed data, in the order they are executed."""
     seen: list[str] = []
 
-    def remember(_conn: Any, _cursor: Any, statement: str, *_: Any) -> None:
-        if not statement.startswith(("SELECT", "PRAGMA")):
-            seen.append(" ".join(statement.split()[:3]))
+    def remember(_conn: Any, cursor: Any, statement: str, *_: Any) -> None:
+        written = re.match(r"(?:INSERT INTO|UPDATE|DELETE FROM) (\w+)", statement)
+        if written and cursor.rowcount:
+            seen.append(written[1])
 
-    event.listen(engine, "before_cursor_execute", remember)
+    event.listen(engine, "after_cursor_execute", remember)
     yield seen
-    event.remove(engine, "before_cursor_execute", remember)
+    event.remove(engine, "after_cursor_execute", remember)
 
 
 def _three_people(db: Session) -> None:
@@ -227,7 +229,7 @@ def test_only_changed_answers_are_written_and_only_in_matches(db: Session, write
     writes.clear()
     summary = recompute_matches(db, DEFAULTS)
     assert (summary.inserted, summary.updated, summary.deleted) == (0, 1, 0)
-    assert writes == ["UPDATE matches SET"]
+    assert writes == ["matches"]
     rows = stored(db)
     assert [row.id for row in rows] == ids
     assert [(row.rule, row.citizen_id) for row in rows] == [(Q1, 1), (Q1, 2), (Q2B, 1)]
@@ -272,7 +274,7 @@ def test_an_old_record_does_not_stand_in_the_way_of_the_current_one(db: Session)
     store_lead(db, lead("Karimova Dilnoza", A, id=1))
     store_lead(db, lead("Dilnoza", A, id=2))
     recompute_matches(db, DEFAULTS)
-    assert [(row.rule, row.citizen_id, row.flags) for row in stored(db)] == [(Q1, 2, []), (Q2B, 2, [])]
+    assert [(row.rule, row.citizen_id, row.flags) for row in stored(db)] == [(Q1, 2, []), (Q2B, 2, [CHECK])]
 
 
 def test_rows_that_left_the_sheet_lose_their_match(db: Session) -> None:
@@ -329,6 +331,22 @@ def test_long_lists_are_processed_in_parts(db: Session, monkeypatch: pytest.Monk
     assert recompute_matches(db, DEFAULTS).updated == 0
     assert [row.lead_id for row in stored(db)] == [1, 2, 3, 4, 5]
     assert recompute_matches(db, DEFAULTS, lead_ids=[5, 5, 5]).checked == 1
+
+
+@pytest.mark.parametrize("size", [1, 2, 3, 4, 5, 6])
+def test_no_row_falls_between_two_portions(db: Session, monkeypatch: pytest.MonkeyPatch, size: int) -> None:
+    monkeypatch.setattr(service, "SQL_CHUNK", size)
+    store_citizen(db, citizen(1, "Каримова Дилноза"))
+    ids = [2, 3, 7, 8, 20]
+    leads = {id_: store_lead(db, lead("Karimova Dilnoza", id=id_)) for id_ in ids}
+    for id_ in ids:
+        store_sheet_row(db, lead("Karimova Dilnoza", id=id_))
+    summary = recompute_matches(db, DEFAULTS)
+    assert (summary.checked, summary.inserted) == (10, 10)
+    assert [row.lead_id or row.sheet_enrollment_id for row in stored(db)] == ids + ids
+    assert recompute_matches(db, DEFAULTS).updated == 0
+    leads[7].parse_state = ParseState.UNRECOGNIZED
+    assert recompute_matches(db, DEFAULTS).deleted == 1
 
 
 def test_an_empty_database(db: Session) -> None:

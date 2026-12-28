@@ -217,6 +217,27 @@ PARTS: list[tuple[str, str | None, str | None, str | None, NameLevel]] = [
     ("'Umar'", None, "Umar", None, FIRST_ONLY),
     ("G'ULOMOV O'KTAM", "G'ulomov", "O'ktam", None, FIRST_LAST),
     ("-Dilnoza-", None, "Dilnoza", None, FIRST_ONLY),
+    # a form that insists on a surname gets the first name twice
+    ("Dilnoza Dilnoza", None, "Dilnoza", None, FIRST_ONLY),
+    ("Дилноза dilnoza", None, "Dilnoza", None, FIRST_ONLY),
+    ("Karimova Karimova", None, "Karimova", None, FIRST_ONLY),
+    ("Karimov Abdulla Abdulla o'g'li", "Karimov", "Abdulla", "Abdulla o'g'li", FULL),
+    ("Umar Umarov", "Umarov", "Umar", None, FIRST_LAST),
+    # words around the name are not a surname
+    ("Dilnoza qizim uchun", None, "Dilnoza", None, FIRST_ONLY),
+    ("Dilnoza singlim", None, "Dilnoza", None, FIRST_ONLY),
+    ("Dilnoza opajon", None, "Dilnoza", None, FIRST_ONLY),
+    ("Дилноза 24 лет", None, "Dilnoza", None, FIRST_ONLY),
+    ("Dilnoza 24 yoshman", None, "Dilnoza", None, FIRST_ONLY),
+    ("Dilnoza tel 00 111 22 33", None, "Dilnoza", None, FIRST_ONLY),
+    ("Меня зовут Дилноза", None, "Dilnoza", None, FIRST_ONLY),
+    ("Имя: Дилноза", None, "Dilnoza", None, FIRST_ONLY),
+    ("Assalomu alaykum, ismim Dilnoza Karimova", "Karimova", "Dilnoza", None, FIRST_LAST),
+    ("FISH: Karimova Dilnoza", "Karimova", "Dilnoza", None, FIRST_LAST),
+    # an initial instead of the father's name
+    ("Каримова Дилноза А. қизи", "Karimova", "Dilnoza", None, FIRST_LAST),
+    ("Karimov Sardor A.o'g'li", "Karimov", "Sardor", None, FIRST_LAST),
+    ("Karimova Dilnoza Alisher q.", "Karimova", "Dilnoza", "Alisher", FULL),
 ]
 
 NO_NAME = [
@@ -329,6 +350,9 @@ OTHER_PERSON = [
     ("Salimov Olim", "Olimov Salim"),
     ("Karimov Anvar", "Rahimov Anvar"),
     ("Karimov Anvar", "Karimov Sardor"),
+    # in a short name another vowel is another name
+    ("Karimova Asal", "Karimova Asil"),
+    ("Karimova Lola", "Karimova Lila"),
     ("Alimov Jasur", "Salimov Jasur"),
     ("Alimov Jasur", "Halimov Jasur"),
     ("Toshmatov Jasur", "Eshmatov Jasur"),

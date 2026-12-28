@@ -571,6 +571,9 @@ class LeadWriter:
 
         A guessed time that is that of the post itself tells nothing about the real one, so such a reaction
         also takes over the time of that comment.
+
+        People whose work is not counted are passed over. A bot that answers under every post would get all
+        reactions of the channel, and the leads would lose their status together with them.
         """
         for ids in chunked(sorted(self.touched), CHUNK):
             query = (
@@ -623,7 +626,8 @@ class LeadWriter:
                 .order_by(LeadEvent.occurred_at, LeadEvent.id)
             )
             for lead_id, at, operator_id in self.db.execute(query):
-                comments[lead_id].append((at, operator_id))
+                if operator_id not in self.dictionaries.operators.not_counted:
+                    comments[lead_id].append((at, operator_id))
         return comments
 
 
@@ -670,8 +674,12 @@ def _standing(
 
 
 def _is_seen(snapshot: ReactionSnapshot, row: RowMapping) -> bool:
-    """False for reactions that are later than the snapshot, which can tell nothing about them."""
-    return bool(row["occurred_at"] <= snapshot.seen_at)
+    """False for reactions that are later than the snapshot, which can tell nothing about them.
+
+    A guessed time does not count: it may be that of a comment from a newer export of the other chat. Only
+    exports leave the time open, so a reaction without one was seen by an export before this one.
+    """
+    return bool(row["time_estimated"] or row["occurred_at"] <= snapshot.seen_at)
 
 
 class _EventPlan:

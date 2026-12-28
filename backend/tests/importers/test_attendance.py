@@ -247,6 +247,25 @@ def test_columns_of_the_groups(tmp_path: Path, header: Sequence[str]) -> None:
     assert {name: place[key] for name, key in found.items()} == {name: i for i, name in enumerate(names)}
 
 
+def test_name_of_the_teacher_is_not_offered(tmp_path: Path) -> None:
+    for header in (
+        ("Гуруҳ", "Ўқитувчи Ф.И.Ш.", "Ўқувчи Ф.И.Ш.", *DAYS),
+        ("Группа", "Ф.И.О. преподавателя", "Ф.И.О.", *DAYS),
+        ("Guruh", "Mas'ul xodim F.I.Sh.", "F.I.Sh.", *DAYS),
+    ):
+        content = xlsx(header, ("M-1", "Rahimov Bek", DILNOZA, 4, 4, 4))
+        with open_tables(save(tmp_path, content), AttendanceImporter.fields) as source:
+            chosen = suggest(source.headers().values(), source.samples(), AttendanceImporter.fields)
+            assert source.headers()[chosen["name"]].title == header[2]
+
+
+def test_row_that_says_there_is_no_group(imports: Imports, db: Session) -> None:
+    marks = ("-", "йўқ", "0", "guruhga biriktirilmagan")
+    batch = load(imports, wide(("M-1", DILNOZA, 4, 4, 4), *((mark, VALI, 4, 4, 4) for mark in marks)))
+    assert [code for _, code, _ in errors(batch)] == ["no_group"] * 4
+    assert held(db).keys() == {"M-1"}
+
+
 def test_file_with_groups_only(imports: Imports, db: Session) -> None:
     make_course(db, "Massaj")
     db.commit()
@@ -413,6 +432,21 @@ def test_lesson_numbers_below_a_date_are_added_up(imports: Imports, db: Session)
     batch = load(imports, workbook({"12.2026": rows}))
     assert stored(db) == {("M-1", DILNOZA): {"01.12": "4", "02.12": "2"}, ("M-1", VALI): {"01.12": "2"}}
     assert errors(batch) == [(4, "hours_invalid", "02.12.2026")]
+
+
+@pytest.mark.parametrize(
+    ("title", "month"),
+    [
+        ("Davr: 01.11.2026 – 30.11.2026", 11),
+        ("01.11.2026-30.11.2026", 11),
+        ("2026-11-01 / 2026-11-30", 11),
+        ("01.11.2026 – 31.12.2026", None),
+        ("22.11.2026", None),  # the day on which the file was made
+    ],
+)
+def test_month_of_a_period_in_the_title(tmp_path: Path, title: str, month: int | None) -> None:
+    found = days_of(tmp_path, "Davomat", (title,), ("Guruh", "F.I.Sh.", 1, 2, 3), ("M-1", DILNOZA, 4, 4, 4))
+    assert found == ([date(2026, month, day) for day in (1, 2, 3)] if month else [None] * 3)
 
 
 def test_sheet_without_a_month_is_an_error(imports: Imports, db: Session) -> None:
@@ -586,6 +620,65 @@ def test_application_number_settles_whose_hours(imports: Imports, db: Session) -
     assert ("M-2", VALI) in stored(db)
 
 
+def test_number_that_belongs_to_somebody_else(imports: Imports, db: Session, massage: int) -> None:
+    """The numbers have slipped by a line: everybody would get the hours of the neighbour."""
+    group = make_group(db, "M-1", course_id=massage)
+    people = {"A-1": DILNOZA, "A-2": VALI, "A-3": SAID}
+    for number, name in people.items():
+        make_citizen(db, name, application_no=number, group_id=group.id, course_id=massage)
+    db.commit()
+    header = ("Guruh", "Ariza raqami", "F.I.Sh.", *DAYS[:1])
+    right = xlsx(header, *(("M-1", number, name, 4) for number, name in people.items()))
+    assert counts(load(imports, right)) == (3, 0, 0, 0)
+    slipped = [("A-2", DILNOZA), ("A-3", VALI), ("A-1", "Karimva Dilnoza")]
+    batch = load(imports, xlsx(header, *(("M-1", number, name, 2) for number, name in slipped)))
+    assert counts(batch) == (0, 1, 0, 2)
+    assert errors(batch) == [(2, "number_of_another", None), (3, "number_of_another", None)]
+    # Of the refused rows nobody can say whose they are: these people keep what they have.
+    assert stored(db) == {
+        ("M-1", name): {"01.12": hours} for name, hours in ((DILNOZA, "2"), (VALI, "4"), (SAID, "4"))
+    }
+
+
+def test_new_student_whose_name_differs_by_a_letter(imports: Imports, db: Session, massage: int) -> None:
+    """Two people or one letter: only the owner can tell, and the counter of new students says too little."""
+    group = make_group(db, "M-1", course_id=massage)
+    make_citizen(db, DILNOZA, group_id=group.id, course_id=massage)
+    make_citizen(db, SAID, group_id=make_group(db, "M-2").id)
+    db.commit()
+    rows = [("M-1", name, 4, None, None) for name in ("Karimva Dilnoza Alisher qizi", VALI, "Umarov Sayd")]
+    batch = load(imports, wide(*rows))
+    assert batch.summary["new_students"] == 3
+    assert errors(batch) == [(2, "similar_student", None)]
+
+
+def test_namesakes_in_the_list_when_no_course_proves_it(imports: Imports, db: Session, massage: int) -> None:
+    """The rule is right to keep them apart, but the owner has to hear about it and what helps."""
+    names = ("Karimova Dilnoza", "Aliyev Vali")
+    people = xlsx(("F.I.Sh.", "Yo'nalish"), *((name, "Massaj") for name in names))
+
+    def load_list() -> None:
+        batch = imports.upload(people, kind=ImportKind.VOUCHER, remap=True).batch
+        assert imports.run(imports.agree(batch)).status == ImportStatus.DONE
+
+    load_list()
+    lessons = [("M-1", name, 4, 4, 4) for name in (*names, "Umarov Said")]
+    batch = load(imports, wide(*lessons))
+    assert (batch.summary["new_students"], batch.summary["maybe_doubled"]) == (3, 2)
+    assert len(students(db)) == 3  # two names stand there twice
+
+    batch = load(
+        imports, workbook({"Guruhlar": group_sheet(), "Davomat": [("Guruh", "F.I.Sh.", *DAYS), *lessons]})
+    )
+    assert batch.summary["maybe_doubled"] == 0
+    load_list()
+    rows = db.scalars(select(VoucherCitizen).order_by(VoucherCitizen.id)).all()
+    assert [(row.raw_name, row.origin) for row in rows if row.is_active] == [
+        *((name, CitizenOrigin.VOUCHER) for name in names),
+        ("Umarov Said", CitizenOrigin.ATTENDANCE),
+    ]
+
+
 @pytest.mark.parametrize(
     "better",
     [{"status_code": VoucherStatus.OQIYAPTI}, {"is_active": True, "status_code": VoucherStatus.RAD_ETILGAN}],
@@ -672,6 +765,30 @@ def test_two_lessons_of_one_day_are_added_up(imports: Imports, db: Session) -> N
     batch = load(imports, long(*rows, ("M-1", VALI, DAYS[0], 10), ("M-1", VALI, DAYS[0], 5)))
     assert stored(db) == {("M-1", DILNOZA): {"01.12": "4"}}
     assert errors(batch) == [(5, "hours_invalid", "01.12.2026")]  # nobody learns 15 hours a day
+
+
+def test_copy_of_a_sheet_does_not_double_the_hours(imports: Imports, db: Session) -> None:
+    """Google Sheets calls it "Dekabr (2)". The same days with other marks are a second subject."""
+    rows = [("Guruh", "F.I.Sh.", *DAYS), ("M-1", DILNOZA, 2, 2, 0), ("M-1", VALI, 2, None, 2), ("M-1", SAID)]
+    other = [rows[0], ("M-1", DILNOZA, 2, None, None)]
+    batch = load(imports, workbook({"Dekabr": rows, "Dekabr (2)": rows, "Amaliyot": other}))
+    assert stored(db) == {
+        ("M-1", DILNOZA): {"01.12": "4", "02.12": "2", "03.12": "0"},
+        ("M-1", VALI): {"01.12": "2", "03.12": "2"},
+    }
+    assert counts(batch) == (4, 0, 3, 0)
+    assert [(error["code"], error["params"]["sheet"]) for error in batch.errors] == [
+        ("sheet_copied", "Dekabr (2)"),
+        ("same_days_twice", "Amaliyot"),
+    ]
+
+
+def test_journal_that_marks_only_absences(imports: Imports, db: Session) -> None:
+    """An empty cell means that there was no lesson, so nobody of this group has a single hour."""
+    batch = load(imports, wide(("M-1", DILNOZA, "й", None, "-"), ("M-1", VALI, None, "0", None)))
+    assert (counts(batch), errors(batch)) == ((2, 0, 0, 0), [(1, "only_absences", None)])
+    assert held(db) == {"M-1": Decimal(0)}
+    assert errors(load(imports, wide(("M-1", DILNOZA, "й", None, "+")))) == []
 
 
 # --- Uploading again --------------------------------------------------------------------------------------
@@ -1082,13 +1199,16 @@ def test_partly_wrong_file(imports: Imports, db: Session) -> None:
         "groups": 1,
         "new_groups": 1,
         "unknown_courses": 0,
+        "is_part": False,
         "students": 2,
         "new_students": 2,
+        "maybe_doubled": 0,
         "not_in_list": 0,
         "days_new": 2,
         "days_updated": 0,
         "days_removed": 0,
         "left_out": 0,
+        "last_day": "2026-12-02",
     }
     assert stored(db) == {("M-1", DILNOZA): {"01.12": "4", "02.12": "4"}}
 

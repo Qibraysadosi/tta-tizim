@@ -9,10 +9,10 @@ const MEASURES = ["average", "median", "p90"] as const;
  * How soon people were called back. The working hours say how fast the operator was, the calendar says how long the
  * person really waited.
  */
-export function AnswerSpeed({ response }: { response: Schema<"ResponseTimes"> }) {
+export function AnswerSpeed({ response, of }: { response: Schema<"ResponseTimes">; of: "operator" | "everybody" }) {
   if (response.leads === 0) return null;
   return (
-    <Card title={t("operators.speed")} note={t("operators.speed_note", { count: response.leads })}>
+    <Card title={t("operators.speed")} note={t(`operators.speed_of_${of}`, { count: response.leads })}>
       <table className="w-full">
         <thead>
           <tr className="align-bottom text-small text-ink-3">

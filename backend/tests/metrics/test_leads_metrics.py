@@ -4,23 +4,33 @@ from __future__ import annotations
 
 from dataclasses import astuple
 from datetime import date, datetime, timedelta
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import pytest
 from sqlalchemy.orm import Session
 
 from app.core.clock import utc_now
-from app.models import Lead
-from app.models.enums import LeadStatus, ParseState, SourceCode
+from app.models import ApiToken, ImportBatch, Lead
+from app.models.enums import (
+    ImportKind,
+    ImportStatus,
+    LeadStatus,
+    ParseState,
+    SourceCode,
+    TokenScope,
+)
 from app.services.app_settings import AppSettings, LeadSettings
 from app.services.leads_state import refresh_leads
 from app.services.metrics.filters import UNKNOWN, Filters, GroupBy
 from app.services.metrics.leads import (
     Durations,
     LeadCounts,
+    Neglected,
+    Reach,
     StatusCounts,
     breakdown,
     data_as_of,
+    data_reach,
     lead_counts,
     neglected_leads,
     response_times,
@@ -142,11 +152,12 @@ def test_counts_of_a_week(db: Session, week: Week) -> None:
         statuses=StatusCounts(kotarmadi=1, keladi=2, rad_etdi=1, raqam_yoq=1, oylayapti=1, no_status=2),
     )
     assert counts.processed_share == 0.875  # 7 / 8
+    assert counts.statuses is not None
     assert sum(astuple(counts.statuses)) == counts.leads
 
 
 def test_counts_with_filters(db: Session, week: Week) -> None:
-    def leads(**values: tuple[int, ...]) -> int:
+    def leads(**values: Any) -> int:
         counts = lead_counts(db, Filters(WEEK.first, WEEK.last, **values))
         assert counts is not None
         return counts.leads
@@ -159,15 +170,74 @@ def test_counts_with_filters(db: Session, week: Week) -> None:
 
 
 def test_unprocessed_leads_give_a_real_zero(db: Session) -> None:
+    make_event(db, make_lead(db, received_at=tashkent("2026-12-01")))  # the operators do work
     for _ in range(5):
         make_lead(db)
     day = date(2026, 12, 22)
     counts = lead_counts(db, Filters(day, day))
     assert counts is not None
     assert (counts.processed, counts.processed_share) == (0, 0.0)
+    assert counts.statuses == StatusCounts(no_status=5)
+
+
+def test_without_any_reaction_or_comment_the_work_is_unknown(db: Session) -> None:
+    """Leads come with the channel, marks and comments with the history of its discussion group. Until that
+    second file is there, "0 % processed" would accuse the operators of something nobody knows."""
+    for _ in range(5):
+        make_lead(db, received_at=tashkent("2026-12-14", "10:00"))
+    day = Filters(date(2026, 12, 14), date(2026, 12, 14))
+    counts = lead_counts(db, day)
+    assert counts == LeadCounts(leads=5, persons=5, processed=None, statuses=None)
+    assert counts.processed_share is None
+    assert [group.counts for group in breakdown(db, day, GroupBy.COURSE)] == [counts]
+    assert neglected_leads(db, day, SETTINGS, now=TUESDAY) is None
+
+    make_event(db, make_lead(db, received_at=tashkent("2026-12-15", "10:00")))
+    assert lead_counts(db, day) == LeadCounts(5, 5, 0, StatusCounts(no_status=5))
+    assert [group.counts.processed for group in breakdown(db, day, GroupBy.COURSE)] == [0]
+    neglected = neglected_leads(db, day, SETTINGS, now=TUESDAY)
+    assert neglected is not None
+    assert neglected.count == 5
+
+
+def test_an_unfinished_day_is_compared_as_the_other_one_stood_at_that_time(db: Session) -> None:
+    """The data end on Tuesday at 12:00. A week ago, until 12:00:
+    a  09:00  answered at 09:30, "keladi" at 10:00       counts, processed, keladi
+    b  10:00  answered at 11:00, "keladi" only at 17:00  counts, processed, its status then is not known
+    c  11:00  answered at 15:00 with "keladi"            counts, not processed yet
+    d  12:00  exactly the last moment, not answered      counts
+    e  12:01                                             came too late
+    """
+    keladi, a_week_ago = LeadStatus.KELADI, date(2026, 12, 15)
+    for received, answered, marked in (
+        ("09:00", "09:30", "10:00"),
+        ("10:00", "11:00", "17:00"),
+        ("11:00", "15:00", "15:00"),
+        ("12:00", None, None),
+        ("12:01", None, None),
+    ):
+        lead = make_lead(db, received_at=tashkent(a_week_ago, received))
+        if answered and marked:
+            make_event(db, lead, occurred_at=tashkent(a_week_ago, answered))
+            make_event(db, lead, keladi, occurred_at=tashkent(a_week_ago, marked))
+    refresh_leads(db, SETTINGS)
+    today = Filters(date(2026, 12, 22), date(2026, 12, 22))
+    before = today.previous(tashkent("2026-12-22", "12:00"))
+    assert lead_counts(db, before) == LeadCounts(4, 4, 2, StatusCounts(keladi=1, no_status=3))
+    assert lead_counts(db, today.previous()) == LeadCounts(5, 5, 3, StatusCounts(keladi=3, no_status=2))
+
+
+def test_an_answer_of_unknown_time_counts_as_given(db: Session) -> None:
+    """Exports of channels do not tell when a reaction was set; that must not turn it into no answer."""
+    lead = make_lead(db, received_at=tashkent("2026-12-15", "09:00"))
+    make_event(db, lead, LeadStatus.KELADI, time_estimated=True)
+    refresh_leads(db, SETTINGS)
+    before = Filters(date(2026, 12, 15), date(2026, 12, 15), until=tashkent("2026-12-15", "12:00"))
+    assert lead_counts(db, before) == LeadCounts(1, 1, 1, StatusCounts(keladi=1))
 
 
 def test_empty_period_is_unknown_but_a_filter_without_leads_is_zero(db: Session, week: Week) -> None:
+    make_event(db, make_lead(db, received_at=tashkent("2026-12-01")))
     assert lead_counts(db, Filters(date(2026, 11, 1), date(2026, 11, 30))) is None
     counts = lead_counts(db, Filters(WEEK.first, WEEK.last, course_ids=(999,)))
     assert counts == LeadCounts(0, 0, 0, StatusCounts(0, 0, 0, 0, 0, 0))
@@ -209,7 +279,10 @@ def test_breakdown_by_status_and_day(db: Session, week: Week) -> None:
         (LeadStatus.RAQAM_YOQ, 1),
     ]
     assert all(isinstance(key, LeadStatus) for key, _ in by_status if key is not None)
-    by_day = [(g.key, g.counts.leads, g.counts.statuses.keladi) for g in breakdown(db, WEEK, GroupBy.DAY)]
+    by_day = [
+        (g.key, g.counts.leads, g.counts.statuses and g.counts.statuses.keladi)
+        for g in breakdown(db, WEEK, GroupBy.DAY)
+    ]
     assert by_day == [
         (date(2026, 12, 14), 2, 1),
         (date(2026, 12, 15), 2, 0),
@@ -373,6 +446,104 @@ def test_neglected_leads_follow_the_filters(db: Session, weekend: dict[int, str]
 def test_neglected_leads_of_an_empty_period_are_unknown(db: Session, weekend: dict[int, str]) -> None:
     january = Filters(date(2026, 1, 1), date(2026, 1, 31))
     assert neglected_leads(db, january, SETTINGS, now=TUESDAY) is None
+
+
+# ---------------------------------------------------------------------------- how far the answers are loaded
+CHANNEL, GROUP = "private_channel", "private_supergroup"
+MONDAY_EVENING = tashkent("2026-12-21", "18:00")
+
+
+def _export(db: Session, *chats: tuple[str, datetime], status: ImportStatus = ImportStatus.DONE) -> None:
+    """An import of these chats: the type and the last moment of each, as the importer notes them."""
+    summary = {"chats": [{"id": kind, "type": kind, "last_at": end.isoformat()} for kind, end in chats]}
+    values = {"file_name": "result.json", "sha256": "0", "summary": summary}
+    db.add(ImportBatch(kind=ImportKind.TELEGRAM, status=status, **values))
+    db.flush()
+
+
+def _token(db: Session, scope: TokenScope, last_used_at: datetime | None) -> None:
+    values = {"name": scope, "prefix": "tta", "token_hash": scope, "scopes": [scope]}
+    db.add(ApiToken(last_used_at=last_used_at, **values))
+    db.flush()
+
+
+@pytest.fixture
+def renewed(db: Session) -> datetime:
+    """The newest lead came on Tuesday at 14:00, the newest answer was given on Monday at 10:30."""
+    newest = tashkent("2026-12-22", "14:00")
+    lead = make_lead(db, received_at=tashkent("2026-12-21", "10:00"))
+    make_event(db, lead, occurred_at=tashkent("2026-12-21", "10:30"))
+    make_lead(db, received_at=newest)
+    return newest
+
+
+def _work_until(db: Session) -> datetime | None:
+    reach = data_reach(db, TUESDAY)
+    assert reach is not None
+    assert reach.as_of == tashkent("2026-12-22", "14:00")
+    return reach.work_until
+
+
+def test_answers_reach_as_far_as_the_history_of_the_group(db: Session, renewed: datetime) -> None:
+    assert _work_until(db) == renewed  # nothing is known about files: everything came together
+    _export(db, (CHANNEL, renewed))
+    assert _work_until(db) == renewed  # reactions may stand in the channel itself
+    _export(db, (GROUP, tashkent("2026-12-20", "12:00")), (CHANNEL, tashkent("2026-12-20", "13:00")))
+    assert _work_until(db) == tashkent("2026-12-21", "10:30")  # an answer that is known came later
+    _export(db, (GROUP, MONDAY_EVENING))
+    _export(db, (GROUP, tashkent("2026-12-21", "12:00")))  # an older export, uploaded later
+    _export(db, (GROUP, renewed), status=ImportStatus.FAILED)
+    assert _work_until(db) == MONDAY_EVENING
+    _export(db, (GROUP, renewed - timedelta(minutes=61)))
+    assert _work_until(db) == renewed - timedelta(minutes=61)
+    _export(db, (GROUP, renewed - timedelta(minutes=60)))  # the channel was exported right after the group
+    assert _work_until(db) == renewed
+    _export(db, (GROUP, renewed + timedelta(minutes=30)))
+    assert _work_until(db) == renewed  # never later than the data
+
+
+def test_answers_that_a_bot_sends_reach_up_to_its_last_call(db: Session, renewed: datetime) -> None:
+    """The group was exported once, in the beginning. Since then silence means that nobody has answered."""
+    _export(db, (GROUP, tashkent("2026-12-20", "12:00")))
+    _token(db, TokenScope.INGEST_LEADS, renewed)  # knows nothing about answers
+    assert _work_until(db) == tashkent("2026-12-21", "10:30")
+    _token(db, TokenScope.INGEST_EVENTS, MONDAY_EVENING)
+    assert _work_until(db) == MONDAY_EVENING
+
+
+def test_the_part_of_a_period_whose_answers_are_loaded() -> None:
+    monday, tuesday, sunday = date(2026, 12, 21), date(2026, 12, 22), date(2026, 12, 20)
+    reach = Reach(tashkent("2026-12-22", "14:00"), MONDAY_EVENING)
+    assert reach.answered(Filters(sunday, tuesday)) == Filters(sunday, tuesday, until=MONDAY_EVENING)
+    assert reach.answered(Filters(sunday, monday)) == Filters(sunday, monday, until=MONDAY_EVENING)
+    assert reach.answered(Filters(sunday, sunday)) == Filters(sunday, sunday)  # was over by then
+    assert reach.answered(Filters(tuesday, tuesday)) is None
+    # Files that end together, the usual case, are not cut: the count is the one of the other tiles.
+    assert Reach(MONDAY_EVENING, MONDAY_EVENING).answered(Filters(monday, monday)) == Filters(monday, monday)
+    assert Reach(MONDAY_EVENING, None).answered(Filters(monday, monday)) is None
+
+
+def test_leads_after_the_last_known_answer_are_counted_apart(db: Session, weekend: dict[int, str]) -> None:
+    """The group ends on Monday at 10:30, like `weekend`. Then the channel alone is renewed until Tuesday."""
+    _export(db, (GROUP, tashkent("2026-12-21", "10:30")))
+    for clock in ("09:00", "12:00", "12:01"):  # three working hours before 15:00 is 12:00
+        weekend[make_lead(db, received_at=tashkent("2026-12-22", clock)).id] = clock
+    make_lead(db, received_at=TUESDAY)
+    until_today = Filters(SINCE_FRIDAY.first, TUESDAY.date())
+    neglected = neglected_leads(db, until_today, SETTINGS, now=TUESDAY)
+    assert neglected is not None
+    assert (neglected.as_of, neglected.count) == (tashkent("2026-12-21", "10:30"), 3)  # as before
+    names = [weekend[lead.lead_id] for lead in neglected.leads]
+    assert names == ["on the limit", "friday", "seen by the owner only"]
+    assert neglected.unknown == 4  # "a minute later" and "sunday", then 09:00 and 12:00
+    # Of a day that nobody can judge there is no number at all; before the first limit is reached it is 0.
+    monday, tuesday = Filters(date(2026, 12, 21), TUESDAY.date()), Filters(TUESDAY.date(), TUESDAY.date())
+    for period in (monday, tuesday):
+        found = neglected_leads(db, period, SETTINGS, now=TUESDAY)
+        assert found == Neglected(tashkent("2026-12-21", "10:30"), None, (), 2)
+    found = neglected_leads(db, tuesday, SETTINGS, now=tashkent("2026-12-22", "11:59"))
+    assert found is not None
+    assert (found.count, found.unknown) == (0, 0)
 
 
 def test_neglected_leads_of_an_empty_database_are_unknown(db: Session) -> None:

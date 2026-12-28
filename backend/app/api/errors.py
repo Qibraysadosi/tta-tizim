@@ -13,9 +13,36 @@ from typing import Any
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 from pydantic_core import to_jsonable_python
 from starlette.exceptions import HTTPException
 from starlette.middleware.body_limit import MAX_BODY_SIZE_SCOPE_KEY
+
+
+class Reason(BaseModel):
+    """Why a request was refused."""
+
+    code: str = Field(description='"login_taken": the frontend has a text for every code')
+    params: dict[str, Any] = Field(description='What the text needs: `{"max_days": 731}`')
+
+
+class InputProblem(BaseModel):
+    """Input that does not fit the schema, as pydantic describes it, without the input itself."""
+
+    type: str
+    loc: list[str | int]
+    msg: str
+    ctx: dict[str, float]
+
+
+class Refusal(BaseModel):
+    """The body of every answer with a status from 400 on."""
+
+    detail: Reason | list[InputProblem] = Field(description="A list: input that does not fit, with 422 only")
+
+
+# For the description of the API. It takes the place of FastAPI's own 422, which has another shape.
+REFUSALS: dict[int | str, dict[str, Any]] = {"4XX": {"model": Refusal, "description": "Refused"}}
 
 
 class ApiError(Exception):

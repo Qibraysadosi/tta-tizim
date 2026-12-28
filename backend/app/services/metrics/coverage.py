@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import ColumnElement, Row, Select, String, and_, cast, func, select
+from sqlalchemy import ColumnElement, Select, String, and_, case, cast, func, not_, select
 from sqlalchemy.orm import Session
 
 from app.models import Lead, Match, VoucherCitizen
@@ -24,11 +25,19 @@ from app.services.metrics.filters import (
 IN_VOUCHER: ColumnElement[bool] = and_(Match.is_found, VoucherCitizen.is_active)
 STUDYING: ColumnElement[bool] = and_(IN_VOUCHER, VoucherCitizen.status_code == VoucherStatus.OQIYAPTI)
 FINISHED: ColumnElement[bool] = and_(IN_VOUCHER, VoucherCitizen.status_code == VoucherStatus.TUGATGAN)
-# Found, but the rules are not sure that it is the same person (TZ 4.6). The flags are a JSON list; as text
-# it can be searched on both databases.
-TO_CHECK: ColumnElement[bool] = and_(
-    IN_VOUCHER, cast(Match.flags, String).contains(MatchFlag.CHECK, autoescape=True)
-)
+
+
+def _has_flag(flag: MatchFlag) -> ColumnElement[bool]:
+    """The flags are a JSON list; as text it can be searched on both databases."""
+    return cast(Match.flags, String).contains(flag, autoescape=True)
+
+
+_IS_DOUBTFUL, _HAS_OTHERS = _has_flag(MatchFlag.CHECK), _has_flag(MatchFlag.MULTIPLE)
+# Found, but the rules are not sure that it is the same person (TZ 4.6).
+TO_CHECK: ColumnElement[bool] = and_(IN_VOUCHER, _IS_DOUBTFUL)
+# Not that, but several people fitted equally well: which of them it is, the rules cannot tell. Whoever has
+# both flags is only counted above, so what is left of the found ones is free of any doubt.
+SEVERAL: ColumnElement[bool] = and_(IN_VOUCHER, _HAS_OTHERS, not_(_IS_DOUBTFUL))
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +45,7 @@ class Coverage:
     leads: int
     found: int | None  # leads that are in the voucher system; None: no voucher list was imported yet
     to_check: int | None  # those of the found ones that somebody should look at, see `TO_CHECK`
+    several: int | None  # others of them for whom there were several candidates, see `SEVERAL`
 
     @property
     def found_share(self) -> float | None:
@@ -52,19 +62,20 @@ class CoverageGroup:
 
 def voucher_coverage(db: Session, filters: Filters) -> Coverage | None:
     """Coverage of all leads of the period; None when nothing arrived in it."""
-    row = db.execute(_count_query(filters)).one()
-    if not row.leads and nothing_arrived(db, filters):
+    answers = Counter({row.answer: row.leads for row in db.execute(_count_query(filters))})
+    if not answers and nothing_arrived(db, filters):
         return None
-    return _coverage(row, has_voucher_data(db))
+    return _coverage(answers, has_voucher_data(db))
 
 
 def coverage_by(db: Session, filters: Filters, by: GroupBy) -> list[CoverageGroup]:
-    """The same per district, course or any other group."""
+    """The same per district, course or any other group, in the order of `grouped`."""
+    groups: dict[GroupKey, Counter[str]] = {}
+    for row in db.execute(grouped(_count_query(filters), by)):
+        groups.setdefault(row.key, Counter())[row.answer] = row.leads
     is_known = has_voucher_data(db)
-    return [
-        CoverageGroup(row.key, _coverage(row, is_known))
-        for row in db.execute(grouped(_count_query(filters), by))
-    ]
+    result = [CoverageGroup(key, _coverage(answers, is_known)) for key, answers in groups.items()]
+    return result if by == GroupBy.DAY else sorted(result, key=lambda group: -group.coverage.leads)
 
 
 def with_voucher(query: Select[Any]) -> Select[Any]:
@@ -80,13 +91,19 @@ def has_voucher_data(db: Session) -> bool:
 
 
 def _count_query(filters: Filters) -> Select[Any]:
-    counters = (
-        func.count().label("leads"),
-        func.count().filter(IN_VOUCHER).label("found"),
-        func.count().filter(TO_CHECK).label("to_check"),
+    """One row per kind of answer: most of the time goes into the flags, so each is looked for only once."""
+    answer = case(
+        (TO_CHECK, "to_check"),
+        (and_(IN_VOUCHER, _HAS_OTHERS), "several"),  # `SEVERAL`: whoever has both flags is in the line above
+        (IN_VOUCHER, "certain"),
+        else_="not_found",
     )
-    return with_voucher(select(*counters).select_from(Lead)).where(*lead_conditions(filters))
+    query = with_voucher(select(answer.label("answer"), func.count().label("leads")).select_from(Lead))
+    return query.where(*lead_conditions(filters)).group_by("answer")
 
 
-def _coverage(row: Row[Any], has_vouchers: bool) -> Coverage:
-    return Coverage(row.leads, row.found, row.to_check) if has_vouchers else Coverage(row.leads, None, None)
+def _coverage(answers: Counter[str], has_vouchers: bool) -> Coverage:
+    leads = answers.total()
+    if not has_vouchers:
+        return Coverage(leads, None, None, None)
+    return Coverage(leads, leads - answers["not_found"], answers["to_check"], answers["several"])

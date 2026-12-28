@@ -8,8 +8,8 @@ import pytest
 from sqlalchemy.orm import Session
 
 from tests.api.conftest import Panel
-from tests.api.world import World
-from tests.factories import make_lead
+from tests.api.world import World, refresh
+from tests.factories import make_event, make_lead
 
 STAGES = ["lead", "processed", "keladi", "voucher", "studying", "finished"]
 
@@ -89,13 +89,19 @@ def test_groups_are_only_courses_districts_and_sources(rahbar: Panel) -> None:
 
 
 def test_without_a_voucher_list_the_last_stages_are_unknown(db: Session, rahbar: Panel) -> None:
-    make_lead(db)
+    lead = make_lead(db)
     db.commit()
-    for stages in (
-        rahbar.get("/funnel")["stages"],
-        rahbar.get("/funnel", group_by="course")["groups"][0]["stages"],
-    ):
-        assert _counts(stages) == [1, 0, 0, None, None, None]
+
+    def funnels() -> list[Any]:
+        by_course = rahbar.get("/funnel", group_by="course")["groups"]
+        return [rahbar.get("/funnel")["stages"], by_course[0]["stages"]]
+
+    # Nor is there any reaction or comment: what the operators did is not known either.
+    assert [_counts(stages) for stages in funnels()] == [[1, None, None, None, None, None]] * 2
+    make_event(db, lead)
+    refresh(db)
+    for stages in funnels():
+        assert _counts(stages) == [1, 1, 0, None, None, None]
         assert stages[3]["to_check"] is None
 
 
@@ -116,10 +122,21 @@ def test_defects_of_the_cards(rahbar: Panel, world: World) -> None:
         "no_course": {"count": 1, "share": 0.125},  # unread
         "unknown_district": {"count": 1, "share": 0.125},  # bek
         "no_district": {"count": 2, "share": 0.25},  # malika, unread
+        "without_course": {"count": 1, "share": 0.125},  # jasur
+        "without_district": {"count": 2, "share": 0.25},  # bek, malika
         "unrecognized": {"count": 1, "share": 0.125},
         "duplicates": {"count": 1, "share": 0.125},  # again
     }
     assert rahbar.get("/quality", source_id=world.site)["defects"]["cards"] == 2
+    # The home page links these four to the list of leads, which has to be as long as the number says.
+    lists: dict[str, dict[str, Any]] = {
+        "without_course": {"course_id": 0},
+        "without_district": {"district_id": 0},
+        "unrecognized": {"unrecognized": True},
+        "duplicates": {"duplicates": True},
+    }
+    for name, chosen in lists.items():
+        assert rahbar.get("/leads", **chosen)["total"] == quality["defects"][name]["count"], name
 
 
 def test_quality_of_an_empty_period(rahbar: Panel, world: World) -> None:

@@ -10,7 +10,7 @@ import { TextField } from "@/components/ui/fields";
 import { QueryView } from "@/components/ui/states";
 import { Switch } from "@/components/ui/Switch";
 import { t, tn } from "@/i18n";
-import { isAbout, type Operator, OPERATORS, refusalText, useChange, useOperators } from "./api";
+import { changedOf, isAbout, type Operator, OPERATORS, refusalText, useChange, useOperators } from "./api";
 import { EntryForm } from "./EntryForm";
 import { SettingsFrame } from "./SettingsFrame";
 import { cleanUsername, isTelegramId, isUsername } from "./telegram";
@@ -103,6 +103,16 @@ const draftOf = (operator: Operator | null): Draft => ({
   is_active: operator?.is_active ?? true,
 });
 
+/** The draft as the API takes it. */
+const bodyOf = (draft: Draft): Schema<"OperatorCreate"> => ({
+  display_name: tidy(draft.display_name),
+  telegram_username: cleanUsername(draft.telegram_username) || null,
+  telegram_id: draft.telegram_id.trim() ? Number(draft.telegram_id.trim()) : null,
+  aliases: draft.aliases,
+  counts_in_reports: draft.counts_in_reports,
+  is_active: draft.is_active,
+});
+
 function OperatorForm({ operator, onClose }: { operator: Operator | null; onClose: () => void }) {
   const [first] = useState(() => draftOf(operator));
   const [draft, setDraft] = useState(first);
@@ -110,14 +120,16 @@ function OperatorForm({ operator, onClose }: { operator: Operator | null; onClos
   const set = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
   const save = useChange(
     (body: Schema<"OperatorCreate">) =>
-      operator ? api.patch<Operator>(`${OPERATORS}/${operator.id}`, body) : api.post<Operator>(OPERATORS, body),
+      operator
+        ? api.patch<Operator>(`${OPERATORS}/${operator.id}`, changedOf(body, bodyOf(first)))
+        : api.post<Operator>(OPERATORS, body),
     { done: ({ display_name: name }) => t("settings.courses.saved", { name }) },
   );
 
   const name = tidy(draft.display_name);
   const username = cleanUsername(draft.telegram_username);
   const mistakes = {
-    name: name ? null : t("settings.empty_name"),
+    name: name ? null : t("settings.empty_person"),
     username: !username || isUsername(username) ? null : t("settings.operators.username.wrong"),
     telegramId: isTelegramId(draft.telegram_id) ? null : t("settings.operators.telegram_id.wrong"),
   };
@@ -132,17 +144,7 @@ function OperatorForm({ operator, onClose }: { operator: Operator | null; onClos
       onSubmit={(done) => {
         setChecked(true);
         if (Object.values(mistakes).some(Boolean)) return;
-        save.mutate(
-          {
-            display_name: name,
-            telegram_username: username || null,
-            telegram_id: draft.telegram_id.trim() ? Number(draft.telegram_id.trim()) : null,
-            aliases: draft.aliases,
-            counts_in_reports: draft.counts_in_reports,
-            is_active: draft.is_active,
-          },
-          { onSuccess: done },
-        );
+        save.mutate(bodyOf(draft), { onSuccess: done });
       }}
     >
       <TextField

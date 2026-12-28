@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Annotated, Any, BinaryIO
 
+from anyio import CapacityLimiter, to_thread
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
@@ -39,6 +40,10 @@ from app.services.importers.freshness import source_freshness
 
 FORM_OVERHEAD = 64 * 1024  # boundaries, part headers and the small fields around the file
 
+# Imports run one after another. They wait for their turn here and not in a thread: the application has forty
+# threads for everything, and forty waiting files would stop every page until the import before them is over.
+_turn = CapacityLimiter(1)
+
 ImportUser = Annotated[CurrentUser, Depends(require(Permission.IMPORT))]
 Viewer = Annotated[CurrentUser, Depends(require(Permission.OVERVIEW_VIEW))]
 SessionFactory = Annotated[sessionmaker[Session], Depends(get_sessionmaker)]
@@ -53,12 +58,13 @@ class ReceivedFile:
     form: UploadForm
 
 
-async def receive_file(request: Request, _user: ImportUser) -> AsyncIterator[ReceivedFile]:
+async def receive_file(request: Request, db: Db, _user: ImportUser) -> AsyncIterator[ReceivedFile]:
     """The multipart body, read only after the permission check and only up to the allowed size.
 
     A body declared as an endpoint parameter would be received and written to a temporary file first, so
     that anybody could fill the disk without an account.
     """
+    db.commit()  # gives the connection back: over a slow line the file takes minutes
     limit = get_settings().max_upload_mb
     refusal = ApiError(413, "file_too_large", max_mb=limit)
     bytes_left = limit * MB + FORM_OVERHEAD
@@ -133,15 +139,25 @@ def upload(
 
 def _start_job(jobs: BackgroundTasks, session_factory: sessionmaker[Session], batch: ImportBatch) -> None:
     if batch.status == ImportStatus.RUNNING:
-        jobs.add_task(service.run_batch, session_factory, batch.id)
+        jobs.add_task(_run_in_turn, session_factory, batch.id)
+
+
+async def _run_in_turn(session_factory: sessionmaker[Session], batch_id: int) -> None:
+    await to_thread.run_sync(service.run_batch, session_factory, batch_id, limiter=_turn)
 
 
 @router.get("")
 def list_imports(
-    db: Db, _user: ImportUser, paging: Annotated[PageQuery, Query()], kind: ImportKind | None = None
+    db: Db,
+    _user: ImportUser,
+    paging: Annotated[PageQuery, Query()],
+    kind: ImportKind | None = None,
+    states: Annotated[list[ImportStatus] | None, Query(alias="status")] = None,
 ) -> Page[ImportBatchOut]:
-    """The import history, newest first."""
+    """The import history, newest first. `status` may be given several times."""
     conditions = [ImportBatch.kind == kind] if kind else []
+    if states:
+        conditions.append(ImportBatch.status.in_(states))
     total = db.scalar(select(func.count()).select_from(ImportBatch).where(*conditions)) or 0
     rows = db.scalars(
         select(ImportBatch)

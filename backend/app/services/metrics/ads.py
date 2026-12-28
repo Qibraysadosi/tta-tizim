@@ -5,20 +5,21 @@ Amounts in different currencies are never added up, so every result names its cu
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
 from sqlalchemy import ColumnElement, case, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
+from app.core.clock import local_day
 from app.models import AdSpend, Source
 from app.models.enums import SourceCode
 from app.services.metrics.coverage import Coverage, voucher_coverage
 from app.services.metrics.filters import UNKNOWN, Filters, share
-from app.services.metrics.leads import LeadCounts, lead_counts
+from app.services.metrics.leads import LeadCounts, data_as_of, lead_counts
 
 
 class NoSpend(StrEnum):
@@ -27,6 +28,8 @@ class NoSpend(StrEnum):
     # No row of a report fits. That is not a zero: the days may not be imported yet, or the course may be
     # missing in the name of its campaign.
     NO_DATA = "no_data"
+    # There was spend, but only on days whose leads are not loaded yet: the two files are exported one by one.
+    LEADS_NOT_LOADED = "leads_not_loaded"
     # Reports know neither districts nor operators nor other sources. And campaigns without a course have
     # nothing to do with the leads whose course was not recognised.
     NOT_ATTRIBUTABLE = "not_attributable"
@@ -45,25 +48,21 @@ class AdCosts:
 
 @dataclass(frozen=True, slots=True)
 class AdSummary:
-    """Spend and costs of the days that the reports cover: `first_day`..`last_day` inside the period.
-
-    Leads of the days after the last report are left out. Otherwise adverts would look the cheaper, the longer
-    ago their report was uploaded.
-    """
+    """Spend and costs of the days `first_day`..`last_day`: the same ones for both, see `covered_days`."""
 
     costs: tuple[AdCosts, ...]  # one per currency, empty when there is a reason
     reason: NoSpend | None
     first_day: date | None = None
     last_day: date | None = None
     leads: LeadCounts | None = None  # what the spend was divided by; None: nothing arrived in these days
-    coverage: Coverage | None = None
+    coverage: Coverage | None = None  # None: the same, or the caller did not want it to be counted
 
 
 @dataclass(frozen=True, slots=True)
 class SpendDay:
     day: date
     currency: str
-    spend: Decimal | None  # None: before the first or after the last day of the imported reports
+    spend: Decimal | None  # None: not one of the `covered_days`
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,28 +91,50 @@ class AdResult:
         return _cost(self.spend, self.reported_leads)
 
 
+def covered_days(db: Session, filters: Filters, as_of: datetime | None = None) -> Filters | None:
+    """The part of the period for which both the spend and the leads are loaded; None when there is none.
+
+    Leads of the days after the last report would make adverts look the cheaper, the longer ago the report was
+    uploaded; spend of the days after the last lead makes them look the dearer. The day of the last lead
+    counts, although it may not be over. All days are whole ones, because reports know no time of day.
+
+    `as_of` is the result of `data_as_of` for whoever has it already.
+    """
+    as_of = as_of or data_as_of(db)
+    first, last = db.execute(select(func.min(AdSpend.day), func.max(AdSpend.day))).tuples().one()
+    if as_of is None or first is None:
+        return None
+    first, last = max(filters.first, first), min(filters.last, last, local_day(as_of))
+    return replace(filters, first=first, last=last, until=None) if first <= last else None
+
+
 def ad_summary(
     db: Session,
     filters: Filters,
     *,
+    as_of: datetime | None = None,
     count_leads: Callable[[Session, Filters], LeadCounts | None] = lead_counts,
-    count_vouchers: Callable[[Session, Filters], Coverage | None] = voucher_coverage,
+    count_vouchers: Callable[[Session, Filters], Coverage | None] | None = voucher_coverage,
 ) -> AdSummary:
     """Spend of the period and what the leads with the same filters cost.
 
-    A page that shows these counts anyway can pass functions that remember them.
+    A page that shows these counts anyway can pass functions that remember them, and None for the vouchers
+    when it does not show their price.
     """
     if not _is_attributable(db, filters):
         return AdSummary((), NoSpend.NOT_ATTRIBUTABLE)
-    query = select(AdSpend.currency, func.sum(AdSpend.spend)).where(*_conditions(filters))
-    spent = db.execute(query.group_by(AdSpend.currency).order_by(AdSpend.currency)).tuples().all()
-    if not spent:
-        return AdSummary((), NoSpend.NO_DATA)
-    first, last = _reported_days(db)
-    covered = replace(filters, first=max(filters.first, first), last=min(filters.last, last))
-    counts, coverage = count_leads(db, covered), count_vouchers(db, covered)
+    covered = covered_days(db, filters, as_of)
+    spent: Sequence[tuple[str, Decimal]] = []
+    if covered:
+        query = select(AdSpend.currency, func.sum(AdSpend.spend)).where(*_conditions(covered))
+        spent = db.execute(query.group_by(AdSpend.currency).order_by(AdSpend.currency)).tuples().all()
+    if not covered or not spent:
+        is_later = db.scalar(select(AdSpend.id).where(*_conditions(filters)).limit(1)) is not None
+        return AdSummary((), NoSpend.LEADS_NOT_LOADED if is_later else NoSpend.NO_DATA)
+    counts = count_leads(db, covered)
+    coverage = count_vouchers(db, covered) if count_vouchers else None
     leads = counts.leads if counts else None
-    keladi = counts.statuses.keladi if counts else None
+    keladi = counts.statuses.keladi if counts and counts.statuses else None
     found = coverage.found if coverage else None
     costs = [
         AdCosts(currency, spend, _cost(spend, leads), _cost(spend, keladi), _cost(spend, found))
@@ -122,26 +143,32 @@ def ad_summary(
     return AdSummary(tuple(costs), None, covered.first, covered.last, counts, coverage)
 
 
-def daily_spend(db: Session, filters: Filters) -> list[SpendDay]:
-    """Every day of the period for each currency; empty when `ad_summary` gives a reason."""
-    if not _is_attributable(db, filters):
+def daily_spend(db: Session, filters: Filters, *, as_of: datetime | None = None) -> list[SpendDay]:
+    """Every day of the period for each currency; empty when `ad_summary` gives a reason. The days add up to
+    its spend.
+    """
+    covered = covered_days(db, filters, as_of) if _is_attributable(db, filters) else None
+    if not covered:
         return []
-    query = select(AdSpend.currency, AdSpend.day, func.sum(AdSpend.spend)).where(*_conditions(filters))
+    query = select(AdSpend.currency, AdSpend.day, func.sum(AdSpend.spend)).where(*_conditions(covered))
     rows = db.execute(query.group_by(AdSpend.currency, AdSpend.day))
     spent = {(currency, day): spend for currency, day, spend in rows}
-    if not spent:
-        return []
-    first, last = _reported_days(db)
+    known = set(covered.each_day())
     return [
-        SpendDay(day, currency, spent.get((currency, day), Decimal(0)) if first <= day <= last else None)
+        SpendDay(day, currency, spent.get((currency, day), Decimal(0)) if day in known else None)
         for currency in sorted({currency for currency, _day in spent})
         for day in filters.each_day()
     ]
 
 
-def campaigns(db: Session, filters: Filters, *, by_ad_set: bool = False) -> list[AdResult]:
-    """Results per campaign or ad set, the most expensive first; empty when `ad_summary` gives a reason."""
-    if not _is_attributable(db, filters):
+def campaigns(
+    db: Session, filters: Filters, *, by_ad_set: bool = False, as_of: datetime | None = None
+) -> list[AdResult]:
+    """Results per campaign or ad set, the most expensive first; empty when `ad_summary` gives a reason. They
+    add up to its spend, too.
+    """
+    covered = covered_days(db, filters, as_of) if _is_attributable(db, filters) else None
+    if not covered:
         return []
     keys = [AdSpend.campaign, AdSpend.ad_set] if by_ad_set else [AdSpend.campaign]
     spend = func.sum(AdSpend.spend)
@@ -154,7 +181,7 @@ def campaigns(db: Session, filters: Filters, *, by_ad_set: bool = False) -> list
             _full_sum(AdSpend.clicks).label("clicks"),
             _full_sum(AdSpend.reported_leads).label("reported_leads"),
         )
-        .where(*_conditions(filters))
+        .where(*_conditions(covered))
         .group_by(*keys, AdSpend.currency)
         .order_by(AdSpend.currency, spend.desc(), *(key.nulls_last() for key in keys))
     )
@@ -179,12 +206,6 @@ def _is_attributable(db: Session, filters: Filters) -> bool:
     if not filters.source_ids:
         return True
     return db.scalar(select(Source.id).where(Source.code == SourceCode.META_FORM)) in filters.source_ids
-
-
-def _reported_days(db: Session) -> tuple[date, date]:
-    """First and last day of all imported reports; there must be at least one."""
-    first, last = db.execute(select(func.min(AdSpend.day), func.max(AdSpend.day))).tuples().one()
-    return first, last
 
 
 def _conditions(filters: Filters) -> list[ColumnElement[bool]]:

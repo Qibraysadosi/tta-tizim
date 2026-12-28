@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { ChoiceCards } from "@/components/ui/ChoiceCards";
 import { TextField } from "@/components/ui/fields";
@@ -119,9 +119,12 @@ function Thresholds({ form }: FieldProps) {
       onChange={(percent) => form.set("matching", { [name]: toShare(percent) })}
     />
   );
-  const hasError = form.errorOf("matching", "exact_threshold") ?? form.errorOf("matching", "check_threshold");
+  const hasError = Boolean(form.errorOf("matching", "exact_threshold") ?? form.errorOf("matching", "check_threshold"));
+  // Stays unfolded: the refusal goes with the first key, and the field must not go with it.
+  const [wasRefused, setRefused] = useState(false);
+  if (hasError && !wasRefused) setRefused(true);
   return (
-    <details className="group rounded-control border border-rule" open={hasError ? true : undefined}>
+    <details className="group rounded-control border border-rule" open={hasError || wasRefused ? true : undefined}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3.5 font-medium text-accent hover:bg-sunken [&::-webkit-details-marker]:hidden">
         <span className="flex-1">{t("settings.matching.thresholds")}</span>
         <Icon name="chevron-down" className="size-4 transition-transform group-open:rotate-180" />

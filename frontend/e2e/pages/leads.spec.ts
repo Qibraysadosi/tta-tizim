@@ -51,6 +51,18 @@ test("the list is that of the API, page by page, and a link opens the same page 
   await expectLeads(page, second.items);
 });
 
+test("a row names the district and the operator on every screen", async ({ page }) => {
+  const api = await signIn(page, "rahbar");
+  const { address, query } = await pastDays(api, 7);
+  const { items } = await api.get<LeadList>(`/api/leads?${query}&page_size=${PAGE_SIZE}`);
+  const index = items.findIndex(({ district, operator }) => district !== null && operator !== null);
+  const lead = items[index];
+  if (!lead?.district || !lead.operator) throw new Error("no lead of the demo data has both");
+  await page.goto(`/lidlar?${address}`);
+  await expect(rows(page).nth(index)).toContainText(lead.district.name);
+  await expect(rows(page).nth(index)).toContainText(lead.operator.name);
+});
+
 test("every quick filter gives the leads of the API, and several work together", async ({ page }) => {
   const api = await signIn(page, "rahbar");
   const { address, query } = await pastDays(api, 30);

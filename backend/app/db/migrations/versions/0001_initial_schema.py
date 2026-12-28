@@ -387,6 +387,9 @@ def upgrade() -> None:
                 "current_status",
                 "events_count",
                 "duplicate_of_id",
+                "received_at",
+                "first_response_at",
+                "current_status_at",
             ],
         )
         batch_op.create_index(

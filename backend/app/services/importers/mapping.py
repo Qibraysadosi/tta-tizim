@@ -266,6 +266,16 @@ def value_key(value: Cell) -> str:
     return normalize_text(text) or text.lower()
 
 
+_NO_GROUP = re.compile(r"0*|yoq|net|null|none|guruhsiz|.*(biriktiril|tanlan|belgilan|kiritil)magan")
+
+
+def group_key(code: str) -> str:
+    """The code of a group for comparing: "MAS-01" and «МАС-01» are the same one. Empty when the text only
+    says that there is no group: a dash, 0, "yo'q", "guruhga biriktirilmagan"."""
+    key = normalize_text(code)
+    return "" if _NO_GROUP.fullmatch(key) else key
+
+
 def count_values(tables: Iterable[MappedTable], name: str) -> dict[str, ValueCount]:
     """Different texts of one field in the whole file, the most frequent first."""
     counts: dict[str, ValueCount] = {}

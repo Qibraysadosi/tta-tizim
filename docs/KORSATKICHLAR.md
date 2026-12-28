@@ -45,6 +45,20 @@ Paneldagi har bir raqamning ta'rifi shu yerda. Har formula kodda bitta joyda —
 
 Davr shu kunlarda umuman kartochka tushmagan bo'lsagina bo'sh sanaladi. Boshqa kurslarga lid kelgan-u, tanlangan kursga kelmagan bo'lsa, bu haqiqiy nol.
 
+### Operatorlar ishi hali yuklanmagan bo'lsa
+
+Lidlar kanal tarixidan keladi, operatorlarning reaksiya va izohlari esa odatda alohida faylda — muhokama guruhi tarixida. Bazada hali birorta ham reaksiya yoki izoh bo'lmasa, operatorlar ishi haqida hech narsa ma'lum emas. Shunda quyidagilar 0 emas, «—» bo'ladi:
+
+- ishlov berilgan lidlar, holatlar taqsimoti va bitta «keladi» narxi;
+- qarovsiz lidlar: ularning ro'yxati va ogohlantirishi ham chiqmaydi;
+- voronkaning «Ishlov berildi» va «Keladi» bosqichlari.
+
+Qaysi fayl yetishmayotganini sahifalarning o'zi aytadi, bosh sahifada esa «Hali yuklanmagan: muhokama guruhi tarixi» ogohlantirishi turadi. Birinchi reaksiya yoki izoh yuklangach, hammasi oddiy songa aylanadi; tanlangan davrda hech kim ishlamagan bo'lsa, bu endi haqiqiy 0. Guruh tarixi bor, lekin eskirgan bo'lsa — [Reaksiyalar lidlardan oldin tugasa](#reaksiyalar-lidlardan-oldin-tugasa).
+
+**Misol.** Faqat kanal tarixi yuklandi, unda 8 ta lid bor: ishlov berilgan — «—». Keyin guruh tarixi ham yuklandi, 7 ta lidga reaksiya yoki izoh tushdi: 7 ÷ 8 = 87,5%.
+
+**Kodda:** `leads.has_answers`; butun baza bo'yicha — `filters.has_work_data`.
+
 ### Qaysi vaqt holatiga ko'ra
 
 Ma'lumot fayl bilan keladi, shuning uchun «hozir» o'rniga bazadagi eng so'nggi lid yoki hodisa vaqti olinadi. Masalan, eksport dushanba 18:00 da olingan, siz seshanba kuni qarayapsiz: qarovsiz lidlar dushanba 18:00 holatiga ko'ra chiqadi, oradagi soatlar ularni ko'paytirmaydi. Sahifada shu vaqt yozib qo'yiladi.
@@ -59,7 +73,29 @@ Davr bir haftadan qisqa bo'lsa, bir hafta oldingi xuddi shu hafta kunlari olinad
 o'zgarish = (hozirgi − oldingi) ÷ oldingi
 ```
 
-100 tadan 125 taga o'sish — +25%. Oldingi davrda 0 yoki «—» bo'lsa, o'zgarish ham «—». Davr ma'lumoti hali to'liq bo'lmasa, Excel hisobot o'zgarishni hisoblamaydi va «—» qo'yadi: aks holda yarim kun butun kun bilan solishtirilib qolardi. Ulushlar foiz punktida solishtiriladi: 80% dan 85% ga — +5 punkt.
+100 tadan 125 taga o'sish — +25%. Oldingi davrda 0 yoki «—» bo'lsa, o'zgarish ham «—». Ulushlar foiz punktida solishtiriladi: 80% dan 85% ga — +5 punkt.
+
+**Tugamagan davr.** [So'nggi ma'lumot vaqti](#qaysi-vaqt-holatiga-kora) davrning ichida bo'lsa («Bugun», «Shu hafta» yoki eksport bir necha kun oldin olingan), sahifalar oldingi davrni ham xuddi shu lahzagacha oladi va shunday deb yozadi: «kecha shu vaqtgacha 22 ta». Aks holda yarim kun butun kun bilan solishtirilib qolardi. Oldingi davr o'sha lahzada qanday turgan bo'lsa, shunday sanaladi:
+
+- lid — o'sha lahzagacha kelgan bo'lsa;
+- ishlov berilgan — birinchi javob o'sha lahzagacha berilgan bo'lsa; vaqti noma'lum javob berilgan deb olinadi;
+- holat — o'sha lahzagacha qo'yilgan bo'lsa. Keyin o'zgargan bo'lsa, undan oldingisi ma'lum emas va lid holatsiz sanaladi.
+
+**Misol.** Ma'lumot seshanba 12:00 da tugaydi. Bir hafta oldingi seshanbaning lidlari:
+
+| Lid | Keldi | Birinchi javob | «Keladi» qo'yildi | 12:00 dagi holati |
+|---|---|---|---|---|
+| A | 09:00 | 09:30 | 10:00 | ishlov berilgan, «keladi» |
+| B | 10:00 | 11:00 | 17:00 | ishlov berilgan, holatsiz |
+| C | 11:00 | 15:00 | 15:00 | hali tegilmagan |
+| D | 12:00 | — | — | hali tegilmagan |
+| E | 12:01 | — | — | hali kelmagan |
+
+Bugungi yarim kun bilan 4 ta lid, 2 ta ishlov berilgan va 1 ta «keladi» solishtiriladi. Butun kun olinsa 5, 3 va 3 bo'lardi, ya'ni har kuni ertalab natija yomon ko'rinardi.
+
+Excel va PDF hisobotlar qog'ozda qoladi, shuning uchun ular tugamagan davrni umuman solishtirmaydi: o'zgarish o'rnida «—» turadi.
+
+**Kodda:** `Filters.previous`, `Filters.shifted`, maydon `until`; API da — `previous_until`.
 
 ## Lidlar va odamlar soni
 
@@ -95,7 +131,7 @@ ulush = kamida bitta reaksiya yoki izohi bor lidlar ÷ lidlar
 
 Reaksiya keyin olib tashlangan bo'lsa ham lid tegilgan sanaladi.
 
-**«—»** — lid bo'lmasa (0 ÷ 0). Lid bor-u, hech biriga tegilmagan bo'lsa — 0%.
+**«—»** — lid bo'lmasa (0 ÷ 0) yoki [operatorlar ishi hali yuklanmagan](#operatorlar-ishi-hali-yuklanmagan-bolsa) bo'lsa. Lid bor-u, hech biriga tegilmagan bo'lsa — 0%.
 
 **Kodda:** `leads.lead_counts`, maydonlar `processed` va `processed_share`.
 
@@ -136,6 +172,8 @@ O'rin ikki son orasiga tushsa, natija ular orasidan mutanosib olinadi.
 - 90-persentil: 0,9 × 4 = 3,6-o'rin — 10 + 0,6 × (60 − 10) = 40 daqiqa;
 - o'rtacha: 77 ÷ 5 = 15,4 daqiqa.
 
+**Qayerda.** «Operatorlar» sahifasidagi «Javob tezligi» jadvali: butun markaz bo'yicha uchala son, ish vaqtida va kalendar bo'yicha. U yerda davr — birinchi javob berilgan kun. Bitta operatorning sahifasida xuddi shu jadval faqat uning javoblari bo'yicha.
+
 **Hisobga kirmaydi:** javob berilmagan lidlar va reaksiyasining vaqti noma'lum lidlar (kanal eksportida bu vaqt bo'lmasligi mumkin). Shuning uchun natija yonida u necha lid bo'yicha chiqqani ham beriladi.
 
 **«—»** — birorta lidning ham javob vaqti ma'lum bo'lmasa.
@@ -152,13 +190,13 @@ Har lid joriy holati bo'yicha bitta guruhga tushadi: ko'tarmadi, keladi, rad etd
 olti guruh yig'indisi = lidlar soni
 ```
 
-**Joriy holat** — olib tashlanmagan reaksiyalarning eng oxirgisi. Birortasining vaqti noma'lum bo'lsa, qaysi biri oxirgi ekanini bilib bo'lmaydi, shunda tartib hal qiladi: keladi → rad etdi → o'ylayapti → raqam yo'q → ko'tarmadi (`status_map` sozlamasi).
+**Joriy holat** — olib tashlanmagan reaksiyalarning eng oxirgisi. Birortasining vaqti noma'lum bo'lsa yoki ikkitasi bir soniyada qo'yilgan bo'lsa, qaysi biri oxirgi ekanini bilib bo'lmaydi, shunda tartib hal qiladi: keladi → rad etdi → o'ylayapti → raqam yo'q → ko'tarmadi (`status_map` sozlamasi). Masalan, 10:15:07 da ham «ko'tarmadi», ham «keladi» qo'yilgan lid — «keladi». Operator jadvalida ham shu qoida ishlaydi.
 
 **Holatsiz** — hech kim tegmagan, faqat izoh yozilgan yoki jadvalda yo'q reaksiya qo'yilgan lid.
 
 **Misol.** 8 ta lid: keladi 2, ko'tarmadi 1, rad etdi 1, raqam yo'q 1, o'ylayapti 1, holatsiz 2. Jami 8.
 
-**«—»** — davrda kartochka bo'lmasa.
+**«—»** — davrda kartochka bo'lmasa yoki [operatorlar ishi hali yuklanmagan](#operatorlar-ishi-hali-yuklanmagan-bolsa) bo'lsa.
 
 **Kodda:** `leads.lead_counts`, maydon `statuses`.
 
@@ -176,9 +214,32 @@ N — `leads.neglect_hours` sozlamasi, sukut bo'yicha 3 soat. Panel [so'nggi ma'
 
 Son bilan birga ro'yxat ham chiqadi: qaysi lid, qachon kelgan va necha ish soatidan beri kutyapti. Eng yangisi tepada.
 
-**«—»** — davrda kartochka bo'lmasa. Hammasiga ulgurilgan bo'lsa — 0.
+**Bosh sahifadagi ogohlantirish** tanlangan davrga qaramaydi, u doim bugun bilan tugaydigan 30 kunni sanaydi. Masalan, 22-dekabrda bu 23-noyabr – 22-dekabr. «Bugun» tanlangan bo'lsa ham, 5-dekabrda kelib, hali hech kim tegmagan lid ogohlantirishda turaveradi; 22-noyabrda kelgani esa chiqmaydi. Ogohlantirishdagi havola ham shu 30 kunlik ro'yxatni ochadi.
 
-**Kodda:** `leads.neglected_leads`, so'nggi ma'lumot vaqti — `leads.data_as_of`.
+**«—»** — davrda kartochka bo'lmasa yoki [operatorlar ishi hali yuklanmagan](#operatorlar-ishi-hali-yuklanmagan-bolsa) bo'lsa. Hammasiga ulgurilgan bo'lsa — 0.
+
+### Reaksiyalar lidlardan oldin tugasa
+
+Lidlar kanal tarixidan, reaksiya va izohlar muhokama guruhi tarixidan keladi. Faqat kanal qayta yuklansa, yangi lidlar javobsiz ko'rinadi, aslida ularga berilgan javoblar shunchaki hali yuklanmagan. Shuning uchun lid **javoblar ma'lum bo'lgan vaqtgacha** baholanadi:
+
+- guruh yuklangan bo'lsa — undagi oxirgi xabargacha. Guruhga har bir lidning nusxasi tushadi, shuning uchun juma kunidan beri hech kim javob bermagan guruh ham shu holicha ko'rinadi;
+- hodisalarni bot yuborsa ([API.md](API.md)) — uning oxirgi murojaatigacha;
+- guruh hech qachon yuklanmagan, javoblar kanalning o'zida bo'lsa — so'nggi ma'lumot vaqtigacha.
+
+Undan keyingi, lekin so'nggi ma'lumotga ko'ra N soatdan ko'p kutgan javobsiz lidlar qarovsizlarga qo'shilmaydi, alohida sanaladi: ularga javob berilgani **noma'lum**. Bosh sahifa, «Lidlar» va hisobotlar bu sonni va javoblar qachongacha yuklanganini aytadi. Oradagi farq bir soatdan oshmasa, ikkala fayl birga tugagan deb olinadi: ikki chatni ketma-ket eksport qilishga shuncha vaqt ketishi mumkin.
+
+**Misol** (N — 3 soat). Dushanba kelgan lidlar: 10:00 (10:30 da javob berilgan), 11:00 va 17:00. Guruh tarixi shu kuni 17:30 da tugaydi. Seshanba faqat kanal qayta yuklandi, unda yana uchta lid bor: 09:00, 10:00 va 14:30.
+
+- Javoblar dushanba 17:30 gacha ma'lum, uch ish soati orqaga — 14:30. Qarovsiz — 1 ta: 11:00 dagi lid.
+- So'nggi ma'lumot — seshanba 14:30, uch ish soati orqaga — 11:30. Dushanba 14:30 bilan seshanba 11:30 orasida kelgan 3 ta lidning (17:00, 09:00, 10:00) javobi noma'lum. Ular ham qarovsiz deb olinsa, 1 o'rniga 4 chiqardi.
+- Faqat seshanba tanlansa, qarovsizlar — «—»: bu kunning birorta lidini ham baholab bo'lmaydi.
+
+Boshqa ko'rsatkichlar bunday paytda:
+
+- **Davrning hamma kuni javoblardan keyin** (misolda seshanba): ishlov berilganlar, holatlar va voronkaning «Ishlov berildi», «Keladi» bosqichlari hamma joyda — sahifalarda ham, PDF va Excel da ham — «—». «0% ishlov berilgan» deyish asossiz ayblov bo'lardi. Kunlik grafikda ham shu kunlarning «keladi» soni — «—».
+- **Davrning bir qismi javoblardan keyin** (misolda ikkala kun): bosh sahifadagi «Ishlov berilgan» va «Shu hafta keladi» javoblar ma'lum bo'lgan vaqtgacha sanaladi, yonidagi oldingi davr ham shu vaqtgacha. Dushanba 17:30 gacha 3 ta lid kelgan, 1 tasiga javob berilgan: 33%. Hamma 6 ta lidga bo'linsa, 17% chiqardi. Voronka va hisobotlar esa butun davrni oladi, shuning uchun ularda ishlov berilganlar kamroq ko'rinadi; Excel hisobotda buning izohi turadi.
+
+**Kodda:** `leads.neglected_leads`, qoidaning o'zi — `leads.Waiting`; so'nggi ma'lumot va javoblar vaqti — `leads.data_reach`.
 
 ## Operator ko'rsatkichlari
 
@@ -205,7 +266,7 @@ Bu yerda davr — **ish qilingan kun**. Yakshanba kelgan lidga dushanba qo'ng'ir
 - Davrda hech narsa qilmagan operator jadvalda chiqmaydi.
 - Kunlik grafikda bir lid ustida ikki kun ishlangan bo'lsa, u ikkala kunda ham bor. Kunlar yig'indisi shuning uchun davr sonidan katta bo'lishi mumkin.
 
-**«—»** — davrda hech kim hech narsa qilmagan bo'lsa; javob vaqtida — operator birorta lidga birinchi bo'lib javob bermagan bo'lsa.
+**«—»** — davrda hech kim hech narsa qilmagan bo'lsa; javob vaqtida — operator birorta lidga birinchi bo'lib javob bermagan bo'lsa. Bazada hali birorta reaksiya yoki izoh bo'lmasa, sahifa davrni kengaytirishni emas, muhokama guruhi tarixini yuklashni so'raydi.
 
 **Kodda:** `operators.operator_table`, kunlar bo'yicha — `operators.operator_days`. Bitta operator uchun filtrda shu operator tanlanadi.
 
@@ -243,7 +304,9 @@ O'qiyotgan odamga «keladi» qo'yilmagan bo'lsa ham, u kelgani aniq. Shuning uch
 
 «Keladi» belgisi 4 ta lidda bor. Yana 2 tasi bunday belgisiz vaucher tizimidan topilgan, demak bu bosqichga 4 + 2 = 6 ta lid yetgan.
 
-**«—»** — davrda kartochka bo'lmasa; vaucher ro'yxati hali yuklanmagan bo'lsa — oxirgi uch bosqichda; oldingi bosqichda 0 ta lid bo'lsa — qadam konversiyasida.
+**«—»** — davrda kartochka bo'lmasa; [operatorlar ishi hali yuklanmagan](#operatorlar-ishi-hali-yuklanmagan-bolsa) bo'lsa — «Ishlov berildi» va «Keladi» bosqichlarida; vaucher ro'yxati hali yuklanmagan bo'lsa — oxirgi uch bosqichda; oldingi bosqich 0 yoki «—» bo'lsa — qadam konversiyasida.
+
+**Misol.** Kanal tarixi va vaucher ro'yxati yuklangan, guruh tarixi yo'q: 10 ta liddan 4 tasi vaucher tizimida bor. «Ishlov berildi» va «Keladi» — «—». «Vaucher tizimida bor» — 4 ta: umumiy konversiya 40%, qadam konversiyasi «—», chunki oldingi bosqich ma'lum emas.
 
 **Kodda:** `funnel.funnel`; kurslar, tumanlar yoki manbalarni taqqoslash — `funnel.funnel_by`.
 
@@ -257,15 +320,39 @@ qamrov = vaucher tizimida topilgan lidlar ÷ lidlar
 
 Kim «bor» ekanini Q1–Q3 qoidalari hal qiladi (TZ 4.6-band). Topilgan fuqaro vaucher ro'yxatining oxirgi to'liq faylida bo'lishi ham shart.
 
-**Shundan tekshirilsin.** Topilganlarning bir qismida qoida to'liq ishonch bermaydi: ism ozgina boshqacha yozilgan, faqat ism mos kelgan yoki mos odam bir nechta. Ular «bor» sanaladi, lekin «tekshirib ko'ring» belgisi bilan alohida ham sanaladi. Panel qamrov yonida bu sonni doim ko'rsatadi.
+**Qanchalik ishonchli.** Topilgan har bir lid shu uch guruhning faqat bittasiga tushadi:
 
-**Misol.** 6 ta liddan 3 tasi topildi — 50%, shundan 1 tasi tekshirilsin. Yunusobodda 3 tadan 2 tasi (67%), Chilonzorda 2 tadan 0 tasi (0%).
+| Guruh | Qachon |
+|---|---|
+| shubhasiz | qoida bitta odamni topdi, hech qanday belgi yo'q |
+| tekshirib ko'ring | bu boshqa odam bo'lishi mumkin: sabablari pastdagi jadvalda |
+| bir nechta nomzod | bir nechta odam bir xil darajada mos keldi va panel ulardan birini tanladi; «tekshirib ko'ring» belgisi yo'q |
+
+```text
+topilganlar = shubhasiz + tekshirib ko'ring + bir nechta nomzod
+```
+
+Ikkala belgisi ham bor lid faqat «tekshirib ko'ring» da sanaladi, uni baribir odam ko'rib chiqadi. Uch guruh ham «bor» sanaladi va qamrovga kiradi, lekin panel keyingi ikkitasini qamrov yonida alohida aytadi; yashil rangda faqat shubhasizlari turadi.
+
+Qaysi javobda «tekshirib ko'ring» turishini qoida hal qiladi. Faqat ismning mos kelishi hech narsani isbotlamaydi: belgisiz javob uchun yo familiya, yo telefon ham mos bo'lishi kerak.
+
+| Qoida | Belgisiz | «Tekshirib ko'ring» |
+|---|---|---|
+| Q1: ism-familiya | bir xil yoki deyarli bir xil ([yuqori chegaradan](#solishtirish-chegaralari) past emas) | o'xshash: bitta harfi yoki otasining ismi boshqa |
+| Q2: faqat ism yozilgan, telefoni mos | ismi bir xil | ismi ozgina boshqacha: «Dilnozaxon» va «Dilnoza» |
+| Q2: faqat ism yozilgan, shu ismli odam yagona | hech qachon | doim, chunki telefoni buni tasdiqlamaydi |
+| Q3: faqat ism yozilgan, kursi mos | telefoni ham mos | telefoni mos emas |
+| Q3: ism-familiya yozilgan, kursi mos | hech qachon | doim, chunki familiyasi boshqa |
+
+«Bir nechta nomzod» belgisi Q1 da ism-familiyasi bir xil odamlardan birini telefoni yoki otasining ismi ajratib bersa, qo'yilmaydi.
+
+**Misol.** 6 ta liddan 3 tasi topildi — 50%: 1 tasi shubhasiz, 1 tasi tekshirilsin, 1 tasida bir nechta nomzod bor. Yunusobodda 3 tadan 2 tasi (67%), Chilonzorda 2 tadan 0 tasi (0%).
 
 **E'tibor bering:** odamlar emas, lidlar sanaladi: bitta odam ikki marta ariza qoldirgan va tizimda bo'lsa, ikkala lidi ham «bor». Tuman va kurs — kartochkadagisi, vaucher tizimidagisi emas.
 
 **«—»** — lid bo'lmasa yoki vaucher ro'yxati hali yuklanmagan bo'lsa.
 
-**Kodda:** `coverage.voucher_coverage` (`found`, `to_check`); tuman va kurs kesimida — `coverage.coverage_by`.
+**Kodda:** `coverage.voucher_coverage` (`found`, `to_check`, `several`); tuman va kurs kesimida — `coverage.coverage_by`.
 
 ## Solishtirish chegaralari
 
@@ -277,6 +364,8 @@ Q1 qoidasi (TZ 4.6-band) ikki to'liq ismni solishtirib, 0 dan 1 gacha o'xshashli
 |---|---|---|---|
 | Yuqori | `matching.exact_threshold` | **0,95** | shu va undan yuqori — «bor» |
 | Quyi | `matching.check_threshold` | **0,88** | yuqori chegaragacha — «bor», yonida «tekshirib ko'ring»; undan past — Q1 mos emas |
+
+Lidda faqat ism yozilgan va telefoni mos kelgan bo'lsa (Q2), ismlar ham shu ikki chegara bilan solishtiriladi: raqam o'sha odamniki, shuning uchun «Dilnozaxon» va «Dilnoza» — «bor», yonida «tekshirib ko'ring». Telefoni mos kelmagan joyda (Q2 dagi yagona odam va Q3) ism aynan bir xil bo'lishi kerak.
 
 ### Qanday tanlandi
 
@@ -361,9 +450,30 @@ o'rtacha davomat      = o'quvchilar davomatining o'rtachasi
 - Guruhini almashtirgan o'quvchi faqat hozirgi guruhida sanaladi. Eski guruhdagi soatlari yangisiga qo'shilmaydi.
 - O'rtacha davomat 100% dan oshsa, fayldagi «o'tilgan soat» eskirgan: o'quvchilar undan ko'p qatnashgan.
 
-**«—»** — o'rtacha davomatda: guruh hali boshlanmagan, o'quvchisi yo'q yoki davomati yuklanmagan bo'lsa. Qolgan kunlarda: guruh tugagan yoki tugash sanasi noma'lum bo'lsa.
+### Ro'yxatlar va tartib
 
-**Kodda:** `exam.group_states`; bitta guruh — `exam.group_state`, uning o'quvchilari — `exam.group_students`.
+| Ro'yxat | Qaysi guruhlar |
+|---|---|
+| O'qiyotgan | davomati bor, 120 soat hali o'tilmagan |
+| Tugagan | 120 soat o'tilgan |
+| Davomati yo'q | bazada o'tilgan soati ham, birorta darsi ham yo'q |
+
+Davomati yo'q guruh hali boshlanmagan bo'lishi ham, davomati shunchaki yuklanmagan bo'lishi ham mumkin: bazadan buni ajratib bo'lmaydi. Shuning uchun u «0 / 120 soat» ham, «o'qiyotgan» ham emas. Faqat vaucher ro'yxati yuklangan bo'lsa, qancha guruh o'qiyotgani va tugagani «—» bo'ladi.
+
+Ro'yxatda avval hali biror narsa qilsa bo'ladigan guruhlar turadi:
+
+1. hozir o'qiyotganlar — eng yaqin tugaydigani tepada;
+2. tugash sanasidan 14 kundan ko'p o'tgan-u, 120 soatga yetmaganlar: guruh tarqalib ketgan yoki davomati oxirigacha yuklanmagan — sanasi eng yangisi tepada;
+3. davomati yo'qlar;
+4. tugaganlar — eng yangi boshlangani tepada.
+
+**Misol.** Bugun 22-dekabr. A guruh 23-dekabrda tugaydi (100 soat o'tilgan), B 8-dekabrda tugashi kerak edi (116 soat), C 7-dekabrda (116 soat), D 120 soatni tugatgan. B ning sanasidan rosa 14 kun o'tgan, u hali o'qiyotganlar qatorida va sanasi A nikidan oldin; C dan 15 kun o'tgan. Tartib: B, A, C, D.
+
+Imtihonga qo'yilmaydiganlar va xavf ostidagilar ro'yxatlarida ham guruhlar shu tartibda, guruh ichida o'quvchilar alifbo bo'yicha turadi.
+
+**«—»** — o'tilgan soat va o'rtacha davomatda: davomat yuklanmagan yoki guruh hali boshlanmagan bo'lsa; o'rtacha davomatda yana: o'quvchisi yo'q bo'lsa. Qolgan kunlarda: guruh tugagan yoki tugash sanasi noma'lum bo'lsa.
+
+**Kodda:** `exam.group_states`, sonlari — `exam.group_counts`; bitta guruh — `exam.group_state`, uning o'quvchilari — `exam.group_students`.
 
 ## Imtihonga qo'yilmaydiganlar
 
@@ -379,7 +489,7 @@ Ikkala chegara `exam` sozlamasida turadi: `group_hours` va `min_attendance_hours
 
 **E'tibor bering:**
 
-- Ro'yxatda hamma tugagan guruhlar bor, eng yangisi tepada. Filtr faqat kurs bo'yicha ishlaydi, bu — guruhning kursi.
+- Ro'yxatda hamma tugagan guruhlar bor, eng yangi boshlangani tepada. Filtr faqat kurs bo'yicha ishlaydi, bu — guruhning kursi.
 - Guruh davomati to'liq yuklangan bo'lsin. Bir oyi yetishmasa, soatlar kam chiqadi va o'quvchi ro'yxatga xato tushadi.
 - Davomati umuman yuklanmagan guruhning o'quvchilari ro'yxatga kirmaydi: ular haqida hali hech narsa deb bo'lmaydi.
 - Bosh sahifadagi son va ogohlantirishlar faqat oxirgi 30 kunda darsi bo'lgan guruhlar bo'yicha (sozlamada `exam.recent_days`). Kunlar bugundan emas, bazadagi eng oxirgi davomat kunidan sanaladi. Eski guruhlar «Guruhlar» sahifasida to'liq ko'rinadi.
@@ -412,9 +522,9 @@ Birinchi shart bajarilsa, ikkinchisi tekshirilmaydi. Hech biri bajarilmasa — �
 
 **E'tibor bering:** kurs boshida «shu sur'atda yetmaydi» belgisi ko'p chiqadi. Birinchi darsga kelmagan o'quvchining davomati 0%, ikkinchisiga kelsa 50% bo'ladi va belgi yo'qoladi.
 
-**«—»** — imtihonga qo'yilmaydiganlar bilan bir xil. Davomati yuklanmagan guruhda o'quvchining belgisi ham «—».
+**«—»** — imtihonga qo'yilmaydiganlar bilan bir xil. Davomati yuklanmagan guruhda o'quvchining soatlari va belgisi ham «—».
 
-**Kodda:** `exam.exam_lists`, maydon `at_risk`; har bir o'quvchining belgisi — `mark`.
+**Kodda:** `exam.exam_lists`, maydon `at_risk`; har bir o'quvchining belgisi — `mark`. Jadvaldagi ustunlarni `exam.StudentHours` hisoblaydi, sahifa ularni API dan tayyor oladi: qatnashgan — `attended_hours`, hammasiga kelsa — `reachable_hours`, shu sur'atda — `projected_hours`, imtihongacha yetmayotgani — `missing_hours`.
 
 ## Tabel
 
@@ -458,9 +568,18 @@ bitta «keladi» narxi  = sarf ÷ joriy holati «keladi» bo'lgan lidlar
 bitta vaucher narxi   = sarf ÷ vaucher tizimida bor lidlar
 ```
 
-Lidlar xuddi shu filtrlar bilan va reklama fayli qamragan kunlar bo'yicha sanaladi. Reklama fayli 15-dekabrda tugasa, 16-dekabrdan keyingi lidlar bu hisobga kirmaydi: aks holda fayl qancha eskirsa, narx shuncha arzon ko'rinardi. Hisob qaysi kunlar bo'yicha ekani raqam yonida yoziladi.
+**Misol.** Bir haftada 30 $ sarflandi va 8 ta lid keldi: 3 tasi «keladi», 2 tasi vaucher tizimida bor. Bitta lid — 3,75 $, bitta «keladi» — 10 $, bitta vaucher — 15 $. Bosh sahifada birinchi ikkitasi turadi.
 
-**Misol.** Bir haftada 30 $ sarflandi va 8 ta lid keldi: 3 tasi «keladi», 2 tasi vaucher tizimida bor. Bitta lid — 3,75 $, bitta «keladi» — 10 $, bitta vaucher — 15 $.
+### Qaysi kunlar hisobga kiradi
+
+Sarf bir fayldan, lidlar boshqasidan keladi. Shuning uchun faqat **ikkalasi ham yuklangan kunlar** olinadi: birinchi reklama kunidan oxirgisigacha, lekin [so'nggi ma'lumot kunidan](#qaysi-vaqt-holatiga-kora) keyingisi emas. Lidlar xuddi shu filtrlar bilan sanaladi.
+
+- Reklama fayli 15-dekabrda tugasa, 16-dekabrdan keyingi lidlar kirmaydi: aks holda fayl qancha eskirsa, narx shuncha arzon ko'rinardi.
+- Lidlar 16-dekabrda tugasa, 17-dekabrdan keyingi sarf kirmaydi: aks holda narx qimmat ko'rinardi. 16-dekabrning o'zi kiradi, garchi u hali tugamagan bo'lsa ham.
+
+Hisob qaysi kunlar bo'yicha ekani raqam yonida yoziladi. Kunlik grafik va kampaniyalar jadvali ham shu kunlar bo'yicha, shuning uchun hammasining yig'indisi bir xil. Bu yerda doim butun kunlar olinadi: reklama fayli soatni bilmaydi.
+
+**Misol.** Reklama fayli 14–18-dekabrni qamraydi: 6, 4, 2, 50 va 70 $. Lidlar 14-dekabrda 1 ta, 15-dekabrda 2 ta, 16-dekabrda 1 ta, undan keyingilari hali yuklanmagan. Hisob 14–16-dekabr bo'yicha: 6 + 4 + 2 = 12 $, bitta lid 12 ÷ 4 = 3 $. Hamma sarf olinsa, 132 ÷ 4 = 33 $ chiqardi.
 
 ### Filtrlar sarfga qanday ta'sir qiladi
 
@@ -487,18 +606,19 @@ Kampaniya yoki e'lonlar guruhi bo'yicha, eng ko'p sarflangani tepada:
 **E'tibor bering:**
 
 - Filtrsiz bo'linuvchi — hamma sarf, bo'luvchi — hamma lid, saytdan kelgani ham. Faqat reklama lidlari narxi uchun manbada Meta formani tanlang.
-- Kunlik grafikda sarf bo'lmagan kun 0 bo'ladi. Birinchi yuklangan kundan oldingi va oxirgisidan keyingi kunlar — «—»: ular haqida ma'lumot yo'q.
+- Kunlik grafikda sarf bo'lmagan kun 0 bo'ladi. Ikkala fayl qamragan kunlardan tashqaridagilari — «—»: ular haqida ma'lumot to'liq emas.
 
 **«—»** — sababi ham qaytadi:
 
 | Sabab | Qachon |
 |---|---|
 | `no_data` | davr va kursga mos birorta qator yo'q. Bu nol emas: kunlar hali yuklanmagan yoki kampaniya nomida kurs yozilmagan bo'lishi mumkin |
+| `leads_not_loaded` | sarf bor, lekin faqat lidlari hali yuklanmagan kunlarda: davr so'nggi ma'lumotdan keyin boshlangan yoki bazada hali birorta lid yo'q |
 | `not_attributable` | sarfni bunday filtr bo'yicha ajratib bo'lmaydi |
 
-Sarf bor-u, narx «—» bo'lsa — bo'lishga lid yo'q yoki vaucher ro'yxati hali yuklanmagan. Kampaniyalar jadvalida — davrning birorta faylida bunday ustun bo'lmasa: qolgan kunlar yig'indisi butun davrniki bo'lib ko'rinardi.
+Sarf bor-u, narx «—» bo'lsa — bo'lishga lid yo'q, operatorlar ishi yoki vaucher ro'yxati hali yuklanmagan. Kampaniyalar jadvalida — davrning birorta faylida bunday ustun bo'lmasa: qolgan kunlar yig'indisi butun davrniki bo'lib ko'rinardi.
 
-**Kodda:** `ads.ad_summary`; kunlar bo'yicha — `ads.daily_spend`, kampaniyalar — `ads.campaigns`.
+**Kodda:** `ads.ad_summary`; kunlar bo'yicha — `ads.daily_spend`, kampaniyalar — `ads.campaigns`; hisobga kiradigan kunlar — `ads.covered_days`.
 
 ## Ma'lumot sifati
 
@@ -520,9 +640,13 @@ ulush = shunday nuqsoni bor kartochkalar ÷ hamma kartochkalar
 | Tanilmagan kartochka | panel matnni lid sifatida o'qiy olmagan | «tanilmadi» ro'yxatini ko'rib chiqish |
 | Takror ariza | shu odam oldin ham yozgan | — |
 
-**Misol.** 8 ta kartochkadan 3 tasida to'g'ri telefon yo'q: 3 ÷ 8 = 37,5%.
+**Qayerda.** Bosh sahifaning oxiridagi «Ma'lumot sifati» kartasi, administrator va rahbar uchun. Unda besh qator bor: to'g'ri telefoni yo'q, kursi aniqlanmagan, tumani aniqlanmagan, panel o'qiy olmagan, takror ariza. «Kursi aniqlanmagan» — kursi tanilmagan va yozilmagan lidlar birga, lekin panel o'qiy olmagan kartochkalarsiz: qator bosilganda ochiladigan ro'yxatda ham aynan shuncha lid turadi. Tuman ham shunday. Lidlar ro'yxatida telefon bo'yicha filtr yo'q, shuning uchun birinchi qator bosilmaydi.
+
+**Misol.** 8 ta kartochkadan 3 tasida to'g'ri telefon yo'q: 3 ÷ 8 = 37,5%. Kursi 2 tasida tanilmagan, 2 tasida yozilmagan, shu to'rttadan bittasini panel umuman o'qiy olmagan: kursi aniqlanmagan — 2 + 2 − 1 = 3 ta.
 
 Bitta kartochkada bir nechta nuqson bo'lishi mumkin, shuning uchun ulushlar yig'indisi 100% ga teng bo'lishi shart emas.
+
+**Bosh sahifadagi «kursi tanilmagan» ogohlantirishi** torroq sanaydi: faqat Sozlamalardagi «Tanilmaganlar» ro'yxatida chiqadigan yozuvli lidlarni, chunki kursga faqat shularni biriktirsa bo'ladi. Masalan, 7 ta liddan 2 tasida «haydovchi», 3 tasida «bepul kurs», 1 tasida «-» yozilgan, bittasining kursi tanilgan. Ogohlantirishda 2 ta lid turadi (2 ÷ 7 = 29%): «bepul kurs» hech qaysi kursni aytmaydi, uni ro'yxat ham ko'rsatmaydi.
 
 **«—»** — davrda kartochka bo'lmasa.
 
@@ -538,7 +662,7 @@ Davrning har kuni uchun, lid **kelgan kuni** bo'yicha: lidlar, ulardan birinchi 
 - Bugun «keladi» bo'lgan lid o'zi kelgan kunda ko'rinadi. Operatorning kunlik ishi alohida grafik: `operators.operator_days`.
 - «O'qiyapti» va «tugatgan» bu yerda ikki alohida son; voronkada esa tugatganlar «o'qiyapti» bosqichiga ham kiradi.
 
-**«—»** — vaucher ro'yxati yuklanmaguncha vaucher sonlari o'rnida. Davrda kartochka bo'lmasa grafikning o'zi bo'sh.
+**«—»** — vaucher ro'yxati yuklanmaguncha vaucher sonlari o'rnida, [operatorlar ishi yuklanmaguncha](#operatorlar-ishi-hali-yuklanmagan-bolsa) ishlov berilganlar va holatlar o'rnida; javoblari [hali yuklanmagan](#reaksiyalar-lidlardan-oldin-tugasa) kunlarda ham. Davrda kartochka bo'lmasa grafikning o'zi bo'sh.
 
 **Kodda:** `daily.daily_series`.
 
@@ -551,6 +675,7 @@ Grafik tez ochilishi uchun kunlik sonlar oldindan hisoblab qo'yiladi: jami, har 
 | filtr yo'q yoki faqat bitta qiymat: bitta kurs, tuman yoki manba | `kpi_daily` |
 | bitta operatorning kunlik ishi (`operator_days`) | `kpi_daily` |
 | bir nechta qiymat yoki bir nechta filtr | `leads` va `lead_events` dan |
+| [tugamagan davr](#oldingi-davr-bilan-solishtirish) bilan solishtiriladigan davr | `leads` va `lead_events` dan: jadvalda faqat butun kunlar bor |
 
 Ikkala yo'l bir xil son beradi, buni tasodifiy ma'lumotdagi test tekshiradi. Odamlar soni, mediana va voronka kunlar yig'indisidan chiqmaydi, ular doim lidlarning o'zidan hisoblanadi.
 
@@ -558,19 +683,21 @@ Ikkala yo'l bir xil son beradi, buni tasodifiy ma'lumotdagi test tekshiradi. Oda
 
 | Modul | Funksiyalar | Natija |
 |---|---|---|
-| `filters` | `Filters`, `Filters.previous`, `share`, `change`; shartlar: `lead_conditions`, `event_conditions`, `answer_conditions` | hisobot nimani qamrashi |
-| `leads` | `lead_counts`, `breakdown`, `response_times`, `neglected_leads`, `data_as_of` | lidlar |
+| `filters` | `Filters`, `Filters.previous`, `Filters.shifted`, `share`, `change`; shartlar: `lead_conditions`, `event_conditions`, `answer_conditions`; `has_work_data` | hisobot nimani qamrashi |
+| `leads` | `lead_counts`, `breakdown`, `response_times`, `neglected_leads`, `data_as_of`, `data_reach`, `has_answers` | lidlar |
 | `operators` | `operator_table`, `operator_days` | operatorlar ishi |
 | `funnel` | `funnel`, `funnel_by` | voronka |
 | `coverage` | `voucher_coverage`, `coverage_by` | vaucher qamrovi |
-| `exam` | `group_states`, `group_students`, `exam_lists`, `exam_mark` | guruhlar, imtihonga qo'yilmaydiganlar, xavf ostidagilar |
+| `exam` | `group_states`, `group_counts`, `group_students`, `exam_lists`, `exam_mark`, `StudentHours` | guruhlar, imtihonga qo'yilmaydiganlar, xavf ostidagilar |
 | `tabel` | `month_table` | oylik davomat jadvali |
-| `ads` | `ad_summary`, `daily_spend`, `campaigns` | reklama sarfi va narxlar |
+| `ads` | `covered_days`, `ad_summary`, `daily_spend`, `campaigns` | reklama sarfi va narxlar |
 | `quality` | `data_quality` | ma'lumot sifati |
 | `daily` | `daily_series`, `rebuild_daily` | kunlik sonlar |
 
 - **Birliklar:** ulush — 0 dan 1 gacha kasr, vaqt — soniya, kun — Toshkent kuni. Formatlash va o'zbekcha matnlar bu qatlamda yo'q.
 - **`None` — «—» degani.** Davr bo'sh bo'lsa funksiya `None` yoki bo'sh ro'yxat qaytaradi, alohida qiymat aniqlanmagan bo'lsa shu maydon `None` bo'ladi. Yangi ulush kerak bo'lsa `share()` dan foydalaning, nolga bo'lish o'sha yerda hal qilingan.
 - **Filtrdagi `0`** — «tanilmagan» yoki «noma'lum». Guruh kalitida o'sha narsa `None` bo'ladi.
+- **0 yoki `None`?** Operatorlar ishidan chiqadigan yangi son qo'shsangiz, hammasi nol bo'lib qolganda `has_answers(db, filters)` dan so'rang: javoblar yuklanmagan bo'lsa, natija `None` bo'lsin.
+- **`Filters.until`** — davr ichidagi lahza, undan keyingi hech narsa sanalmaydi. Uni qo'lda bermang: `previous(as_of)` va `shifted(kun, as_of)` tugamagan davr uchun o'zi qo'yadi. Yangi shart yozsangiz, `lead_conditions`, `event_conditions` yoki `answer_conditions` dan foydalaning, shunda lahza ham hisobga olinadi.
 - **`rebuild_daily(db, settings)`** hamma kunni qaytadan sanaydi. `days` berilsa, faqat o'sha kunlar: o'zgargan lidlar kelgan va ular ustida ish qilingan kunlarning hammasi, sana o'zgargan bo'lsa eskisi ham. Solishtirish, sozlama, kurs yoki operator o'zgarsa, hammasi qayta sanaladi. Bir vaqtda ikki marta ishga tushirmang.
 - **Ikkala baza.** So'rovlar PostgreSQL va SQLite da bir xil ishlaydi. SQLite da `percentile_cont` yo'q, shuning uchun unga shu funksiya o'zimizdan qo'shiladi (`app/db/functions.py`); qo'lda hisoblangan misollar ikkala bazada ham bir xil chiqishi testda tekshiriladi.

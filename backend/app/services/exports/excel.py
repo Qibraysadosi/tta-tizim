@@ -170,13 +170,17 @@ def _growth(report: PeriodReport, count: int | None, before: int | None) -> floa
 
 
 def _lead_lines(numbers: PeriodNumbers, neglect_hours: float) -> list[Line]:
-    counts = numbers.counts
+    counts, neglected = numbers.counts, numbers.neglected
     return [
         (t.LEADS, COUNT, counts.leads if counts else None),
         (t.PERSONS, COUNT, counts.persons if counts else None),
         (t.PROCESSED, COUNT, counts.processed if counts else None),
         (t.PROCESSED_SHARE, SHARE, numbers.processed_share),
-        (t.NEGLECTED_LONG.format(hours=number(neglect_hours, 1)), COUNT, numbers.neglected),
+        (
+            t.NEGLECTED_LONG.format(hours=number(neglect_hours, 1)),
+            COUNT,
+            neglected.count if neglected else None,
+        ),
     ]
 
 
@@ -186,6 +190,7 @@ def _status_lines(numbers: PeriodNumbers) -> list[Line]:
 
 
 def _response_lines(numbers: PeriodNumbers) -> list[Line]:
+    is_known = numbers.counts is not None and numbers.counts.processed is not None
     times = {t.WORKING_TIME: numbers.response.working, t.CALENDAR_TIME: numbers.response.calendar}
     return [
         *(
@@ -193,7 +198,7 @@ def _response_lines(numbers: PeriodNumbers) -> list[Line]:
             for time, durations in times.items()
             for measure, seconds in ((t.MEDIAN, durations.median), (t.P90, durations.p90))
         ),
-        (t.ANSWERED, COUNT, numbers.response.leads if numbers.counts else None),
+        (t.ANSWERED, COUNT, numbers.response.leads if is_known else None),
     ]
 
 
@@ -203,6 +208,7 @@ def _voucher_lines(numbers: PeriodNumbers) -> list[Line]:
         (t.IN_VOUCHER, COUNT, coverage.found if coverage else None),
         (t.COVERAGE, SHARE, coverage.found_share if coverage else None),
         (t.TO_CHECK, COUNT, coverage.to_check if coverage else None),
+        (t.SEVERAL, COUNT, coverage.several if coverage else None),
     ]
 
 
@@ -255,6 +261,10 @@ def _summary_notes(report: PeriodReport) -> Iterator[str]:
     filters, reason = report.heading.filters, report.current.ads.reason
     if report.heading.as_of and not report.heading.is_complete:
         yield t.NOT_COMPARED
+    if (neglected := report.current.neglected) and neglected.unknown:
+        yield t.ANSWERS_UNTIL.format(moment=moment(neglected.as_of), count=number(neglected.unknown))
+    elif report.current.counts and not report.has_work:
+        yield t.NO_WORK
     if filters.operator_ids:
         yield t.OPERATOR_FILTER_NOTE
     if report.current.coverage and report.current.coverage.found is None:
@@ -331,7 +341,7 @@ def _days_sheet(book: Workbook, report: PeriodReport) -> SheetWriter:
 def _operators_sheet(book: Workbook, report: PeriodReport) -> None:
     page, table = SheetWriter(book, t.SHEET_OPERATORS), report.operators
     if table.total is None:
-        page.text(t.NOTHING_DONE)
+        page.text(t.NOTHING_DONE if report.has_work else t.NO_WORK)
         return
     names = [label(report.heading.names.operators, row.operator_id, t.UNKNOWN_OPERATOR) for row in table.rows]
     columns = [
@@ -516,6 +526,7 @@ def _coverage_sheet(book: Workbook, report: PeriodReport) -> None:
         Column(t.IN_VOUCHER, 17),
         Column(t.COVERAGE, 14, SHARE),
         Column(t.TO_CHECK, 23),
+        Column(t.SEVERAL, 23),
     ]
     page.header(columns)
     page.set_widths(columns)
@@ -536,7 +547,13 @@ def _statuses(counts: StatusCounts | None) -> list[int | None]:
 
 
 def _coverage(coverage: Coverage) -> list[Value]:
-    return [coverage.leads, coverage.found, coverage.found_share, coverage.to_check]
+    return [
+        coverage.leads,
+        coverage.found,
+        coverage.found_share,
+        coverage.to_check,
+        coverage.several,
+    ]
 
 
 def _durations(durations: Durations) -> list[Value]:

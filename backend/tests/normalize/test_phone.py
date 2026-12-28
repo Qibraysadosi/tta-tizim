@@ -112,6 +112,9 @@ SEVERAL_NUMBERS: list[tuple[str, list[str | None]]] = [
     ("00 111 22 33, 0011122", [A, None]),
     ("0011122, 00 111 22 33", [None, A]),
     ("00 111 22 33 va 00 111 22", [A, None]),
+    # A year or a time next to a good number is not a broken number.
+    ("00 111 22 33, 1998", [A]),
+    ("1998 / 00 111 22 33", [A]),
 ]
 
 BROKEN_NUMBERS = [
@@ -183,7 +186,7 @@ def test_text_without_digits_has_no_phones(raw: str) -> None:
         (998001112233, [A]),
         ("998001112233.0", [A]),
         (" 001112233.0 ", [A]),
-        (901112233.0, ["+998901112233"]),
+        (101112233.0, ["+998101112233"]),  # not 00 like the others: Excel drops zeros at the front
         (1112233.0, [None]),
         (12.5, [None]),
         (float("nan"), []),

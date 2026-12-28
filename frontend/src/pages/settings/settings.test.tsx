@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -7,16 +7,24 @@ import { api } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { NumberField } from "@/components/ui/NumberField";
 import { Toaster } from "@/components/ui/Toaster";
+import { dismissToast, getToasts } from "@/lib/toast";
 import { renderApp } from "@/test-utils";
-import type { AppSettings, Course, Recalculation } from "./api";
+import type { AppSettings, Course, Organization, Recalculation } from "./api";
 import { type AuditEntry, describeAudit } from "./audit";
+import { STANDARD_WORDS } from "./card-words";
+import CardsPage from "./CardsPage";
 import CoursesPage from "./CoursesPage";
 import MatchingPage from "./MatchingPage";
+import OrganizationPage from "./OrganizationPage";
 import { makePassword } from "./password";
+import { problemText } from "./problems";
+import ReactionsPage from "./ReactionsPage";
 import { RecalculationNotice } from "./RecalculationNotice";
 import { matchesSearch } from "./search";
+import { ShownOnce } from "./ShownOnce";
 import { cleanUsername, isTelegramId, isUsername } from "./telegram";
 import TokensPage from "./TokensPage";
+import UsersPage from "./UsersPage";
 import { WordList } from "./WordList";
 import WorkPage from "./WorkPage";
 
@@ -41,11 +49,18 @@ const DATA = { "/api/settings": settings, "/api/settings/recalculation": idle };
 /** Everything that is read again after a change is answered from here. */
 const answers = new Map<string, unknown>();
 beforeEach(() => {
+  for (const { id } of getToasts()) dismissToast(id);
   answers.clear();
   for (const [path, answer] of Object.entries(DATA)) answers.set(path, answer);
   vi.spyOn(api, "get").mockImplementation((path) =>
     answers.has(path) ? Promise.resolve(answers.get(path) as never) : Promise.reject(new ApiError(404, "not_found")),
   );
+});
+
+/** Card words of a new panel, some of them changed. */
+const withCards = (changed: Partial<AppSettings["cards"]>) => ({
+  ...DATA,
+  "/api/settings": { ...settings, cards: { ...STANDARD_WORDS, ...changed } },
 });
 
 const refused = (problems: unknown) => new ApiError(422, "settings_invalid", { problems });
@@ -109,6 +124,71 @@ describe("a page of settings", () => {
     await user.click(screen.getByRole("button", { name: "Saqlash" }));
     expect(put).toHaveBeenCalledExactlyOnceWith("/api/settings/matching", { check_threshold: 0.8 });
     expect(await screen.findByText("85 dan kichik bo'lmasin.")).toBeInTheDocument();
+    // The refusal goes with the next key, the field that is being corrected does not.
+    await user.type(check, "{backspace}");
+    expect(screen.queryByText("85 dan kichik bo'lmasin.")).toBeNull();
+    expect(check.closest("details")).toHaveAttribute("open");
+  });
+
+  test("a list of card words cannot be emptied: the leads that were read before would lose that field", async () => {
+    const user = userEvent.setup();
+    const put = vi.spyOn(api, "put").mockReset();
+    renderApp(<CardsPage />, { role: "admin", data: withCards({ name: ["ism"] }) });
+    await user.click(screen.getByRole("button", { name: "«ism» yozuvini olib tashlash" }));
+    await user.click(screen.getByRole("button", { name: "Saqlash" }));
+    expect(screen.getByText(/^Kamida bitta so'z qolsin/)).toBeInTheDocument();
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  test("a spoiled list of card words is taken back to the standard one, and only that list is sent", async () => {
+    const user = userEvent.setup();
+    const put = vi.spyOn(api, "put").mockReset().mockResolvedValue(withCards({})["/api/settings"]);
+    renderApp(<CardsPage />, { role: "admin", data: withCards({ age: ["yil", "yosh"] }) });
+    // Offered only where there is something to take back.
+    const back = screen.getByRole("button", { name: /standart so'zlarga qaytarish$/i });
+    expect(back).toHaveAccessibleName("«Yosh»: standart so'zlarga qaytarish");
+    back.focus();
+    await user.keyboard("{Enter}");
+    expect(back).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Yosh" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Saqlash" }));
+    expect(put).toHaveBeenCalledExactlyOnceWith("/api/settings/cards", { age: ["yosh", "возраст", "age"] });
+    // Which leads follow, and which do not
+    expect(screen.getByText(/^Saqlaganingizdan keyin .* «Baribir qayta yuklash»ni bosing\.$/)).toBeInTheDocument();
+  });
+
+  test("the name of the centre: what somebody else has changed meanwhile is not sent", async () => {
+    const centre: Organization = { id: 1, name: "Namuna markazi", short_name: "NM", aliases: ["namuna ntm"] };
+    answers.set("/api/settings/organizations", [centre]);
+    const patch = vi.spyOn(api, "patch").mockReset().mockResolvedValue({ ...centre, short_name: "Namuna" });
+    const user = userEvent.setup();
+    renderApp(<OrganizationPage />, { role: "admin" });
+    const short = await screen.findByRole("textbox", { name: "Qisqa nomi" });
+    await user.clear(short);
+    await user.type(short, " Namuna ");
+    await user.click(screen.getByRole("button", { name: "Saqlash" }));
+    expect(patch).toHaveBeenCalledExactlyOnceWith("/api/settings/organizations/1", { short_name: "Namuna" });
+  });
+
+  test("a digit under a key cap is a reaction, a digit is none", async () => {
+    const status_map = { reactions: {}, priority: [] };
+    const user = userEvent.setup();
+    renderApp(<ReactionsPage />, { role: "admin", data: { ...DATA, "/api/settings": { ...settings, status_map } } });
+    const field = screen.getByRole("textbox", { name: "Yangi reaksiya" });
+    await user.type(field, "1{enter}");
+    expect(screen.getByText(/^Bu reaksiya emas/)).toBeInTheDocument();
+    await user.clear(field);
+    await user.type(field, "1\uFE0F\u20E3{enter}");
+    expect(screen.getByRole("combobox", { name: "1\uFE0F\u20E3 reaksiyasining ma'nosi" })).toBeInTheDocument();
+  });
+
+  test("a date that nobody can have meant is refused with the limit in words of time", () => {
+    const problem = { field: "added_since", code: "greater_than_equal", params: { ge: "2020-01-01" } };
+    expect(problemText(problem)).toBe("Sana 01.01.2020 dan oldin bo'lmasin.");
+    expect(problemText({ ...problem, code: "less_than_equal", params: { le: "2099-12-31" } })).toBe(
+      "Sana 31.12.2099 dan keyin bo'lmasin.",
+    );
+    expect(problemText({ field: "min_age", code: "less_than_equal", params: { le: 100 } })).toBe("100 dan katta bo'lmasin.");
   });
 
   test("«bekor qilish» brings the stored values back; leaving with changes asks first", async () => {
@@ -180,6 +260,32 @@ describe("recalculation after a change", () => {
     expect(await screen.findByText("Raqamlar yangi sozlama bo'yicha hisoblandi.")).toBeInTheDocument();
     vi.useRealTimers();
   });
+
+  test("tells it on another page, too: that one has read the old figures", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const running = { ...idle, status: "running" as const };
+    answers.set("/api/settings/recalculation", running);
+    function Panel() {
+      const [isOpen, setOpen] = useState(true);
+      return (
+        <>
+          {isOpen && <RecalculationNotice />}
+          <button type="button" onClick={() => setOpen(false)}>
+            Boshqa sahifa
+          </button>
+          <Toaster />
+        </>
+      );
+    }
+    renderApp(<Panel />, { role: "admin", data: { "/api/settings/recalculation": running } });
+    await user.click(screen.getByRole("button", { name: "Boshqa sahifa" }));
+    expect(screen.queryByText("Raqamlar qayta hisoblanmoqda")).toBeNull();
+    answers.set("/api/settings/recalculation", idle);
+    await act(() => vi.advanceTimersByTimeAsync(3_100));
+    expect(await screen.findByText("Raqamlar yangi sozlama bo'yicha hisoblandi.")).toBeInTheDocument();
+    vi.useRealTimers();
+  });
 });
 
 describe("courses", () => {
@@ -194,18 +300,19 @@ describe("courses", () => {
       .mockRejectedValue(
         new ApiError(409, "spelling_taken", { spelling: "smm", name: "SMM", is_active: true }),
       );
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
     const { router } = renderApp(<CoursesPage />, { at: "/sozlamalar/kurslar", role: "admin", data });
     await user.click(screen.getByRole("link", { name: /Massaj/ }));
     const form = screen.getByRole("dialog", { name: "Massaj" });
     // Typed, but «Qo'shish» was not tapped: saving takes the word all the same.
     await user.type(within(form).getByRole("textbox", { name: "Boshqa yozilishlari" }), "smm");
     await user.click(within(form).getByRole("button", { name: "Saqlash" }));
-    expect(patch).toHaveBeenCalledWith("/api/settings/courses/3", {
-      name: "Massaj",
-      aliases: ["massaj kursi", "smm"],
-      is_active: true,
-    });
-    expect(await within(form).findByRole("alert")).toHaveTextContent("«smm» yozuvi allaqachon «SMM» nomiga tegishli.");
+    // Only what was changed: another administrator may have switched the course off meanwhile.
+    expect(patch).toHaveBeenCalledWith("/api/settings/courses/3", { aliases: ["massaj kursi", "smm"] });
+    const alert = await within(form).findByRole("alert");
+    expect(alert).toHaveTextContent("«smm» yozuvi allaqachon «SMM» nomiga tegishli.");
+    // On a phone it stands a screen above the button.
+    await waitFor(() => expect(scroll.mock.contexts).toContain(alert));
 
     // Closing the window with the word in it asks first; the window stays.
     await user.click(within(form).getByRole("button", { name: "Bekor qilish" }));
@@ -253,8 +360,33 @@ describe("API tokens", () => {
     const question = await screen.findByRole("dialog", { name: "Tokenni nusxalab oldingizmi?" });
     await user.click(within(question).getByRole("button", { name: "Qaytish" }));
     expect(within(form).getByText(secret)).toBeInTheDocument();
+    // The main button would throw it away just as well.
+    await user.click(within(form).getByRole("button", { name: "Tushunarli" }));
+    await user.click(
+      within(await screen.findByRole("dialog", { name: "Tokenni nusxalab oldingizmi?" })).getByRole("button", { name: "Qaytish" }),
+    );
+    await user.click(within(form).getByRole("button", { name: "Nusxalash" }));
+    expect(await navigator.clipboard.readText()).toBe(secret);
     await user.click(within(form).getByRole("button", { name: "Tushunarli" }));
     await waitFor(() => expect(screen.queryByText(secret)).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("without a clipboard the page says how to take the token, and what was copied by hand counts", () => {
+    const onClose = vi.fn();
+    vi.stubGlobal("navigator", Object.create(navigator, { clipboard: { value: undefined } }));
+    renderApp(
+      <ShownOnce title="Token" secret={{ label: "Token", value: "namuna" }} copy="namuna" question="Oldingizmi?" onClose={onClose}>
+        matn
+      </ShownOnce>,
+    );
+    expect(screen.queryByRole("button", { name: "Nusxalash" })).toBeNull();
+    expect(screen.getByText(/^Brauzer nusxalashga ruxsat bermadi/)).toBeInTheDocument();
+    const isGuarded = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    expect(isGuarded()).toBe(true);
+    fireEvent.copy(screen.getByText("namuna"));
+    expect(isGuarded()).toBe(false);
+    vi.unstubAllGlobals();
   });
 
   test("stopping one asks first, and a stopped one stays in the list", async () => {
@@ -274,6 +406,40 @@ describe("API tokens", () => {
     expect(post).toHaveBeenCalledWith("/api/tokens/4/revoke");
     expect(await screen.findByText("to'xtatilgan")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /tokenini to'xtatish$/ })).toBeNull();
+  });
+});
+
+describe("accounts", () => {
+  const open = async (operators: unknown[]) => {
+    answers.set("/api/users", []);
+    answers.set("/api/meta", { operators });
+    const user = userEvent.setup();
+    renderApp(<UsersPage />, { at: "/sozlamalar/foydalanuvchilar?id=new", role: "admin" });
+    return { user, form: await screen.findByRole("dialog", { name: "Yangi foydalanuvchi" }) };
+  };
+
+  test("a password that the server would refuse is named beside its field", async () => {
+    const { user, form } = await open([{ id: 3, name: "Aziza", is_active: true }]);
+    const post = vi.spyOn(api, "post").mockReset();
+    await user.type(within(form).getByRole("textbox", { name: "Ism-familiyasi" }), "Namunaeva Lola");
+    await user.type(within(form).getByRole("textbox", { name: "Login" }), "lola");
+    await user.selectOptions(await within(form).findByRole("combobox", { name: "Qaysi operator" }), "Aziza");
+    const password = within(form).getByRole("textbox", { name: "Parol" });
+    await user.clear(password);
+    await user.click(password);
+    await user.paste("a".repeat(201));
+    await user.click(within(form).getByRole("button", { name: "Saqlash" }));
+    expect(post).not.toHaveBeenCalled();
+    expect(password).toHaveAccessibleDescription(/Ko'pi bilan 200 ta belgi\./);
+  });
+
+  test("with no operator to choose the form says where they are found", async () => {
+    const { form } = await open([{ id: 3, name: "Aziza", is_active: false }]);
+    expect(await within(form).findByText(/^Hali operator yo'q\./)).toBeInTheDocument();
+    expect(within(form).getByRole("link", { name: "Odamlar ro'yxatini ochish" })).toHaveAttribute(
+      "href",
+      "/sozlamalar/tanilmaganlar?tur=odamlar",
+    );
   });
 });
 
@@ -301,6 +467,18 @@ describe("words", () => {
     expect(screen.getByText("«KOMP» ro'yxatda bor.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "«komp» yozuvini olib tashlash" }));
     expect(screen.getByRole("status")).toHaveTextContent("Kompyuter kursi|pk kursi|ofis dasturlari");
+  });
+
+  test("a column of Excel and a list longer than the field are taken word by word", async () => {
+    const user = userEvent.setup();
+    renderApp(<Words first={[]} />);
+    const input = screen.getByRole("textbox", { name: "Yozilishlari" });
+    await user.click(input);
+    await user.paste("bir kurs\r\nikki kurs\r\nuch kurs\r\n");
+    expect(screen.getByRole("status")).toHaveTextContent("bir kurs|ikki kurs|uch kurs");
+    const many = Array.from({ length: 40 }, (_, index) => `kompyuter savodxonligi ${index + 1}`);
+    await user.paste(many.join(", "));
+    expect(screen.getByRole("status")).toHaveTextContent(["bir kurs", "ikki kurs", "uch kurs", ...many].join("|"));
   });
 
   test("a typed word is taken when the field is left, but the list does not grow under a pressed button", async () => {

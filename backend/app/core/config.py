@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     login_max_attempts: int = Field(default=5, ge=1)
     login_window_minutes: int = Field(default=15, ge=1)
     trusted_proxy_count: int = Field(default=0, ge=0)
-    enable_docs: bool = True
+    enable_docs: bool = True  # on a server only when .env says so, see `_no_docs_by_accident`
 
     frontend_dist: Path = REPO_DIR / "frontend" / "dist"
 
@@ -63,6 +63,13 @@ class Settings(BaseSettings):
         is_missing = self.environment == "prod" and self.has_temporary_key
         if is_missing or len(self.secret_key.get_secret_value()) < MIN_SECRET_LENGTH:
             raise PydanticCustomError("secret_key", SECRET_KEY_HELP)
+        return self
+
+    @model_validator(mode="after")
+    def _no_docs_by_accident(self) -> Settings:
+        """A line that is missing in the .env of a server must not publish the description of the API."""
+        if self.environment == "prod" and "enable_docs" not in self.model_fields_set:
+            self.enable_docs = False
         return self
 
     @property

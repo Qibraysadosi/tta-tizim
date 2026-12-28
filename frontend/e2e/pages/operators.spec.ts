@@ -49,6 +49,17 @@ test("the table is that of the API, whoever did most stands first", async ({ pag
   expect(counts).toEqual([...counts].sort((a, b) => b - a));
 });
 
+test("how soon the whole centre answers: the average, the median and nine of ten", async ({ page }) => {
+  const api = await signIn(page, "rahbar");
+  const { address, query } = await pastDays(api, 7);
+  const { total: work } = await api.get<OperatorTable>(`/api/operators?${query}`);
+  await page.goto(`/operatorlar?${address}`);
+  const speed = card(page, "Javob tezligi");
+  await expect(speed).toContainText(`${work?.response.leads} ta lid bo'yicha`);
+  await expect(speed.getByRole("rowheader")).toHaveText(["O'rtacha", "Yarmi shundan tez", "10 tadan 9 tasi shundan tez"]);
+  await expect(speed.getByRole("cell").filter({ hasText: /daqiqa|soat|kun/ })).toHaveCount(6);
+});
+
 test("an operator opens with the same number, and the list behind it is as long", async ({ page }) => {
   const api = await signIn(page, "rahbar");
   const { address, query } = await pastDays(api, 30);

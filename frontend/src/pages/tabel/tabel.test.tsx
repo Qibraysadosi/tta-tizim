@@ -57,6 +57,7 @@ const meta: Meta = {
   operators: [],
   first_day: "2026-07-01",
   last_day: NOW,
+  has_work: true,
   freshness: [{ kind: "attendance", last_import_at: "2026-12-22T04:00:00Z", is_stale: false, limit_days: 7 }],
 };
 
@@ -86,6 +87,21 @@ function open({ at = "/tabel", role = "rahbar", sheets = {}, meta: about = meta 
 const month = () => screen.getByRole("combobox", { name: "Oy" });
 const cellsOf = (name: string) =>
   within(screen.getByRole("row", { name: new RegExp(name) })).getAllByRole("cell").map((cell) => cell.textContent);
+
+test("the days of a weekend are grey from the head to the last row", async () => {
+  open({ at: "/tabel?month=2026-11", sheets: { [sheetPath("2026-11", [])]: november } });
+  const table = await screen.findByRole("table");
+  // 1 November 2026 is a Sunday; the first two columns are the number and the name.
+  const heads = within(table).getAllByRole("columnheader");
+  const cells = within(within(table).getByRole("row", { name: /Abdullayev/ })).getAllByRole("cell");
+  const [sunday, monday] = ["1", "2"].map((day) => heads.findIndex((head) => head.textContent === day));
+  expect(heads[sunday ?? 0]).toHaveClass("bg-ground");
+  expect(heads[monday ?? 0]).toHaveClass("bg-sheet");
+  // The name is the head of its row, so the cells of the row are one place behind.
+  expect(cells[(sunday ?? 0) - 1]).toHaveClass("bg-ground");
+  expect(cells[(monday ?? 0) - 1]).toHaveClass("bg-sheet");
+  expect(cells[(monday ?? 0) - 1]).toHaveTextContent("4");
+});
 
 describe("the month", () => {
   test("begins with the latest one that has any attendance", async () => {
@@ -221,8 +237,8 @@ describe("a month without attendance", () => {
       at: "/tabel?month=2026-11&district_id=11",
       sheets: { [sheetPath("2026-11", [])]: november },
     });
-    expect(await screen.findByRole("heading", { name: "Noyabr: tanlangan hududda davomat yo'q" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Barcha tumanlarni ko'rsatish" }));
+    expect(await screen.findByRole("heading", { name: "Noyabr: tanlangan tumanda davomat yo'q" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Hamma tumanlarni ko'rsatish" }));
     expect(await screen.findByRole("heading", { name: "2 ta o'quvchi" })).toBeInTheDocument();
     expect(router.state.location.search).toBe("?month=2026-11");
   });

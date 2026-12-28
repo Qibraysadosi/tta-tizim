@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from app.models.enums import LeadStatus, ParseState, VoucherStatus
 from app.services.metrics.filters import UNKNOWN, Filters, GroupBy
 from app.services.metrics.funnel import Funnel, Stage, funnel, funnel_by
-from tests.factories import make_citizen, make_course, make_lead, make_match, tashkent
+from tests.factories import make_citizen, make_course, make_event, make_lead, make_match, tashkent
 
 DAY = date(2026, 12, 22)
 TODAY = Filters(DAY, DAY)
@@ -56,7 +56,8 @@ def courses(db: Session) -> Courses:
     tenth = make_lead(db, events_count=1, current_status=LeadStatus.RAD_ETDI)
     make_match(db, tenth, make_citizen(db, status_code=VoucherStatus.TUGATGAN, is_active=False))
     make_lead(db, events_count=1, parse_state=ParseState.UNRECOGNIZED)
-    make_lead(db, events_count=1, current_status=keladi, received_at=tashkent("2026-12-23", "00:00"))
+    later = tashkent("2026-12-23", "00:00")
+    make_event(db, make_lead(db, events_count=1, current_status=keladi, received_at=later))
     return Courses(massaj, smm)
 
 
@@ -118,3 +119,20 @@ def test_without_a_voucher_list_the_last_stages_are_unknown(db: Session) -> None
     assert [stage.step_share for stage in stages] == [None, 0.5, 1.0, None, None, None]
     assert [stage.total_share for stage in stages] == [1.0, 0.5, 0.5, None, None, None]
     assert _numbers(funnel_by(db, TODAY, GroupBy.COURSE)[0].stages) == _numbers(stages)
+
+
+def test_without_any_work_the_stages_of_the_operators_are_unknown(db: Session) -> None:
+    """Not "nobody was called": the history of the discussion group was never loaded."""
+    make_match(db, make_lead(db), make_citizen(db, status_code=VoucherStatus.OQIYAPTI))
+    make_match(db, make_lead(db))
+    stages = funnel(db, TODAY)
+    assert stages is not None
+    assert _numbers(stages) == [(2, 2), (None, None), (None, None), (1, 1), (1, 1), (0, 0)]
+    assert [stage.step_share for stage in stages] == [None, None, None, None, 1.0, 0.0]
+    assert [stage.total_share for stage in stages] == [1.0, None, None, 0.5, 0.5, 0.0]
+    assert _numbers(funnel_by(db, TODAY, GroupBy.COURSE)[0].stages) == _numbers(stages)
+
+    make_event(db, make_lead(db, received_at=tashkent("2026-12-01")))
+    stages = funnel(db, TODAY)
+    assert stages is not None
+    assert _numbers(stages)[:3] == [(2, 2), (1, 0), (1, 0)]  # nobody was called, but somebody is studying

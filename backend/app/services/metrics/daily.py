@@ -37,7 +37,7 @@ from app.services.metrics.filters import (
     precomputed,
     share,
 )
-from app.services.metrics.leads import StatusCounts, status_counters
+from app.services.metrics.leads import Reach, StatusCounts, data_reach, status_counters
 from app.services.metrics.operators import work_pairs
 
 # In each of these dimensions every lead is counted once, on the day it arrived.
@@ -56,8 +56,8 @@ class DailyPoint:
     day: date
     leads: int
     first_time: int  # first applications, without people who had already applied before
-    processed: int  # leads with at least one reaction or comment, on whatever day it came
-    statuses: StatusCounts  # by the current status
+    processed: int | None  # with a reaction or a comment, on whatever day; None: the answers are not loaded
+    statuses: StatusCounts | None  # by the current status; None together with `processed`
     in_voucher: int | None  # None, here and below: no voucher list was imported yet
     studying: int | None
     finished: int | None
@@ -67,24 +67,30 @@ class DailyPoint:
         return share(self.processed, self.leads)
 
 
-def daily_series(db: Session, filters: Filters) -> list[DailyPoint]:
+def daily_series(db: Session, filters: Filters, *, reach: Reach | None = None) -> list[DailyPoint]:
     """Every day of the period, days without leads included; empty when nothing arrived in the period.
 
     With at most one course, district or source the numbers come from `kpi_daily`. An operator filter selects
     the leads this operator has worked on, still by the day they arrived; the work itself, by the day it was
-    done, is in `operators.operator_days`.
+    done, is in `operators.operator_days`. `reach` is the result of `data_reach` for whoever has it already.
     """
     query = precomputed(filters, LEAD_KEYS)
     if query is None:
         query = _lead_query(Lead.received_day.label("day")).where(*lead_conditions(filters))
         query = query.group_by(Lead.received_day)
-    has_vouchers = has_voucher_data(db)
-    points = {row.day: _point(row, has_vouchers) for row in db.execute(query)}
-    if not points and nothing_arrived(db, filters):
+    rows = db.execute(query).all()
+    if not rows and nothing_arrived(db, filters):
         return []
-    zero = 0 if has_vouchers else None
-    nothing = 0, 0, 0, StatusCounts(), zero, zero, zero
-    return [points.get(day) or DailyPoint(day, *nothing) for day in filters.each_day()]
+    reach, has_vouchers = reach or data_reach(db), has_voucher_data(db)
+    known = {day: reach is not None and reach.knows(day) for day in filters.each_day()}
+    points = {row.day: _point(row, known[row.day], has_vouchers) for row in rows}
+    nobody = 0 if has_vouchers else None
+
+    def nothing(day: date) -> DailyPoint:
+        processed, statuses = (0, StatusCounts()) if known[day] else (None, None)
+        return DailyPoint(day, 0, 0, processed, statuses, nobody, nobody, nobody)
+
+    return [points.get(day) or nothing(day) for day in known]
 
 
 def rebuild_daily(db: Session, settings: AppSettings, days: Collection[date] | None = None) -> int:
@@ -144,8 +150,7 @@ def _counters(
     ]
 
 
-def _point(row: Row[Any], has_vouchers: bool) -> DailyPoint:
+def _point(row: Row[Any], has_work: bool, has_vouchers: bool) -> DailyPoint:
+    work = (row.processed, StatusCounts.from_row(row)) if has_work else (None, None)
     vouchers = (row.in_voucher, row.studying, row.finished) if has_vouchers else (None, None, None)
-    return DailyPoint(
-        row.day, row.leads, row.first_time, row.processed, StatusCounts.from_row(row), *vouchers
-    )
+    return DailyPoint(row.day, row.leads, row.first_time, *work, *vouchers)

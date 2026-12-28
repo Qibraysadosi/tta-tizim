@@ -125,6 +125,32 @@ def test_voucher_numbers_are_unknown_without_a_voucher_list(db: Session) -> None
         ]
 
 
+def test_the_work_is_unknown_without_any_reaction_or_comment(db: Session) -> None:
+    lead = make_lead(db, received_at=tashkent(MONDAY))
+    make_citizen(db)
+    rebuild_daily(db, SETTINGS)
+    for filters in (Filters(MONDAY, TUESDAY), Filters(MONDAY, TUESDAY, course_ids=(1, UNKNOWN))):
+        assert daily_series(db, filters) == [
+            DailyPoint(MONDAY, 1, 1, None, None, 0, 0, 0),
+            DailyPoint(TUESDAY, 0, 0, None, None, 0, 0, 0),
+        ]
+    make_event(db, lead, occurred_at=tashkent(WEDNESDAY))
+    refresh_leads(db, SETTINGS)
+    rebuild_daily(db, SETTINGS)
+    assert daily_series(db, Filters(TUESDAY, TUESDAY)) == []  # nothing arrived
+    monday, tuesday = daily_series(db, Filters(MONDAY, TUESDAY))
+    assert (monday.processed, tuesday.processed, tuesday.statuses) == (1, 0, StatusCounts())
+
+
+def test_stored_days_are_whole_days(db: Session, example: Example) -> None:
+    """A comparison with half a day has to be counted, whatever `kpi_daily` holds."""
+    rebuild_daily(db, SETTINGS)
+    noon = Filters(TUESDAY, TUESDAY, until=tashkent(TUESDAY, "12:30"))
+    assert [point.leads for point in daily_series(db, noon)] == [1]  # the third lead came at 23:59
+    aziza = Filters(TUESDAY, TUESDAY, operator_ids=(example.aziza,), until=noon.until)
+    assert [day.handled for day in operator_days(db, aziza, SETTINGS)] == [1]  # the other one was at 13:00
+
+
 def test_only_the_given_days_are_counted_anew(db: Session, example: Example) -> None:
     rebuild_daily(db, SETTINGS)
     before = _stored(db)
@@ -324,7 +350,8 @@ def test_precomputed_series_equal_counted_ones(db: Session, world: World) -> Non
         plain = _plain_series(world, filters)
         assert daily_series(db, filters) == plain
         assert daily_series(db, _counted(world, filters)) == plain
-        assert any(point.leads and point.in_voucher and point.statuses.keladi for point in plain)
+        busy = (point for point in plain if point.leads and point.in_voucher and point.statuses)
+        assert any(point.statuses and point.statuses.keladi for point in busy)
 
 
 def test_series_with_several_filters(db: Session, world: World) -> None:
@@ -345,9 +372,10 @@ def test_days_add_up_to_the_period(db: Session, world: World) -> None:
     for filters in _single_filters(world):
         points, counts = daily_series(db, filters), lead_counts(db, filters)
         assert counts is not None
+        assert counts.statuses is not None
         assert sum(point.leads for point in points) == counts.leads
-        assert sum(point.processed for point in points) == counts.processed
-        columns = zip(*(astuple(point.statuses) for point in points), strict=True)
+        assert sum(point.processed or 0 for point in points) == counts.processed
+        columns = zip(*(astuple(point.statuses) for point in points if point.statuses), strict=True)
         assert tuple(map(sum, columns)) == astuple(counts.statuses)
 
 

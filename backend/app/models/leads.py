@@ -32,6 +32,10 @@ class Lead(TimestampMixin, Base):
                 "current_status",
                 "events_count",
                 "duplicate_of_id",
+                # For a period that is not over: what the other one looked like at the same time of day.
+                "received_at",
+                "first_response_at",
+                "current_status_at",
             ],
         ),
         Index(

@@ -10,17 +10,18 @@ from typing import NamedTuple
 
 import pytest
 from pypdf import PageObject, PdfReader
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Course, Operator, Organization
-from app.models.enums import LeadStatus
+from app.models import Course, Match, Operator, Organization
+from app.models.enums import LeadStatus, MatchFlag, MatchRule
 from app.services.app_settings import AppSettings, LeadSettings
 from app.services.exports import look, pdf
 from app.services.exports.pdf import WIDTH, write_daily_summary
 from app.services.exports.report_data import DailySummary, load_daily_summary
 from app.services.metrics.ads import AdCosts, AdSummary
-from tests.exports.world import MONDAY, SETTINGS, World, december, refresh
-from tests.factories import make_course, make_event, make_lead, make_operator, phone
+from tests.exports.world import MONDAY, SETTINGS, World, december, end_group_history, refresh
+from tests.factories import make_ad, make_course, make_event, make_lead, make_operator, phone
 
 
 def read(summary: DailySummary) -> PdfReader:
@@ -101,6 +102,20 @@ def test_doubtful_matches_and_a_neglected_lead(db: Session, world: World) -> Non
     assert "Tanilmagan kurs 1" in friday
 
 
+def test_a_lead_whose_answers_are_not_loaded_is_not_called_neglected(db: Session, world: World) -> None:
+    """The group ends on the 10th, the channel on the 14th: whether the lead of the 11th was called is not
+    known. The one of the 6th was not."""
+    end_group_history(db, december(10, "18:00"))
+    friday = " ".join(lines(daily(db, date(2026, 12, 11))))
+    assert "Ishlov berilgan ulush Qarovsiz lidlar — —" in friday  # not "0%"
+    assert "Keladi — Rad etdi —" in friday
+    assert "oxirgi 30 kunda 1 yana 1 tasi noma'lum" in friday
+    assert "Muhokama guruhi tarixi hali yuklanmagan" in friday
+    wednesday = " ".join(lines(daily(db, date(2026, 12, 9))))  # was over by then
+    assert "oxirgi 30 kunda 1" in wednesday
+    assert "noma'lum" not in wednesday
+
+
 def test_the_limit_of_neglect_comes_from_the_settings(db: Session, world: World) -> None:
     text = lines(load_daily_summary(db, MONDAY, AppSettings(leads=LeadSettings(neglect_hours=7.5))))
     assert "3 ta lid 7,5 ish soatidan beri javobsiz" in text
@@ -142,6 +157,33 @@ def test_no_voucher_list_yet(db: Session) -> None:
     refresh(db)
     text = lines(daily(db))
     assert "vaucher ro'yxati yuklanmagan sarf haqida ma'lumot yo'q" in text
+
+
+def test_the_channel_without_its_discussion_group(db: Session) -> None:
+    """Nothing is known about the operators, so nobody is told that they have called nobody."""
+    make_lead(db, "Karimova Dilnoza", received_at=december(7, "10:00"), phones=[phone(1)])
+    refresh(db)
+    text = lines(daily(db, date(2026, 12, 7)))
+    assert "Keladi — Rad etdi —" in text
+    start = text.index("Ishlov berilgan ulush Qarovsiz lidlar")
+    assert text[start + 1 : start + 4] == [
+        "— —",
+        "muhokama guruhi tarixi muhokama guruhi tarixi",
+        "yuklanmagan yuklanmagan",
+    ]
+    assert text[-3:-1] == [
+        "Muhokama guruhi tarixi hali yuklanmagan, shuning uchun",
+        "operatorlar ishi haqida ma'lumot yo'q.",
+    ]
+
+
+def test_several_candidates_and_adverts_without_leads(db: Session, world: World) -> None:
+    vali = db.scalars(select(Match).where(Match.rule == MatchRule.Q2A)).one()
+    vali.flags = [MatchFlag.MULTIPLE]
+    make_ad(db, date(2026, 12, 15), "9")
+    db.flush()
+    assert "1 tasida bir nechta nomzod" in " ".join(lines(daily(db)))
+    assert "lidlar hali yuklanmagan" in " ".join(lines(daily(db, date(2026, 12, 15))))  # they end on the 14th
 
 
 def test_bars_are_as_long_as_their_numbers(

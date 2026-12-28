@@ -110,6 +110,8 @@ def test_same_person_in_every_layout(case: CardCase) -> None:
         ("Ism: 12345", ""),
         ("𝐈𝐬𝐦: 𝐋𝐨𝐥𝐚", "Lola"),
         ("Ism:\u00a0Lo\u200bla\u00a0", "Lola"),
+        ("Ism: O´ktam", "O'ktam"),  # an acute accent in place of the apostrophe
+        ("<b>Ism:</b> <i>Lola</i><br/>", "Lola"),  # a bot that forgot to switch the formatting on
     ],
 )
 def test_name(text: str, expected: str) -> None:
@@ -133,6 +135,11 @@ def test_name(text: str, expected: str) -> None:
         ("Aloqaga chiqish: 00 111 22 33", (PHONE,)),
         ("WhatsApp: 00 111 22 33", (PHONE,)),  # an unknown label with a real number
         ("ID: 1234567", ()),
+        ("Telegram ID: 712345678", ()),  # nine digits like a phone
+        ("🆔 User id: 712345678\nTel: 00 111 22 33", (PHONE,)),
+        ("Ariza raqami: 1254\nTel: 00 111 22 33", (PHONE,)),
+        ("Ariza raqami: 1254", ("1254",)),  # who knows; without any other number a person should look at it
+        ("Tel: OO 111 22 33", (PHONE,)),  # its good part is no second phone
         ("Tel: yo'q", ()),
         ("Tel: 7", ()),
         ("Sana: 22.12.2026 10:15:00", ()),
@@ -174,6 +181,22 @@ def test_extra_contact_is_not_the_name() -> None:
 )
 def test_age(value: str, expected: int | None) -> None:
     assert parse_card(f"Ism: Lola\nYoshi: {value}").age == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Tel: 00 111-22-33/44\nKurs: massaj", None),  # the ending of a second phone
+        ("Lola, 00 111-22-33/44, massaj", None),
+        ("Lola/001112233/24/massaj", 24),
+        ("Lola 001112233/24 yosh", 24),
+        ("Lola / 00 111 22 33 / 24 / massaj", 24),
+        ("Lola. 00 111 22 33. 24 yosh. Massaj", 24),
+    ],
+)
+def test_number_beside_a_phone(text: str, expected: int | None) -> None:
+    card = parse_card(text)
+    assert (numbers(card), card.age) == ((PHONE,), expected)
 
 
 def test_preferred_label_wins_over_the_order_of_lines() -> None:
@@ -261,6 +284,10 @@ DISTRICTS = DictionaryIndex(
         (
             "🆕 Yangi lid keldi!\n@malika_01\nhttps://t.me/malika_01\nMalika\n00 111 22 3\nvizaj",
             {"name": "Malika", "phones": ("00 111 22 3",), "course": "vizaj"},
+        ),
+        (  # links are no unknown fields, which would make the whole layout doubtful
+            "Malika\n00 111 22 33\nvizaj\nhttps://t.me/malika\nhttps://example.com/malika\nhttp://example.com",
+            {"name": "Malika", "phones": (PHONE,), "course": "vizaj"},
         ),
         ("Yangi lid: Malika, 00 111 22 33", {"name": "Malika", "phones": (PHONE,)}),
         ("Malika tel: 00 111 22 33 massaj", {"name": "Malika", "phones": (PHONE,), "course": "massaj"}),
@@ -398,6 +425,8 @@ def test_name_beside_a_course_of_several_words(phrase: str, name: str, course: s
         ("gap " * 200 + "massaj", None),  # nobody reads that far
         ("\n".join(["bu yerda oddiy gap yozilgan"] * 60), None),
         ("a b c d e f g h " * 250, None),
+        ("Izoh: " + "bu yerda oddiy gap yozilgan " * 100, None),
+        ("\n".join(f"Savol {i}: massaj emas oddiy gap" for i in range(90)), None),
     ],
 )
 def test_long_free_text_does_not_stop_everybody(line: str, course: str | None) -> None:
@@ -407,6 +436,58 @@ def test_long_free_text_does_not_stop_everybody(line: str, course: str | None) -
     card = place_words(parse_card(f"Ism: Malika\nTelefon: 00 111 22 33\n{line}"), COURSES, DISTRICTS)
     assert time.process_time() - started < 4  # a tenth of a second at rest
     assert (card.raw_name, numbers(card), card.raw_course) == ("Malika", (PHONE,), course)
+
+
+@pytest.mark.parametrize(
+    ("text", "name", "district"),
+    [
+        ("Chilonzor Malika massaj 00 111 22 33", "Malika", "Chilonzor"),
+        ("00 111 22 33 Chilonzor tumani Malika Karimova massaj", "Malika Karimova", "Chilonzor tumani"),
+        ("massaj 00 111 22 33 Malika Chilonzor", "Malika", "Chilonzor"),
+        ("001112233 Malika massaj Mirzo Ulug'bek 24", "Malika", "Mirzo Ulug'bek 24"),
+        ("Malika 00 111 22 33 massaj Chilonzor 9 kvartal", "Malika", "Chilonzor 9 kvartal"),
+    ],
+)
+def test_name_and_district_side_by_side(text: str, name: str, district: str) -> None:
+    """A district is also found inside a longer text: the name must not become a part of it."""
+    card = place_words(parse_card(text), COURSES, DISTRICTS)
+    assert fields(card) == {"name": name, "phones": (PHONE,), "course": "massaj", "district": district}
+
+
+@pytest.mark.parametrize(
+    ("line", "course", "district"),
+    [
+        ("Qiziqishi: massaj", "massaj", None),
+        ("Xizmat turi: Massaj, vizaj", "Massaj, vizaj", None),
+        ("Qayerdan: Chilonzor tumani", None, "Chilonzor tumani"),
+        ("Qiziqishi: ingliz tili", None, None),
+        ("Qiziqishi: massaj yoki ingliz tili", None, None),  # partly unknown: nothing is guessed
+        ("Manba: Massaj", None, None),  # tells about the advert, not about the person
+        ("Filial: Chilonzor\nIsh joyi: Uchtepa\nTug'ilgan joyi: Baxmal", None, None),  # nobody lives there
+        ("Kurs: vizaj\nReklama: Massaj", "vizaj", None),  # a known label is never doubted
+    ],
+)
+def test_value_that_explains_an_unknown_label(line: str, course: str | None, district: str | None) -> None:
+    """A new bot uses a word that is not in the settings. When the dictionaries know what stands behind it,
+    nobody has to add it."""
+    card = place_words(parse_card(f"Ism: Lola\nTel: 00 111 22 33\n{line}"), COURSES, DISTRICTS)
+    assert (card.raw_course, card.raw_district) == (course, district)
+
+
+@pytest.mark.parametrize(
+    ("text", "people"),
+    [
+        (SAMPLE_META, 1),
+        (SAMPLE_SITE, 1),  # the name beside the extra phone is not another lead
+        (f"{SAMPLE_META}\n\n{SAMPLE_META}", 1),
+        (f"{SAMPLE_META}\n\n{SAMPLE_UNTIDY}", 2),
+        ("Lola 00 111 22 33 massaj\nVali 00 111 22 44 vizaj\nHamma keladi", 2),
+        ("Lola\n00 111 22 33\n00 111 22 44", 1),
+        (f"{SAMPLE_META}\nOperator ismi: Aziza\nMijoz: Lola", 1),  # other labels, other roles
+    ],
+)
+def test_people_in_one_post(text: str, people: int) -> None:
+    assert parse_card(text).people == people
 
 
 def test_words_that_no_dictionary_knows_are_kept() -> None:

@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from functools import partial
 from itertools import repeat
 from pathlib import Path
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, TextIO
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -49,6 +49,10 @@ MAX_PACK_RATIO = 200
 SMALL_ENOUGH = 20 * MB  # below this size a high ratio is harmless
 EXCEL_ROWS = 1_048_576
 MAX_COLUMNS = 512
+# A sheet may claim a million rows in a few bytes, and counting them takes a second. Without a limit a file of
+# 8 MB could keep the import busy for hours.
+MAX_SHEETS = 200
+MAX_LINE = 4 * MB  # characters of a CSV line; a longer one is no table and would be loaded as a whole
 
 HEAD_BYTES = 64 * 1024
 
@@ -176,11 +180,14 @@ class _WorkbookReader(ExcelReader):
             apply_stylesheet(self.archive, self.wb)
 
     def visible_sheets(self) -> list[Sheet]:
-        return [
+        sheets = [
             Sheet(sheet.name, partial(self._rows, link.target))
             for sheet, link in self.parser.find_sheets()
             if sheet.state == "visible" and "chartsheet" not in link.Type and link.target in self.valid_files
         ]
+        if len(sheets) > MAX_SHEETS:
+            raise ImportFailed("file_unpacks_too_large")
+        return sheets
 
     def _outline(self, path: str) -> _Outline:
         """The merged cells stand below all rows, so they are looked up before, once for every sheet."""
@@ -282,10 +289,17 @@ def _csv_sheet(path: Path, head: bytes) -> Sheet:
 
     def open_rows() -> Iterator[Row]:
         with _broken_file(), path.open(encoding=encoding, errors="replace", newline="") as source:
-            for values in csv.reader((line.replace("\0", "") for line in source), delimiter=delimiter):
+            for values in csv.reader(_lines(source), delimiter=delimiter):
                 yield plain_row(values[:MAX_COLUMNS])
 
     return Sheet("", open_rows)
+
+
+def _lines(source: TextIO) -> Iterator[str]:
+    while line := source.readline(MAX_LINE):
+        if len(line) == MAX_LINE:
+            raise ImportFailed("file_not_table")
+        yield line.replace("\0", "")
 
 
 def _csv_encoding(path: Path, head: bytes) -> str:

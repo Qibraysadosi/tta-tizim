@@ -62,6 +62,8 @@ SIZE=$(size "$DRAFT/baza")
 sync # elektr o'chsa, nomi bor-u, ichi bo'sh fayl qolmasin
 mv "$DRAFT/hisobotlar" "$FOLDER/hisobotlar_$STAMP.tar"
 mv "$DRAFT/baza" "$FOLDER/baza_$STAMP.dump" # oxirida: .dump bor bo'lsa, juftlik to'liq
+# Shu belgi eskirsa, bosh sahifa nusxa olinmay qolganini aytadi (backend/app/services/backups.py).
+docker compose run --rm --no-deps -T --entrypoint touch app /data/oxirgi-nusxa < /dev/null || true
 
 if [ -n "${NESTED:-}" ]; then
     echo "Nusxa olindi: $FOLDER/baza_$STAMP.dump"

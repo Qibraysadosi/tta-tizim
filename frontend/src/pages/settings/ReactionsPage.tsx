@@ -16,8 +16,12 @@ type Status = Schema<"LeadStatus">;
 const STATUSES = LEAD_STATUSES.filter((status): status is Status => status !== "none");
 const STATUS_OPTIONS = STATUSES.map((status) => ({ value: status, label: t(`status.${status}`) }));
 
+/** "1️⃣" is a digit under a key cap, the only emoji with a letter or digit in it. */
+const KEY_CAP = /[0-9#*]\uFE0F?\u20E3/gu;
+
 /** Letters and digits are no reaction; the server refuses them, too. */
-const isEmoji = (text: string) => text.length > 0 && text.length <= 32 && !/[\p{L}\p{N}]/u.test(text);
+const isEmoji = (text: string) =>
+  text.length > 0 && text.length <= 32 && !/[\p{L}\p{N}]/u.test(text.replace(KEY_CAP, ""));
 
 /** Which reaction means which result of a call (TZ 2.2), and which one wins when a lead has several. */
 export default function ReactionsPage() {
@@ -101,7 +105,7 @@ function NewReaction({ known, onAdd }: NewReactionProps) {
     }
   };
   return (
-    <div className="mt-5 grid grid-cols-[5.5rem_1fr] items-start gap-2.5 border-t border-rule pt-4 lg:max-w-xl lg:grid-cols-[6rem_1fr_auto]">
+    <div className="mt-5 grid grid-cols-[7rem_1fr] items-start gap-2.5 border-t border-rule pt-4 lg:max-w-xl lg:grid-cols-[7.5rem_1fr_auto]">
       <TextField
         label={t("settings.reactions.new")}
         value={emoji}
@@ -164,9 +168,10 @@ function Priority({ form }: { form: SectionForm }) {
                   type="button"
                   aria-label={t(`settings.reactions.${direction}`, { name: t(`status.${status}`) })}
                   title={t(`settings.reactions.${direction}`, { name: t(`status.${status}`) })}
-                  disabled={target < 0 || target >= order.length}
-                  onClick={() => move(index, target)}
-                  className="flex size-11 items-center justify-center rounded-control text-ink-2 hover:bg-sunken disabled:text-rule lg:size-10"
+                  // Not `disabled`: at the end of the list the keyboard would lose its place
+                  aria-disabled={target < 0 || target >= order.length}
+                  onClick={() => target >= 0 && target < order.length && move(index, target)}
+                  className="flex size-11 items-center justify-center rounded-control text-ink-2 hover:bg-sunken aria-disabled:cursor-default aria-disabled:bg-transparent aria-disabled:text-rule lg:size-10"
                 >
                   <Icon name={direction === "up" ? "arrow-up" : "arrow-down"} />
                 </button>

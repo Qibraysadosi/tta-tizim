@@ -100,10 +100,10 @@ describe("words", () => {
 });
 
 /** Answers every list of leads with the same page and remembers what was asked. */
-function serveLeads(answer: Schema<"LeadPage">): string[] {
+function serveLeads(answer: Schema<"LeadPage">, about: Partial<Schema<"Meta">> = {}): string[] {
   const asked: string[] = [];
   vi.stubGlobal("fetch", (path: string) => {
-    if (path === "/api/meta") return Promise.resolve(Response.json(meta));
+    if (path === "/api/meta") return Promise.resolve(Response.json({ ...meta, ...about }));
     asked.push(path.slice("/api/leads?".length));
     return Promise.resolve(Response.json(answer));
   });
@@ -118,8 +118,8 @@ describe("the list", () => {
     renderApp(<LeadsPage />, { at: "/lidlar?period=30d&page=2" });
     expect(await screen.findByText("317 ta lid")).toBeInTheDocument();
     expect(rows().map((row) => row.textContent)).toEqual([
-      "Karimova Nilufar takrorKeladiMassajKecha 17:05",
-      "Tursunov Aziz5 ish soati javobsizMassajKecha 17:05",
+      "Karimova Nilufar takrorKeladiMassajKecha 17:05Chilonzor, Aziza",
+      "Tursunov Aziz5 ish soati javobsizMassajKecha 17:05Chilonzor",
     ]);
     expect(within(rows()[0] as HTMLElement).getByRole("link")).toHaveAttribute("href", "/lidlar/7?period=30d&page=2");
   });
@@ -237,6 +237,32 @@ describe("the list", () => {
     expect(await screen.findByRole("heading", { name: "Qarovsiz lid yo'q" })).toBeInTheDocument();
   });
 
+  test("leads whose answers are not loaded yet are not called neglected: the page says up to when it knows them", async () => {
+    const until = { as_of: "2026-12-21T12:30:00Z", unknown: 12 };
+    const warning = "12 ta lidga javob berilgani noma'lum: muhokama guruhi tarixi kecha 17:30 gacha yuklangan.";
+    serveLeads({ ...leadPage([neglected]), ...until });
+    const { unmount } = renderApp(<LeadsPage />, { at: "/lidlar?neglected=true", role: "admin" });
+    expect(await screen.findByText(warning)).toBeInTheDocument();
+    expect(screen.getByText("kecha 17:30 holatiga ko'ra")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Import" })).toHaveAttribute("href", "/import");
+    unmount();
+
+    serveLeads({ ...leadPage([]), ...until });
+    renderApp(<LeadsPage />, { at: "/lidlar?neglected=true" });
+    expect(await screen.findByRole("heading", { name: "Qaysi lid qarovsizligi hali noma'lum" })).toBeInTheDocument();
+    expect(screen.getByText(warning)).toBeInTheDocument();
+    expect(screen.queryByText("Qarovsiz lid yo'q")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Import" })).not.toBeInTheDocument(); // closed to a rahbar
+  });
+
+  test("before the work of the operators is loaded, nobody can tell who was neglected", async () => {
+    serveLeads(leadPage([]), { has_work: false });
+    renderApp(<LeadsPage />, { at: "/lidlar?neglected=true", role: "admin" });
+    expect(await screen.findByRole("heading", { name: "Operatorlar ishi hali yuklanmagan" })).toBeInTheDocument();
+    expect(screen.getByText(/^Reaksiya va izohlar kanalga ulangan muhokama guruhida turadi\./)).toBeInTheDocument();
+    expect(screen.queryByText("Qarovsiz lid yo'q")).not.toBeInTheDocument();
+  });
+
   test("when nothing is found, one tap clears the search and all filters but the period", async () => {
     serveLeads(leadPage([]));
     const { router } = renderApp(<LeadsPage />, { at: "/lidlar?period=30d&course_id=3&q=zzz&status=keladi" });
@@ -278,13 +304,13 @@ describe("the card of a lead", () => {
   });
 
   test.each([
-    ["the usual one needs no comment", { age: 24, is_eligible: true }, "24"],
-    ["too young or too old stands out", { age: 15, is_eligible: false }, "15kursga mos kelmaydi"],
+    ["one that fits says so quietly", { age: 24, is_eligible: true }, "24kursga mos"],
+    ["too young or too old stands out", { age: 15, is_eligible: false }, "15kursga mos emas"],
     ["when it is not known whether it fits, nothing is claimed", { age: 70, is_eligible: null }, "70"],
     ["nobody wrote it", { age: null, is_eligible: null }, "yozilmagan"],
   ])("the age: %s", (_, change, text) => {
     open(detail({ lead: lead(change) }));
-    expect(screen.getByText("Yosh").nextElementSibling).toHaveTextContent(text, { normalizeWhitespace: true });
+    expect(screen.getByText("Yosh").nextElementSibling?.textContent).toBe(text);
     expect(screen.getByText("Yosh").nextElementSibling?.querySelectorAll("svg")).toHaveLength(change.is_eligible === false ? 1 : 0);
   });
 
@@ -339,7 +365,7 @@ describe("the card of a lead", () => {
       to_check: true,
       rule: "Q3",
       flags: ["tekshirib_koring", "bir_nechta_nomzod"],
-      similarity: null,
+      similarity: 0.6,
       others: 2,
       has_same_phone: false,
       reason: null,
@@ -363,6 +389,13 @@ describe("the card of a lead", () => {
     open(detail({ lead: neglected, events: [], status_at: null, first_response_sec: null }));
     expect(screen.getByText("5 ish soati javobsiz")).toBeInTheDocument();
     expect(card("Tarix")).toBe("TarixLid keldiMeta forma, kecha 17:05Hali hech kim javob bermagan");
+  });
+
+  test("without the answers of that time the card does not say that nobody has called", () => {
+    const unknown = { ...neglected, is_neglected: false, waiting_sec: null };
+    open(detail({ lead: unknown, events: [], is_work_known: false, status_at: null, first_response_sec: null }));
+    expect(card("Tarix")).toContain("Javob berilgani noma'lum: shu vaqtdagi reaksiya va izohlar hali yuklanmagan");
+    expect(card("Tarix")).not.toContain("Hali hech kim javob bermagan");
   });
 
   test("other applications of the person keep the way back to the list", () => {

@@ -18,6 +18,7 @@ Shohrux, javobni savol ostidagi `Javob:` qatoriga yozsangiz, ishchi keyingi sikl
 - Hozirgi taxmin: to'liq ism bo'yicha topilmasa, faqat ism bo'yicha ham qo'llanadi (TZ da shunday), lekin natija yonida «tekshirib ko'ring» belgisi chiqadi.
 - **Nega muhim:** bu qoida «bor» sonini oshirib yuboradi. Mustaqil sinovda (o'ylab topilgan 10 000 lid va 2 000 fuqaro) lidlarning 19% i haqiqatan tizimda edi. Hozirgi qoida bilan panel 45% ini «bor» deydi, qoida faqat familiyasiz lidlarga qo'llansa — 35% ini, butunlay o'chirilsa — 22% ini. To'liq ismli lidlarda shu qoida topgan 1 004 kishidan atigi 2 tasi o'sha odam edi. Cheklansa, haqiqatan borlarni topish deyarli yomonlashmaydi (64,6% → 64,5%). Demo bazada farq yanada katta (83% → 50%), chunki undagi ismlar ro'yxati qisqa.
 - Bilib qo'ying: faqat ismi yozilgan va telefoni boshqa lidda «bor» javobi 100 tadan 3 tasidagina to'g'ri chiqdi. Shuning uchun bunday javoblar endi doim «tekshirib ko'ring» belgisi bilan chiqadi.
+- Sizning yordamchi botingiz ham xuddi shunday ishlaydi: lidda ism va familiya bo'lsa, faqat ismi bir xil odamni topilgan deb hisoblamaydi.
 - Tavsiya: Sozlamalar → Solishtirish qoidalarida «Q3 faqat ismi to'liq bo'lmagan lidlarga» ni yoqish. Rozimisiz?
 - Javob:
 
@@ -70,4 +71,9 @@ Shohrux, javobni savol ostidagi `Javob:` qatoriga yozsangiz, ishchi keyingi sikl
 ### 14. Telefoni va ismi bir xil, familiyasi boshqa odam (masalan, turmushga chiqib, familiyasini o'zgartirgan) «bor» sanalsinmi?
 - Nega kerak: hozirgi qoida bo'yicha faqat telefoni mos kelgan odam «bor» emas, shu sabab bunday lid ham «yo'q» deb chiqadi.
 - Hozirgi taxmin: «yo'q», sababi yonida yoziladi («telefoni bor, lekin boshqa ism-familiyada»). Muqobili — «bor» va yonida «tekshirib ko'ring».
+- Javob:
+
+### 15. Lidlar va o'quvchilar ma'lumoti panelda qancha saqlansin?
+- Nega kerak: hozir hech narsa o'zi o'chmaydi va bitta odamni o'chirish tugmasi yo'q.
+- Hozirgi taxmin: muddatsiz saqlanadi. Muddat aytsangiz, undan eskisi o'zi o'chadigan qilinadi.
 - Javob:

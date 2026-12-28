@@ -173,7 +173,7 @@ export interface paths {
         };
         /**
          * List Imports
-         * @description The import history, newest first.
+         * @description The import history, newest first. `status` may be given several times.
          */
         get: operations["list_imports_api_imports_get"];
         put?: never;
@@ -345,6 +345,9 @@ export interface paths {
         /**
          * Leads of a period, newest first
          * @description An operator gets the leads he has worked on.
+         *
+         *     Without the permission `phones:view` only a few different phone numbers may be looked for in a short time:
+         *     429 `too_many_searches`.
          */
         get: operations["list_leads_api_leads_get"];
         put?: never;
@@ -465,7 +468,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Study groups, newest first
+         * Study groups, those that end soonest first
          * @description Held hours, number of students, average attendance and how many students have a problem.
          */
         get: operations["list_groups_api_groups_get"];
@@ -545,7 +548,8 @@ export interface paths {
          * Spend, costs per lead and campaigns
          * @description Reports know neither districts nor operators: with such a filter there is a reason instead of costs.
          *
-         *     Costs are about the days that the imported reports cover, `summary.first_day` to `summary.last_day`.
+         *     All numbers are about the days for which both the reports and the leads are loaded, `summary.first_day` to
+         *     `summary.last_day`.
          */
         get: operations["show_ads_api_ads_get"];
         put?: never;
@@ -1137,7 +1141,7 @@ export interface components {
             leads: number | null;
             /**
              * Spend
-             * @description By currency; null: this day is not covered by the imported reports
+             * @description By currency; null: this day is not one of `summary.first_day` to `summary.last_day`
              */
             spend: {
                 [key: string]: string | null;
@@ -1145,13 +1149,16 @@ export interface components {
         };
         /**
          * AdLeads
-         * @description The leads that the spend is divided by: those of the days that the reports cover.
+         * @description The leads that the spend is divided by, those of the same days.
          */
         AdLeads: {
             /** Leads */
             leads: number;
-            /** Keladi */
-            keladi: number;
+            /**
+             * Keladi
+             * @description null: no work of the operators was ever loaded
+             */
+            keladi: number | null;
             /**
              * Found
              * @description In the voucher system; null until a voucher list is imported
@@ -1162,6 +1169,11 @@ export interface components {
              * @description Part of `found`: the rules were not sure
              */
             to_check: number | null;
+            /**
+             * Several
+             * @description Another part of `found`: several people fitted equally well
+             */
+            several: number | null;
         };
         /** AdSummary */
         AdSummary: {
@@ -1174,7 +1186,7 @@ export interface components {
             reason: components["schemas"]["NoSpend"] | null;
             /**
              * First Day
-             * @description The part of the period that the imported reports cover; null when there is a reason
+             * @description The part of the period for which both the reports and the leads are loaded; null when there is a reason
              */
             first_day: string | null;
             /** Last Day */
@@ -1215,14 +1227,15 @@ export interface components {
             params: {
                 [key: string]: string | number;
             };
-            target: components["schemas"]["AlertTarget"];
+            /** @description null: nothing in the panel helps, but the server */
+            target: components["schemas"]["AlertTarget"] | null;
         };
         /**
          * AlertCode
          * @description What needs attention, the more urgent first.
          * @enum {string}
          */
-        AlertCode: "students_not_admitted" | "students_cannot_reach" | "neglected_leads" | "students_behind_pace" | "import_failed" | "import_stale" | "unrecognized_cards" | "unknown_courses" | "import_missing";
+        AlertCode: "students_not_admitted" | "students_cannot_reach" | "work_missing" | "neglected_leads" | "work_outdated" | "students_behind_pace" | "import_failed" | "import_stale" | "backup_stale" | "backup_missing" | "unrecognized_cards" | "unknown_courses" | "import_missing";
         /**
          * AlertTarget
          * @description The page that helps.
@@ -1357,6 +1370,9 @@ export interface components {
             no_course: components["schemas"]["Defect"];
             unknown_district: components["schemas"]["Defect"];
             no_district: components["schemas"]["Defect"];
+            /** @description Of the cards that could be read; as many as the lead list with `course_id=0` has */
+            without_course: components["schemas"]["Defect"];
+            without_district: components["schemas"]["Defect"];
             /** @description The card could not be read at all */
             unrecognized: components["schemas"]["Defect"];
             /** @description Repeated applications of the same person */
@@ -1621,7 +1637,7 @@ export interface components {
             reason: components["schemas"]["NoSpend"] | null;
             /**
              * First Day
-             * @description The part of the period that the imported reports cover; null when there is a reason
+             * @description The part of the period for which both the reports and the leads are loaded; null when there is a reason
              */
             first_day: string | null;
             /** Last Day */
@@ -1636,6 +1652,11 @@ export interface components {
             value: number | null;
             /** Previous */
             previous: number | null;
+            /**
+             * Previous Until
+             * @description `previous` only counts what had happened by this moment, because the days of `value` are not over yet in the data; null: it counts whole days
+             */
+            previous_until: string | null;
             /**
              * Change
              * @description 0.25 is a quarter more; null when it cannot be calculated
@@ -1705,6 +1726,11 @@ export interface components {
             /** Previous */
             previous: number | null;
             /**
+             * Previous Until
+             * @description `previous` only counts what had happened by this moment, because the days of `value` are not over yet in the data; null: it counts whole days
+             */
+            previous_until: string | null;
+            /**
              * Change
              * @description Difference in points: 0.05 is five percentage points more
              */
@@ -1718,6 +1744,11 @@ export interface components {
              * @description Part of `found`: somebody should check, the rules were not sure
              */
             to_check: number | null;
+            /**
+             * Several
+             * @description Another part of `found`: several people fitted equally well. Without both parts the answers are certain
+             */
+            several: number | null;
         };
         /**
          * DailyReportIn
@@ -1937,6 +1968,29 @@ export interface components {
             recent_days: number;
         };
         /**
+         * FieldProblem
+         * @description Why one value was refused; for the text next to its field.
+         */
+        FieldProblem: {
+            /**
+             * Field
+             * @description Path inside the section: "layouts.0.source"; "" for all of it
+             */
+            field: string;
+            /**
+             * Code
+             * @description Type of a pydantic error (`greater_than_equal`), or a rule of a section
+             */
+            code: string;
+            /**
+             * Params
+             * @description Limits of the value: `{"ge": 0.85}`
+             */
+            params: {
+                [key: string]: unknown;
+            };
+        };
+        /**
          * FreshnessSettings
          * @description After how many days without a new import a data source is shown as outdated.
          */
@@ -2003,7 +2057,8 @@ export interface components {
         };
         /**
          * FunnelStage
-         * @description Leads at one stage. Every number is null when the stage needs a voucher list and none was imported.
+         * @description Leads at one stage. Every number is null when what the stage is known from was never loaded: the work
+         *     of the operators for `processed` and `keladi`, a voucher list for the last three.
          */
         FunnelStage: {
             stage: components["schemas"]["Stage"];
@@ -2019,7 +2074,7 @@ export interface components {
             direct: number | null;
             /**
              * Step Share
-             * @description Part of the previous stage; null for the first one
+             * @description Part of the previous stage; null for the first one and after an unknown one
              */
             step_share: number | null;
             /**
@@ -2033,6 +2088,21 @@ export interface components {
              */
             to_check: number | null;
         };
+        /**
+         * GroupCounts
+         * @description Groups of the chosen courses, whatever `progress` says.
+         */
+        GroupCounts: {
+            /** Active */
+            active: number;
+            /** Finished */
+            finished: number;
+            /**
+             * Unknown
+             * @description Without attendance: nobody can tell whether they are running
+             */
+            unknown: number;
+        };
         /** GroupDetail */
         GroupDetail: {
             group: components["schemas"]["GroupRow"];
@@ -2045,7 +2115,9 @@ export interface components {
         };
         /**
          * GroupPage
-         * @description Newest groups first.
+         * @description First the groups that run now, the one that ends soonest on top; then those whose last day was more
+         *     than two weeks ago although hours are missing, those without attendance, and the finished ones, newest
+         *     first.
          */
         GroupPage: {
             /** Items */
@@ -2056,13 +2128,14 @@ export interface components {
             page: number;
             /** Page Size */
             page_size: number;
+            counts: components["schemas"]["GroupCounts"];
             limits: components["schemas"]["ExamLimits"];
         };
         /**
          * GroupProgress
          * @enum {string}
          */
-        GroupProgress: "active" | "finished";
+        GroupProgress: "active" | "finished" | "unknown";
         /** GroupRef */
         GroupRef: {
             /** Id */
@@ -2084,8 +2157,11 @@ export interface components {
             ends_on: string | null;
             /** Planned Hours */
             planned_hours: number;
-            /** Held Hours */
-            held_hours: number;
+            /**
+             * Held Hours
+             * @description null: there is no attendance of the group
+             */
+            held_hours: number | null;
             /** Students */
             students: number;
             /**
@@ -2093,8 +2169,11 @@ export interface components {
              * @description Mean part of the held hours that a student attended; null: no lessons yet, or not known
              */
             average_attendance: number | null;
-            /** Is Finished */
-            is_finished: boolean;
+            /**
+             * Is Finished
+             * @description null together with `held_hours`
+             */
+            is_finished: boolean | null;
             /**
              * Days Left
              * @description Until `ends_on`, negative when it has passed
@@ -2107,11 +2186,6 @@ export interface components {
             last_lesson_on: string | null;
             /** @description null together with `average_attendance` */
             problems: components["schemas"]["ProblemCounts"] | null;
-        };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
         };
         /** Health */
         Health: {
@@ -2349,8 +2423,24 @@ export interface components {
             errors: components["schemas"]["RecordError"][];
         };
         /**
+         * InputProblem
+         * @description Input that does not fit the schema, as pydantic describes it, without the input itself.
+         */
+        InputProblem: {
+            /** Type */
+            type: string;
+            /** Loc */
+            loc: (string | number)[];
+            /** Msg */
+            msg: string;
+            /** Ctx */
+            ctx: {
+                [key: string]: number;
+            };
+        };
+        /**
          * LeadCost
-         * @description What one lead cost in one currency.
+         * @description What one lead cost in one currency, and one of those who promised to come.
          */
         LeadCost: {
             /**
@@ -2365,10 +2455,18 @@ export interface components {
              * @description null: there was spend, but no lead
              */
             value: string | null;
-            /** Previous */
+            /**
+             * Previous
+             * @description By whole days: reports know no time of day
+             */
             previous: string | null;
             /** Change */
             change: number | null;
+            /**
+             * Per Keladi
+             * @description By the leads that are "keladi" now; null: there are none
+             */
+            per_keladi: string | null;
         };
         /** LeadDetail */
         LeadDetail: {
@@ -2399,12 +2497,19 @@ export interface components {
              */
             events: components["schemas"]["LeadEventOut"][];
             /**
+             * Is Work Known
+             * @description false: the answers of that time are not loaded yet, so an empty history says nothing
+             */
+            is_work_known: boolean;
+            /**
              * Other Applications
              * @description Oldest first
              */
             other_applications: components["schemas"]["OtherApplication"][];
             /** @description null: no voucher list was imported, or not a lead */
             match: components["schemas"]["MatchOut"] | null;
+            /** @description The settings behind `match` */
+            rules: components["schemas"]["MatchRules"];
         };
         /**
          * LeadEventOut
@@ -2463,9 +2568,14 @@ export interface components {
             page_size: number;
             /**
              * As Of
-             * @description The latest moment the data knows about; waiting times are counted up to it
+             * @description Up to this moment the answers of the operators are loaded, and waiting times are counted; null: there are none
              */
             as_of: string | null;
+            /**
+             * Unknown
+             * @description With `neglected`: untouched leads that came too late for that. Nobody can tell yet whether they were answered
+             */
+            unknown: number;
         };
         /** LeadPhoneOut */
         LeadPhoneOut: {
@@ -2566,7 +2676,7 @@ export interface components {
             is_neglected: boolean;
             /**
              * Waiting Sec
-             * @description Working time without any reaction or comment so far
+             * @description Working time without any reaction or comment so far; null: there is one, or none was ever loaded and nobody can tell
              */
             waiting_sec: number | null;
             /**
@@ -2616,6 +2726,11 @@ export interface components {
             /** Previous */
             previous: number | null;
             /**
+             * Previous Until
+             * @description `previous` only counts what had happened by this moment, because the days of `value` are not over yet in the data; null: it counts whole days
+             */
+            previous_until: string | null;
+            /**
              * Change
              * @description 0.25 is a quarter more; null when it cannot be calculated
              */
@@ -2660,6 +2775,11 @@ export interface components {
              * @description Part of `found`: the rules were not sure
              */
             to_check: number | null;
+            /**
+             * Several
+             * @description Another part of `found`: several people fitted equally well. Without both parts the answers are certain
+             */
+            several: number | null;
             /**
              * Rules
              * @description Part of `found`: which rule decided
@@ -2715,6 +2835,7 @@ export interface components {
             /** Page Size */
             page_size: number;
             counts: components["schemas"]["MatchCounts"];
+            rules: components["schemas"]["MatchRules"];
         };
         /** MatchRow */
         MatchRow: {
@@ -2748,6 +2869,31 @@ export interface components {
          * @enum {string}
          */
         MatchRule: "Q1" | "Q2a" | "Q2b" | "Q3";
+        /**
+         * MatchRules
+         * @description The settings the rules work with, so that the explanations can name them (TZ 4.6).
+         */
+        MatchRules: {
+            /**
+             * Added Since
+             * Format: date
+             * @description Q2 only looks at people added to the system on this day or later
+             */
+            added_since: string;
+            /**
+             * Voucher Since
+             * Format: date
+             * @description Q3 only looks at vouchers issued on this day or later
+             */
+            voucher_since: string;
+            /** Q3 Enabled */
+            q3_enabled: boolean;
+            /**
+             * Q3 Only Incomplete
+             * @description true: Q3 is only for people whose surname is not written; false: for everybody whom Q1 did not find
+             */
+            q3_only_incomplete: boolean;
+        };
         /**
          * MatchSubject
          * @description Whom the table is about.
@@ -2883,6 +3029,11 @@ export interface components {
             first_day: string | null;
             /** Last Day */
             last_day: string | null;
+            /**
+             * Has Work
+             * @description false: no reaction or comment was ever loaded, so nothing is known about the work of the operators. They come with a file of their own, the history of the discussion group
+             */
+            has_work: boolean;
             /** Freshness */
             freshness: components["schemas"]["SourceFreshness"][];
         };
@@ -2917,13 +3068,23 @@ export interface components {
              * @description Leads count as neglected after so many working hours
              */
             hours: number;
+            /**
+             * As Of
+             * @description Up to this moment the answers of the operators are loaded; null: there are none
+             */
+            as_of: string | null;
+            /**
+             * Unknown
+             * @description Untouched leads that came too late for that: nobody can tell yet whether they were answered
+             */
+            unknown: number;
         };
         /**
          * NoSpend
          * @description Why there is no spend to show.
          * @enum {string}
          */
-        NoSpend: "no_data" | "not_attributable";
+        NoSpend: "no_data" | "leads_not_loaded" | "not_attributable";
         /**
          * NotFoundReason
          * @description Which condition was closest to being met when nobody was found.
@@ -3048,9 +3209,9 @@ export interface components {
          * @description What the chosen operators did, by the day of the work. An operator sees his own work.
          */
         OperatorWork: {
-            /** @description Leads handled today, compared with yesterday */
+            /** @description Leads handled today, compared with yesterday until the same time */
             today: components["schemas"]["CountTile"];
-            /** @description Leads they marked "keladi" this week, compared with the same days of last week */
+            /** @description Leads they marked "keladi" this week, compared with last week until the same weekday and time */
             week_keladi: components["schemas"]["CountTile"];
             /** @description Leads handled in the period, compared with the previous one */
             handled: components["schemas"]["CountTile"];
@@ -3175,24 +3336,31 @@ export interface components {
             day: string;
             /** Leads */
             leads: number;
-            /** Processed */
-            processed: number;
+            /**
+             * Processed
+             * @description null, like `keladi`: the answers of that day are not loaded
+             */
+            processed: number | null;
             /** Keladi */
-            keladi: number;
+            keladi: number | null;
             /** In Voucher */
             in_voucher: number | null;
         };
-        /** OverviewTiles */
+        /**
+         * OverviewTiles
+         * @description `processed_share`, `neglected` and `week_keladi` are null as long as no reaction or comment was ever
+         *     loaded: then nothing is known about the work of the operators.
+         */
         OverviewTiles: {
-            /** @description Compared with yesterday */
+            /** @description Compared with yesterday until the same time */
             today_leads: components["schemas"]["CountTile"];
-            /** @description Leads of this week that are "keladi" now, compared with the same days of last week */
+            /** @description Leads of this week that are "keladi" now, compared with last week until the same weekday and time */
             week_keladi: components["schemas"]["CountTile"];
             /** @description Of the period, compared with the previous one */
             leads: components["schemas"]["LeadsTile"];
             /** @description null with an operator filter, where it is always 100 % */
             processed_share: components["schemas"]["ShareTile"];
-            /** @description `count` is null with an operator filter: always 0 */
+            /** @description Of the leads of the period. `count` is null with an operator filter: it is always 0 */
             neglected: components["schemas"]["NeglectedTile"];
             voucher_coverage: components["schemas"]["CoverageTile"];
             /**
@@ -3406,6 +3574,24 @@ export interface components {
             defects: components["schemas"]["CardDefects"] | null;
         };
         /**
+         * Reason
+         * @description Why a request was refused.
+         */
+        Reason: {
+            /**
+             * Code
+             * @description "login_taken": the frontend has a text for every code
+             */
+            code: string;
+            /**
+             * Params
+             * @description What the text needs: `{"max_days": 731}`
+             */
+            params: {
+                [key: string]: unknown;
+            };
+        };
+        /**
          * Recalculation
          * @description Are the changes of the settings already in the numbers?
          *
@@ -3454,6 +3640,17 @@ export interface components {
              * @description null: the record as a whole
              */
             field: string | null;
+        };
+        /**
+         * Refusal
+         * @description The body of every answer with a status from 400 on.
+         */
+        Refusal: {
+            /**
+             * Detail
+             * @description A list: input that does not fit, with 422 only
+             */
+            detail: components["schemas"]["Reason"] | components["schemas"]["InputProblem"][];
         };
         /** ReportAuthor */
         ReportAuthor: {
@@ -3533,6 +3730,30 @@ export interface components {
          * @enum {string}
          */
         Role: "admin" | "rahbar" | "operator";
+        /** SectionProblems */
+        SectionProblems: {
+            /** Section */
+            section: string;
+            /** Problems */
+            problems: components["schemas"]["FieldProblem"][];
+        };
+        /** SectionReason */
+        SectionReason: {
+            /**
+             * Code
+             * @constant
+             */
+            code: "settings_invalid";
+            params: components["schemas"]["SectionProblems"];
+        };
+        /**
+         * SectionRefusal
+         * @description Values of a section that were not stored.
+         */
+        SectionRefusal: {
+            /** Detail */
+            detail: components["schemas"]["SectionReason"] | components["schemas"]["InputProblem"][];
+        };
         /** SessionOut */
         SessionOut: {
             /** Access Token */
@@ -3572,6 +3793,11 @@ export interface components {
             value: number | null;
             /** Previous */
             previous: number | null;
+            /**
+             * Previous Until
+             * @description `previous` only counts what had happened by this moment, because the days of `value` are not over yet in the data; null: it counts whole days
+             */
+            previous_until: string | null;
             /**
              * Change
              * @description Difference in points: 0.05 is five percentage points more
@@ -3614,12 +3840,22 @@ export interface components {
         SourceCode: "meta_form" | "instagram_bot" | "site" | "manual" | "other";
         /**
          * SourceFreshness
-         * @description When a data source was last imported.
+         * @description How old the data of a source are.
          */
         SourceFreshness: {
             kind: components["schemas"]["ImportKind"];
             /** Last Import At */
             last_import_at: string | null;
+            /**
+             * Data Until
+             * @description The last day that its files tell about; null: they do not tell it
+             */
+            data_until?: string | null;
+            /**
+             * As Of
+             * @description Count the age from this day: an old export that was uploaded today is old data. null: never imported
+             */
+            as_of?: string | null;
             /**
              * Is Stale
              * @description Older than the limit in the settings, or never imported
@@ -3673,7 +3909,8 @@ export interface components {
         };
         /**
          * StudentPage
-         * @description Students with a problem: newest groups first, inside a group by name.
+         * @description Students with a problem: first all who are not admitted, then those at risk. The groups stand in the
+         *     order of `GroupPage`, inside a group the students go by name.
          */
         StudentPage: {
             /** Items */
@@ -3697,19 +3934,46 @@ export interface components {
             group: components["schemas"]["GroupRef"];
             /** @description Of the group */
             course: components["schemas"]["Named"] | null;
-            /** Attended Hours */
-            attended_hours: number;
             /**
              * Held Hours
-             * @description Of the group
+             * @description Of the group; null: there is no attendance of it
              */
-            held_hours: number;
+            held_hours: number | null;
             /**
              * Last Lesson On
              * @description Of the group
              */
             last_lesson_on: string | null;
-            /** @description null: no attendance of the group was imported yet */
+            /**
+             * Attended Hours
+             * @description null, here and below: no attendance of the group was imported yet
+             */
+            attended_hours: number | null;
+            /**
+             * Attendance
+             * @description Part of the held hours that the student attended
+             */
+            attendance: number | null;
+            /**
+             * Left Hours
+             * @description Lessons that the group still has before it
+             */
+            left_hours: number | null;
+            /**
+             * Missing Hours
+             * @description Until the minimum for the exam; 0: it is reached
+             */
+            missing_hours: number | null;
+            /**
+             * Reachable Hours
+             * @description Hours in the end if no lesson is missed any more
+             */
+            reachable_hours: number | null;
+            /**
+             * Projected Hours
+             * @description Hours in the end if the student goes on coming as rarely as so far
+             */
+            projected_hours: number | null;
             mark: components["schemas"]["ExamMark"] | null;
         };
         /** Tabel */
@@ -3720,7 +3984,7 @@ export interface components {
             month: number;
             /**
              * Districts
-             * @description The chosen ones; empty: all districts
+             * @description Those of the chosen ones that are in the dictionary. Empty without a choice, when the sheet is about everybody, but also when only 0 (not recognised) was chosen
              */
             districts: components["schemas"]["NamedDistrict"][];
             /** Days */
@@ -4015,19 +4279,6 @@ export interface components {
             /** Is Active */
             is_active?: boolean | null;
         };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
-        };
         /**
          * VoucherStatus
          * @description Citizen status in the state voucher system, mapped from free text during import.
@@ -4109,6 +4360,15 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
         };
     };
     login_api_auth_login_post: {
@@ -4133,13 +4393,13 @@ export interface operations {
                     "application/json": components["schemas"]["SessionOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4166,13 +4426,13 @@ export interface operations {
                     "application/json": components["schemas"]["SessionOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4197,13 +4457,13 @@ export interface operations {
                     "application/json": components["schemas"]["SessionOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4226,13 +4486,13 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4252,6 +4512,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
             };
         };
     };
@@ -4275,13 +4544,13 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4304,6 +4573,15 @@ export interface operations {
                     "application/json": components["schemas"]["SessionUser"];
                 };
             };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
         };
     };
     list_imports_api_imports_get: {
@@ -4312,6 +4590,7 @@ export interface operations {
                 page?: number;
                 page_size?: number;
                 kind?: components["schemas"]["ImportKind"] | null;
+                status?: components["schemas"]["ImportStatus"][] | null;
             };
             header?: never;
             path?: never;
@@ -4328,13 +4607,13 @@ export interface operations {
                     "application/json": components["schemas"]["Page_ImportBatchOut_"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4387,6 +4666,15 @@ export interface operations {
                     "application/json": components["schemas"]["ImportUploadOut"];
                 };
             };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
         };
     };
     show_freshness_api_imports_freshness_get: {
@@ -4405,6 +4693,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceFreshness"][];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4429,13 +4726,13 @@ export interface operations {
                     "application/json": components["schemas"]["ImportBatchDetail"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4462,13 +4759,13 @@ export interface operations {
                     "application/json": components["schemas"]["ImportPreview"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4497,13 +4794,13 @@ export interface operations {
                     "application/json": components["schemas"]["ImportBatchOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4532,13 +4829,13 @@ export interface operations {
                     "application/json": components["schemas"]["ImportBatchOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4559,6 +4856,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Meta"];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4594,13 +4900,13 @@ export interface operations {
                     "application/json": components["schemas"]["Overview"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4614,7 +4920,7 @@ export interface operations {
                 q?: string;
                 /** @description `arrival`: leads that arrived in the period. `work`: leads somebody worked on in the period; then the list is as long as `handled` on the operators page says */
                 by?: components["schemas"]["PeriodOf"];
-                /** @description Waits longer than the settings allow */
+                /** @description Waits longer than the settings allow; without any work of the operators nothing fits */
                 neglected?: boolean | null;
                 /** @description The person had already applied before */
                 duplicates?: boolean | null;
@@ -4652,13 +4958,13 @@ export interface operations {
                     "application/json": components["schemas"]["LeadPage"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4683,13 +4989,13 @@ export interface operations {
                     "application/json": components["schemas"]["LeadDetail"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4725,13 +5031,13 @@ export interface operations {
                     "application/json": components["schemas"]["OperatorTable"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4767,13 +5073,13 @@ export interface operations {
                     "application/json": components["schemas"]["OperatorsDaily"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4810,13 +5116,13 @@ export interface operations {
                     "application/json": components["schemas"]["Funnel"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4861,13 +5167,13 @@ export interface operations {
                     "application/json": components["schemas"]["MatchPage"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4877,6 +5183,7 @@ export interface operations {
             query?: {
                 /** @description 0: the direction of the group is not recognised */
                 course_id?: number[];
+                /** @description `finished`: has held all hours of the course. `unknown`: the group has not begun, or its attendance was never uploaded */
                 progress?: components["schemas"]["GroupProgress"] | null;
                 page?: number;
                 page_size?: number;
@@ -4896,13 +5203,13 @@ export interface operations {
                     "application/json": components["schemas"]["GroupPage"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4934,13 +5241,13 @@ export interface operations {
                     "application/json": components["schemas"]["StudentPage"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4965,13 +5272,13 @@ export interface operations {
                     "application/json": components["schemas"]["GroupDetail"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4999,13 +5306,13 @@ export interface operations {
                     "application/json": components["schemas"]["Tabel"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5042,13 +5349,13 @@ export interface operations {
                     "application/json": components["schemas"]["Ads"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5084,13 +5391,13 @@ export interface operations {
                     "application/json": components["schemas"]["Quality"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5117,13 +5424,13 @@ export interface operations {
                     "application/json": components["schemas"]["Page_ReportOut_"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5150,13 +5457,13 @@ export interface operations {
                     "application/json": components["schemas"]["ReportOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5179,13 +5486,13 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5210,13 +5517,13 @@ export interface operations {
                     "application/json": components["schemas"]["ReportLink"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5239,13 +5546,13 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5268,13 +5575,13 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5295,6 +5602,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppSettings"];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5326,13 +5642,22 @@ export interface operations {
                     "application/json": components["schemas"]["AppSettings"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Values that do not fit */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["SectionRefusal"];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5355,6 +5680,15 @@ export interface operations {
                     "application/json": components["schemas"]["Recalculation"];
                 };
             };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
         };
     };
     start_recalculation_api_settings_recalculate_post: {
@@ -5375,6 +5709,15 @@ export interface operations {
                     "application/json": components["schemas"]["Recalculation"];
                 };
             };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
         };
     };
     list_courses_api_settings_courses_get: {
@@ -5393,6 +5736,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CourseOut"][];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5419,13 +5771,13 @@ export interface operations {
                     "application/json": components["schemas"]["CourseOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5454,13 +5806,13 @@ export interface operations {
                     "application/json": components["schemas"]["CourseOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5481,6 +5833,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DistrictOut"][];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5507,13 +5868,13 @@ export interface operations {
                     "application/json": components["schemas"]["DistrictOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5542,13 +5903,13 @@ export interface operations {
                     "application/json": components["schemas"]["DistrictOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5569,6 +5930,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OperatorOut"][];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5595,13 +5965,13 @@ export interface operations {
                     "application/json": components["schemas"]["OperatorOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5630,13 +6000,13 @@ export interface operations {
                     "application/json": components["schemas"]["OperatorOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5657,6 +6027,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationOut"][];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5685,13 +6064,13 @@ export interface operations {
                     "application/json": components["schemas"]["OrganizationOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5716,13 +6095,13 @@ export interface operations {
                     "application/json": components["schemas"]["Unrecognized"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5749,13 +6128,13 @@ export interface operations {
                     "application/json": components["schemas"]["Named"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5782,13 +6161,13 @@ export interface operations {
                     "application/json": components["schemas"]["IngestResult"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5815,13 +6194,13 @@ export interface operations {
                     "application/json": components["schemas"]["IngestResult"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5842,6 +6221,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TokenOut"][];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5868,13 +6256,13 @@ export interface operations {
                     "application/json": components["schemas"]["TokenCreated"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5899,13 +6287,13 @@ export interface operations {
                     "application/json": components["schemas"]["TokenOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5926,6 +6314,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"][];
+                };
+            };
+            /** @description Refused */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5952,13 +6349,13 @@ export interface operations {
                     "application/json": components["schemas"]["UserOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5987,13 +6384,13 @@ export interface operations {
                     "application/json": components["schemas"]["UserOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6023,13 +6420,13 @@ export interface operations {
                     "application/json": components["schemas"]["Page_AuditEntry_"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };

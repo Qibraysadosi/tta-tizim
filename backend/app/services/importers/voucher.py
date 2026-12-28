@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from functools import cache
@@ -20,11 +20,27 @@ from sqlalchemy import ColumnElement, Row, delete, exists, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.chunks import chunked
+from app.core.clock import local_today
 from app.models import Attendance, VoucherCitizen, VoucherGroup
 from app.models.enums import CitizenOrigin, ImportKind, VoucherStatus
 from app.services.importers.base import ImportContext
-from app.services.importers.mapping import FieldSpec, MappedTable, TabularImporter, open_mapped, value_code
-from app.services.importers.snapshot import FULL_SNAPSHOT, Values, leave_out, upsert
+from app.services.importers.mapping import (
+    FieldSpec,
+    MappedTable,
+    TabularImporter,
+    group_key,
+    open_mapped,
+    value_code,
+)
+from app.services.importers.snapshot import (
+    FULL_SNAPSHOT,
+    History,
+    Values,
+    close_wrong_groups,
+    history,
+    leave_out,
+    upsert,
+)
 from app.services.importers.tabular import Record, as_text, parse_date
 from app.services.normalize import ParsedName, name_similarity, normalize_text, parse_name, split_phones
 
@@ -70,6 +86,7 @@ _DAY = r"\b(sana|data|vaqt|kun)"
 
 # A sheet without one of these columns, when it was chosen, is something else than the list.
 _LIST_FIELDS = ("name", "direction", "institution", "status")
+_NAME_FIELDS = {"name", "last_name", "middle_name"}
 # The field behind every column that is not about the name. A file does not erase what it has no column for.
 _FIELD_OF = {
     "application_no": "application_no",
@@ -87,7 +104,6 @@ _FIELD_OF = {
 }
 
 MAX_LISTED_TEXTS = 20  # a column with more unknown texts is no status column and may hold names
-_NO_GROUP = re.compile(r"0*|yoq|net|null|none|guruhsiz|.*(biriktiril|tanlan|belgilan|kiritil)magan")
 _PASSPORT = re.compile(r"[a-z]{2} ?\d{7}")
 
 
@@ -112,7 +128,8 @@ class VoucherImporter(TabularImporter):
         FieldSpec(
             "application_no",
             (
-                r"\b(ariza|murojaat|zayav)\w* (raqam|nomer|id\b|kod)|\b(nomer|raqam|id) (ariza|zayav)",
+                r"\b(ariza|murojaat|zayav)\w* (malumot\w* )?(raqam|nomer|id\b|kod)"
+                r"|\b(nomer|raqam|id) (ariza|zayav)",
                 r"^(ariza(si)?|zayavk[ai]|zayavleni\w+)$",
             ),
         ),
@@ -183,7 +200,8 @@ class VoucherImporter(TabularImporter):
     def run(self, ctx: ImportContext) -> None:
         chosen = frozenset(ctx.mapping.columns if ctx.mapping else ())
         needed = [name for name in _LIST_FIELDS if name in chosen]
-        reader = _Reader(ctx, chosen)
+        earlier = history(ctx)
+        reader = _Reader(ctx, chosen, earlier)
         with open_mapped(ctx, self.fields) as source:
             tables = [table for table in source.tables if table.has(*needed)]
             sheets = [table.name for table in tables]
@@ -191,13 +209,13 @@ class VoucherImporter(TabularImporter):
             applications = [application for table in tables for application in reader.read(table)]
         rows, counts = _by_key(applications)
         ctx.report.skipped += counts["repeated_rows"]
-        joined = _join_stored(ctx.db, rows)
-        if "group" in chosen:
-            _keep_attended_groups(ctx.db, rows)
-        missing = upsert(ctx, VoucherCitizen, rows)
+        joined = _join_stored(ctx.db, rows, earlier.readings)
+        _empty_unread_columns(ctx.db, rows, chosen, earlier)
+        _keep_attended_groups(ctx.db, rows)
         # Students known only from attendance never were in the list, so they cannot be gone from it.
         listed = VoucherCitizen.origin == CitizenOrigin.VOUCHER
-        with_hours = _count_attended(ctx.db, missing, listed) if ctx.options.get(FULL_SNAPSHOT, True) else 0
+        attended = _with_lessons(ctx.db, listed, active=True)
+        missing = upsert(ctx, VoucherCitizen, rows, within=listed)
         ctx.report.summary |= {
             "sheets": sheets,
             "skipped_sheets": skipped,
@@ -206,9 +224,15 @@ class VoucherImporter(TabularImporter):
             **counts,
             **reader.summary(),
             "joined": joined,
-            "left_out": leave_out(ctx, VoucherCitizen, missing, replaces=listed),
-            "left_out_with_hours": with_hours,
+            **leave_out(ctx, VoucherCitizen, missing, replaces=listed),
         }
+        added = [day for values in rows.values() if (day := values.get("added_on")) and day <= local_today()]
+        if added:
+            ctx.report.summary["last_day"] = max(added).isoformat()
+        # Perhaps only the name of these people was corrected: the result says that their hours stay behind.
+        lost = attended & _with_lessons(ctx.db, listed, active=False)
+        ctx.report.summary["left_out_with_hours"] = len(lost)
+        close_wrong_groups(ctx, earlier.readings, {values.get("group_id") for values in rows.values()})
 
 
 # --- Reading ----------------------------------------------------------------------------------------------
@@ -226,10 +250,10 @@ class _Application:
 class _Reader:
     """Turns rows of the file into column values and counts what could not be understood."""
 
-    def __init__(self, ctx: ImportContext, chosen: frozenset[str]) -> None:
+    def __init__(self, ctx: ImportContext, chosen: frozenset[str], earlier: History) -> None:
         self._ctx = ctx
         self._chosen = chosen
-        self._groups = _Groups(ctx.db, ctx.batch.id)
+        self._groups = _Groups(ctx.db, ctx.batch.id, earlier.readings)
         self._find_course = cache(ctx.dictionaries.courses.find)
         self._find_district = cache(ctx.dictionaries.districts.find)
         self._is_ours = cache(ctx.dictionaries.institutions.is_ours)
@@ -237,22 +261,28 @@ class _Reader:
         self._unknown_statuses = Counter[str]()
 
     def read(self, table: MappedTable) -> Iterator[_Application]:
+        about = self._chosen - _NAME_FIELDS
         for record in table.records():
             name = _full_name(record)
-            if name.key:
-                yield self._application(record, name, table.name)
-            else:
+            if not name.key:
                 self._ctx.report.fail(record.row, "no_name", "name", sheet=table.name)
+            elif about and not any(_text(record, field) for field in about):
+                # Below the list: "Mas'ul xodim: …", "Ro'yxat … tuzildi". An application is about something.
+                self._ctx.report.skipped += 1
+                self._ctx.report.note(record.row, "only_name", "name", sheet=table.name)
+            else:
+                yield self._application(record, name, table.name)
 
     def summary(self) -> dict[str, Any]:
-        texts = [text[:100] for text, _count in self._unknown_statuses.most_common()]
+        # A text of one row only may be a name: then another column was taken for the status.
+        shared = [text[:100] for text, count in self._unknown_statuses.most_common() if count > 1]
         return {
             "invalid_phones": self._counts["phone"],
             "invalid_dates": self._counts["date"],
             "unknown_courses": self._counts["course"],
             "unknown_districts": self._counts["district"],
             "unknown_statuses": self._unknown_statuses.total(),
-            "unknown_status_texts": texts if len(texts) <= MAX_LISTED_TEXTS else [],
+            "unknown_status_texts": shared if len(self._unknown_statuses) <= MAX_LISTED_TEXTS else [],
             "new_groups": self._groups.added,
         }
 
@@ -348,11 +378,13 @@ class _Groups:
     Codes like «1-guruh» repeat in every institution, so groups of the others must never be asked for here.
     """
 
-    def __init__(self, db: Session, batch_id: int) -> None:
+    def __init__(self, db: Session, batch_id: int, readings: Collection[int]) -> None:
         self._db = db
         self._batch_id = batch_id
         groups = db.scalars(select(VoucherGroup).order_by(VoucherGroup.id.desc()))
-        self._by_code = {normalize_text(group.code): group for group in groups}
+        self._by_code = {group_key(group.code): group for group in groups}
+        # What these are about was told by an earlier reading of this file, perhaps from a wrong column.
+        self._doubtful = {group for group in self._by_code.values() if group.import_batch_id in readings}
         self.added = 0
 
     def find(self, code: str | None, direction: str | None, course_id: int | None) -> int | None:
@@ -361,8 +393,8 @@ class _Groups:
         What nobody has said about the group yet is taken from its student.
         """
         code = (code or "")[: VoucherGroup.code.type.length]
-        key = normalize_text(code)
-        if _NO_GROUP.fullmatch(key):
+        key = group_key(code)
+        if not key:
             return None
         group = self._by_code.get(key)
         if group is None:
@@ -370,6 +402,9 @@ class _Groups:
             self._db.add(group)
             self._db.flush()
             self.added += 1
+        if group in self._doubtful:
+            self._doubtful.remove(group)
+            group.raw_direction = group.course_id = None
         for name, value in (("raw_direction", direction), ("course_id", course_id)):
             if value is not None and getattr(group, name) is None:
                 setattr(group, name, value)
@@ -424,17 +459,18 @@ def _stage(values: Values) -> int:
 
 
 _FACTS = ("application_no", "added_on", "course_id", "group_id")
-UNSURE, SAME_PERSON, SAME_GROUP = range(3)
+UNSURE, SAME_FILE, SAME_PERSON, SAME_GROUP = range(4)
 
 
-def _join_stored(db: Session, rows: Mapping[str, Values]) -> int:
+def _join_stored(db: Session, rows: Mapping[str, Values], readings: Collection[int]) -> int:
     """Recognise our citizens who are stored under another key than the file gives them.
 
     These are students whom an attendance sheet named before the list did, and everybody once the file gets
-    a column with application numbers. Attendance belongs to the stored row, so a second one would show an
-    absent student. In doubt nothing is joined: two rows must fit each other and nobody else.
+    a column with application numbers, or once a wrong column has been corrected: `readings` are the earlier
+    imports of this very file. Attendance belongs to the stored row, so a second one would show an absent
+    student. In doubt nothing is joined: two rows must fit each other and nobody else.
     """
-    names = ("id", "row_key", "is_ours", "name_key", "raw_name", "origin", *_FACTS)
+    names = ("id", "row_key", "is_ours", "name_key", "raw_name", "origin", "import_batch_id", *_FACTS)
     columns = {name: getattr(VoucherCitizen, name) for name in names}
     # The course of a group may have become known after its students were added.
     columns["course_id"] = func.coalesce(VoucherCitizen.course_id, VoucherGroup.course_id).label("course_id")
@@ -445,13 +481,13 @@ def _join_stored(db: Session, rows: Mapping[str, Values]) -> int:
         if values["is_ours"]:
             listed[values["name_key"]].append(key)
     pairs = [
-        (row.id, key, _likeness(row, rows[key]))
+        (row.id, key, _likeness(row, rows[key], is_same_file=row.import_batch_id in readings))
         for row in stored.values()
         if row.is_ours and row.row_key not in rows
         for key in listed.get(row.name_key, ())
     ]
     joined: dict[str, int] = {}
-    for level in (SAME_GROUP, SAME_PERSON):
+    for level in (SAME_GROUP, SAME_PERSON, SAME_FILE):
         taken = set(joined.values())
         fitting = [
             (citizen_id, key)
@@ -491,32 +527,56 @@ def _merge(db: Session, doubles: Sequence[tuple[Row[Any], int]]) -> int:
     return len(merged)
 
 
-def _likeness(row: Row[Any], values: Values) -> int:
+def _likeness(row: Row[Any], values: Values, *, is_same_file: bool) -> int:
     """How sure it is that two rows with an equal name key are about one application.
 
     Nothing that both rows know may differ, and the name alone is no proof: the group, the father, the day or
     the course must be the same as well. The course proves little when the groups are different.
+
+    `is_same_file`: this very file has said the last word about the stored row. Then the file has the person
+    for certain, and a number, a day or a course that differs now came from another column.
     """
     old, new = parse_name(row.raw_name), parse_name(values["raw_name"])
     facts = {name: (getattr(row, name), values.get(name)) for name in _FACTS}
     same = {name: a == b for name, (a, b) in facts.items() if a is not None and b is not None}
-    if name_similarity(old, new) < 1 or not same.get("application_no", True):
+    in_doubt = SAME_FILE if is_same_file else UNSURE
+    if name_similarity(old, new) < 1 or not (same.get("application_no", True) or is_same_file):
         return UNSURE
     if same.get("group_id"):
         return SAME_GROUP  # also when the day of the application has been corrected
     if not same.get("added_on", True):
-        return UNSURE
+        return in_doubt
     same_father = bool(old.middle_key and new.middle_key)
     same_course = same.get("course_id", False) and "group_id" not in same
     is_proven = same_father or same.get("added_on", False) or same_course
-    return SAME_PERSON if is_proven and same.get("course_id", True) else UNSURE
+    return SAME_PERSON if is_proven and same.get("course_id", True) else in_doubt
 
 
-def _count_attended(db: Session, missing: Iterable[int], listed: ColumnElement[bool]) -> int:
-    """How many of the people who leave the list have lessons: perhaps only their name was corrected."""
+def _empty_unread_columns(
+    db: Session, rows: Mapping[str, Values], chosen: Collection[str], earlier: History
+) -> None:
+    """A file does not erase what it has no column for, unless the file itself has brought it.
+
+    When nobody else has ever said anything about a row, all of it came from this file, some of it perhaps
+    through a column that was chosen by mistake and is not chosen any more.
+    """
+    empty: Values = {name: None for name, field in _FIELD_OF.items() if field not in chosen}
+    if "phones" in empty:
+        empty["phones"] = []
+    from_this_file = VoucherCitizen.import_batch_id.in_(earlier.readings)
+    for ids in chunked(earlier.only_here if empty else ()):
+        for key in db.scalars(
+            select(VoucherCitizen.row_key).where(VoucherCitizen.id.in_(ids), from_this_file)
+        ):
+            if key in rows:
+                rows[key].update(empty)
+
+
+def _with_lessons(db: Session, listed: ColumnElement[bool], *, active: bool) -> set[int]:
+    """People of the list who have attended lessons, among those who count or among the others."""
     attended = exists().where(Attendance.citizen_id == VoucherCitizen.id)
-    query = select(func.count(VoucherCitizen.id)).where(VoucherCitizen.is_active, listed, attended)
-    return sum(db.scalar(query.where(VoucherCitizen.id.in_(ids))) or 0 for ids in chunked(missing))
+    query = select(VoucherCitizen.id).where(listed, VoucherCitizen.is_active.is_(active), attended)
+    return set(db.scalars(query))
 
 
 def _keep_attended_groups(db: Session, rows: Mapping[str, Values]) -> None:
@@ -526,5 +586,5 @@ def _keep_attended_groups(db: Session, rows: Mapping[str, Values]) -> None:
     )
     for key, group_id in db.execute(select(VoucherCitizen.row_key, VoucherCitizen.group_id).where(attended)):
         values = rows.get(key)
-        if values and values["is_ours"] and values["group_id"] is None:
+        if values and values["is_ours"] and values.get("group_id", group_id) is None:
             values["group_id"] = group_id

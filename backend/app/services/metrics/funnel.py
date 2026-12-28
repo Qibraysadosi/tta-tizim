@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -21,6 +22,7 @@ from app.services.metrics.filters import (
     nothing_arrived,
     share,
 )
+from app.services.metrics.leads import has_answers
 
 
 class Stage(StrEnum):
@@ -41,17 +43,19 @@ CONDITIONS: dict[Stage, ColumnElement[bool]] = {
     Stage.STUDYING: or_(STUDYING, FINISHED),
     Stage.FINISHED: FINISHED,
 }
+# Stages that are only known from the work of the operators, and from the voucher list.
+FROM_OPERATORS = frozenset({Stage.PROCESSED, Stage.KELADI})
 FROM_VOUCHER_LIST = frozenset({Stage.VOUCHER, Stage.STUDYING, Stage.FINISHED})
 
 
 @dataclass(frozen=True, slots=True)
 class StageCount:
-    """Leads at one stage; all four are None when the stage needs a voucher list and none was imported."""
+    """Leads at one stage; all four are None when what the stage is known from was never imported."""
 
     stage: Stage
     count: int | None  # reached this stage or a later one, so the numbers never grow along the funnel
     direct: int | None  # meet the condition of this very stage
-    step_share: float | None  # part of the previous stage; None for the first stage
+    step_share: float | None  # part of the previous stage; None for the first stage and after an unknown one
     total_share: float | None  # part of all leads
 
 
@@ -68,16 +72,25 @@ class FunnelGroup:
 
 def funnel(db: Session, filters: Filters) -> Funnel | None:
     """The six stages for the leads of a period; None when nothing arrived in it."""
-    stages = _stages(db.execute(_count_query(filters)).one(), has_voucher_data(db))
-    return stages if stages[0].count or not nothing_arrived(db, filters) else None
+    row = db.execute(_count_query(filters)).one()
+    if not row.lead_count and nothing_arrived(db, filters):
+        return None
+    return _stages(row, _unknown_stages(db, filters, [row]))
 
 
 def funnel_by(db: Session, filters: Filters, by: GroupBy) -> list[FunnelGroup]:
     """One funnel per course, district or source, to compare them."""
-    is_known = has_voucher_data(db)
-    return [
-        FunnelGroup(row.key, _stages(row, is_known)) for row in db.execute(grouped(_count_query(filters), by))
-    ]
+    rows = db.execute(grouped(_count_query(filters), by)).all()
+    unknown = _unknown_stages(db, filters, rows)
+    return [FunnelGroup(row.key, _stages(row, unknown)) for row in rows]
+
+
+def _unknown_stages(db: Session, filters: Filters, rows: Sequence[Row[Any]]) -> frozenset[Stage]:
+    """Stages whose data are not loaded yet: "nobody got there" would be a guess, not a zero."""
+    has_work = any(row.processed_direct for row in rows) or has_answers(db, filters)
+    return (frozenset() if has_work else FROM_OPERATORS) | (
+        frozenset() if has_voucher_data(db) else FROM_VOUCHER_LIST
+    )
 
 
 def _count_query(filters: Filters) -> Select[Any]:
@@ -90,10 +103,10 @@ def _count_query(filters: Filters) -> Select[Any]:
     return with_voucher(select(*counters).select_from(Lead)).where(*lead_conditions(filters))
 
 
-def _stages(row: Row[Any], has_vouchers: bool) -> Funnel:
+def _stages(row: Row[Any], unknown: frozenset[Stage]) -> Funnel:
     stages: list[StageCount] = []
     for stage in Stage:
-        is_known = has_vouchers or stage not in FROM_VOUCHER_LIST
+        is_known = stage not in unknown
         count = getattr(row, f"{stage}_count") if is_known else None
         direct = getattr(row, f"{stage}_direct") if is_known else None
         step = share(count, stages[-1].count) if stages else None

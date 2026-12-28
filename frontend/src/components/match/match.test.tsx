@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { renderApp } from "@/test-utils";
-import { explainMatch, marksOf, type Match, ruleLabel } from "./explain";
+import { explainMatch, marksOf, type Match, ruleLabel, type Rules } from "./explain";
 import { AnswerBadge, MarkBadges } from "./MatchBadges";
 
 /** An answer without any doubt; the tests change what they are about. */
@@ -17,6 +17,13 @@ const answer = (patch: Partial<Match> = {}): Match => ({
   ...patch,
 });
 
+const rules: Rules = {
+  added_since: "2026-10-01",
+  voucher_since: "2025-07-15",
+  q3_enabled: true,
+  q3_only_incomplete: false,
+};
+
 const notFound = (patch: Partial<Match> = {}) => answer({ is_found: false, rule: null, similarity: null, others: null, ...patch });
 
 describe("why somebody was found", () => {
@@ -31,37 +38,58 @@ describe("why somebody was found", () => {
       "first name and phone",
       { rule: "Q2a", similarity: null },
       [
-        "Faqat ismi ma'lum. Vaucher tizimiga belgilangan sanadan keyin qo'shilganlardan birining ismi ham, telefoni ham mos.",
+        "Faqat ismi ma'lum. Vaucher tizimiga 2026-yil 1-oktabrdan boshlab qo'shilganlardan birining ismi ham, telefoni ham mos.",
       ],
     ],
     [
-      "nobody else has this first name",
-      { rule: "Q2b", similarity: null },
-      ["Faqat ismi ma'lum. Vaucher tizimiga belgilangan sanadan keyin qo'shilganlar orasida shu ismli odam bitta."],
+      "the same phone, and a first name with an ending",
+      { rule: "Q2a", to_check: true, similarity: null },
+      [
+        "Faqat ismi ma'lum. Vaucher tizimiga 2026-yil 1-oktabrdan boshlab qo'shilganlardan birining telefoni mos, ismi esa o'xshash, lekin bir xil emas.",
+      ],
+    ],
+    [
+      "nobody else has this first name, but the phone is another one",
+      { rule: "Q2b", to_check: true, similarity: null, has_same_phone: false },
+      [
+        "Faqat ismi ma'lum. Vaucher tizimiga 2026-yil 1-oktabrdan boshlab qo'shilganlar orasida shu ismli odam bitta.",
+        "Telefoni buni tasdiqlamaydi, shuning uchun bu boshqa odam bo'lishi ham mumkin.",
+      ],
+    ],
+    [
+      "first name, course and phone",
+      { rule: "Q3", similarity: null },
+      ["Tanlangan kursga 2025-yil 15-iyuldan boshlab vaucher olganlar orasida shu ismli odam bor."],
     ],
     [
       "first name and course, one of several people",
-      { rule: "Q3", others: 2 },
+      { rule: "Q3", to_check: true, similarity: null, has_same_phone: false, others: 2 },
       [
-        "Shu ismli odam belgilangan sanadan keyin tanlangan kursga vaucher olgan.",
+        "Tanlangan kursga 2025-yil 15-iyuldan boshlab vaucher olganlar orasida shu ismli odam bor.",
+        "Telefoni buni tasdiqlamaydi, shuning uchun bu boshqa odam bo'lishi ham mumkin.",
         "Yana 2 kishi ham shunday mos keladi, eng yaqini tanlangan.",
       ],
     ],
     [
       "first name and course, but another surname",
-      { rule: "Q3", to_check: true },
-      ["Shu ismli odam belgilangan sanadan keyin tanlangan kursga vaucher olgan, lekin familiyasi boshqa."],
+      { rule: "Q3", to_check: true, similarity: 0.61 },
+      [
+        "Tanlangan kursga 2025-yil 15-iyuldan boshlab vaucher olganlar orasida shu ismli odam bor, lekin familiyasi boshqa.",
+      ],
     ],
   ])("%s", (_, patch, sentences) => {
-    expect(explainMatch(answer(patch))).toEqual(sentences);
+    expect(explainMatch(answer(patch), rules)).toEqual(sentences);
   });
 });
 
 describe("why nobody was found", () => {
   test("every reason of the server has its own sentence", () => {
     const reasons = ["no_name", "several_people", "not_recent", "only_phone", "not_listed"] as const;
-    const texts = reasons.map((reason) => explainMatch(notFound({ reason })));
+    const texts = reasons.map((reason) => explainMatch(notFound({ reason }), rules));
     expect(new Set(texts.flat()).size).toBe(reasons.length);
+    expect(texts[2]).toEqual([
+      "Faqat ismi ma'lum. Shu ismli odamlar vaucher tizimiga 2026-yil 1-oktabrdan oldin qo'shilgan.",
+    ]);
     expect(texts[3]).toEqual([
       "Telefoni vaucher tizimida bor, lekin boshqa ism-familiyada. Faqat telefon mos kelsa, «bor» sanalmaydi.",
     ]);
@@ -69,7 +97,7 @@ describe("why nobody was found", () => {
 
   test("a person who is gone from the latest voucher list is simply not there", () => {
     const gone = notFound({ flags: ["tekshirib_koring", "bir_nechta_nomzod"], others: 1 });
-    expect(explainMatch(gone)).toEqual(["Vaucher tizimida bunday odam topilmadi."]);
+    expect(explainMatch(gone, rules)).toEqual(["Vaucher tizimida bunday odam topilmadi."]);
     expect(marksOf(gone)).toEqual([]);
   });
 });

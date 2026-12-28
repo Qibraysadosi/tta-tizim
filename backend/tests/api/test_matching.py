@@ -8,10 +8,11 @@ import pytest
 from sqlalchemy.orm import Session
 
 from app.models import SheetEnrollment
+from app.services.app_settings import save_section
 from app.services.normalize import parse_name
 from tests.api.conftest import Panel
 from tests.api.world import World, refresh
-from tests.factories import make_lead, phone
+from tests.factories import make_citizen, make_lead, phone, tashkent
 
 
 def _ids(panel: Panel, **params: Any) -> list[int]:
@@ -23,6 +24,7 @@ def test_answers_of_a_period(rahbar: Panel, world: World) -> None:
     assert (page["total"], page["page"], page["page_size"]) == (7, 1, 50)
     assert page["counts"] == {
         "total": 7,
+        "several": 0,
         "found": 4,  # dilnoza, vali, again, nodira
         "not_found": 3,
         "to_check": 1,  # nodira: another surname
@@ -46,6 +48,34 @@ def test_answers_of_a_period(rahbar: Panel, world: World) -> None:
         world.vali: (True, False, "Q1", None),
         world.dilnoza: (True, False, "Q1", None),
     }
+
+
+def test_the_dates_and_switches_of_the_rules(db: Session, rahbar: Panel, world: World) -> None:
+    """The explanations on the page name the dates that the owner has set."""
+    usual = {
+        "added_since": "2026-08-01",
+        "voucher_since": "2026-07-15",
+        "q3_enabled": True,
+        "q3_only_incomplete": False,
+    }
+    assert rahbar.get("/matching")["rules"] == usual
+    assert rahbar.get(f"/leads/{world.vali}")["rules"] == usual
+    save_section(db, "matching", {"added_since": "2026-10-01", "q3_enabled": False})
+    db.commit()
+    changed = {**usual, "added_since": "2026-10-01", "q3_enabled": False}
+    assert rahbar.get("/matching", subject="sheet")["rules"] == changed
+    assert rahbar.get(f"/leads/{world.vali}")["rules"] == changed
+
+
+def test_several_candidates_are_counted_apart(db: Session, rahbar: Panel, world: World) -> None:
+    """Found and not marked for checking, but one of two namesakes: that is no certain "bor"."""
+    for name in ("Алиева Гули", "Алиева Гули"):
+        make_citizen(db, name, course_id=world.massaj)
+    make_lead(db, "Aliyeva Guli", received_at=tashkent("2026-12-22", "13:00"), course_id=world.massaj)
+    refresh(db)
+    counts = rahbar.get("/matching", course_id=world.massaj)["counts"]
+    # dilnoza, nodira (to be checked), guli (one of two); malika is not there
+    assert (counts["total"], counts["found"], counts["to_check"], counts["several"]) == (4, 3, 1, 1)
 
 
 def test_a_line_of_the_table(rahbar: Panel, world: World) -> None:
@@ -95,7 +125,7 @@ def test_without_a_voucher_list_there_are_no_answers(db: Session, rahbar: Panel)
     refresh(db)
     page = rahbar.get("/matching")
     assert [(row["id"], row["match"]) for row in page["items"]] == [(lead.id, None)]
-    unknown = dict.fromkeys(("found", "not_found", "to_check", "rules"))
+    unknown = dict.fromkeys(("found", "not_found", "to_check", "several", "rules"))
     assert page["counts"] == {"total": 1, **unknown}
     for params in ({"result": "found"}, {"result": "not_found"}, {"result": "check"}, {"rule": "Q1"}):
         assert rahbar.get("/matching", **params)["total"] == 0
@@ -147,14 +177,12 @@ def test_rows_of_the_sheet(rahbar: Panel, world: World, sheet: dict[str, int]) -
         "total": 3,
         "found": 2,
         "not_found": 1,
-        "to_check": 0,
-        "rules": {
-            "Q1": 1,
-            "Q2a": 0,
-            "Q2b": 0,
-            "Q3": 1,
-        },  # Nodira gave no surname, so nothing has to be checked
+        "to_check": 1,
+        "several": 0,
+        "rules": {"Q1": 1, "Q2a": 0, "Q2b": 0, "Q3": 1},
     }
+    # Nodira gave no surname and has another phone: her first name and the course alone prove little.
+    assert [row["match"]["to_check"] for row in page["items"]] == [False, True, False]
     first = page["items"][0]
     assert (first["received_at"], first["match"]["is_found"]) == (None, True)
     assert first["place"] == {"sheet_name": "Avgust", "row_number": 2, "note": "vaucheri bor, 00 000 00 32"}

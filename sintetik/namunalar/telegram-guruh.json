@@ -4965,6 +4965,24 @@
   {
    "id": 5200,
    "type": "message",
+   "date": "2026-12-16T15:16:00",
+   "date_unixtime": "1797416160",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "008896870 dan yozishdi, lekin ismini ham, nimaga qiziqqanini ham aytmadi, telefonini keyin yoqarkan",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "008896870 dan yozishdi, lekin ismini ham, nimaga qiziqqanini ham aytmadi, telefonini keyin yoqarkan"
+    }
+   ]
+  },
+  {
+   "id": 5201,
+   "type": "message",
    "date": "2026-12-16T20:54:29",
    "date_unixtime": "1797436469",
    "from": "TA lidlar (sintetik)",
@@ -4995,7 +5013,7 @@
    ]
   },
   {
-   "id": 5201,
+   "id": 5202,
    "type": "message",
    "date": "2026-12-17T11:10:31",
    "date_unixtime": "1797487831",
@@ -5027,11 +5045,11 @@
    ]
   },
   {
-   "id": 5202,
+   "id": 5203,
    "type": "message",
    "date": "2026-12-17T11:24:26",
    "date_unixtime": "1797488666",
-   "reply_to_message_id": 5201,
+   "reply_to_message_id": 5202,
    "from": "Kamola",
    "from_id": "user7000000007",
    "text": "band, keyin qilaman",
@@ -5043,7 +5061,25 @@
    ]
   },
   {
-   "id": 5203,
+   "id": 5204,
+   "type": "message",
+   "date": "2026-12-17T13:06:34",
+   "date_unixtime": "1797494794",
+   "from": "TA lidlar (sintetik)",
+   "from_id": "channel1000000001",
+   "forwarded_from": "TA lidlar (sintetik)",
+   "forwarded_from_id": "channel1000000001",
+   "saved_from": "TA lidlar (sintetik)",
+   "text": "YANGI ARIZA\n\nMa'lumot kelmadi, saytdagi formani tekshiring",
+   "text_entities": [
+    {
+     "type": "plain",
+     "text": "YANGI ARIZA\n\nMa'lumot kelmadi, saytdagi formani tekshiring"
+    }
+   ]
+  },
+  {
+   "id": 5205,
    "type": "message",
    "date": "2026-12-17T15:02:38",
    "date_unixtime": "1797501758",
@@ -5075,11 +5111,11 @@
    ]
   },
   {
-   "id": 5204,
+   "id": 5206,
    "type": "message",
    "date": "2026-12-17T15:08:05",
    "date_unixtime": "1797502085",
-   "reply_to_message_id": 5203,
+   "reply_to_message_id": 5205,
    "from": "Aziza",
    "from_id": "user7000000001",
    "text": "band, keyin qilaman",
@@ -5091,7 +5127,7 @@
    ]
   },
   {
-   "id": 5205,
+   "id": 5207,
    "type": "message",
    "date": "2026-12-17T18:11:09",
    "date_unixtime": "1797513069",
@@ -5123,11 +5159,11 @@
    ]
   },
   {
-   "id": 5206,
+   "id": 5208,
    "type": "message",
    "date": "2026-12-18T09:22:20",
    "date_unixtime": "1797567740",
-   "reply_to_message_id": 5205,
+   "reply_to_message_id": 5207,
    "from": "Sevara",
    "from_id": "user7000000009",
    "text": "bugun 15:00 da keladi",
@@ -5139,7 +5175,7 @@
    ]
   },
   {
-   "id": 5207,
+   "id": 5209,
    "type": "message",
    "date": "2026-12-18T11:24:01",
    "date_unixtime": "1797575041",
@@ -5171,7 +5207,7 @@
    ]
   },
   {
-   "id": 5208,
+   "id": 5210,
    "type": "message",
    "date": "2026-12-18T15:12:54",
    "date_unixtime": "1797588774",
@@ -5203,11 +5239,11 @@
    ]
   },
   {
-   "id": 5209,
+   "id": 5211,
    "type": "message",
    "date": "2026-12-18T15:28:09",
    "date_unixtime": "1797589689",
-   "reply_to_message_id": 5208,
+   "reply_to_message_id": 5210,
    "from": "Sardor",
    "from_id": "user7000000003",
    "text": "ko'tarmadi",
@@ -5219,7 +5255,7 @@
    ]
   },
   {
-   "id": 5210,
+   "id": 5212,
    "type": "message",
    "date": "2026-12-18T20:19:54",
    "date_unixtime": "1797607194",
@@ -5237,11 +5273,11 @@
    ]
   },
   {
-   "id": 5211,
+   "id": 5213,
    "type": "message",
    "date": "2026-12-19T15:28:09",
    "date_unixtime": "1797676089",
-   "reply_to_message_id": 5208,
+   "reply_to_message_id": 5210,
    "from": "Sardor",
    "from_id": "user7000000003",
    "text": "boshqa joyda o'qiyapti",
@@ -5253,7 +5289,7 @@
    ]
   },
   {
-   "id": 5212,
+   "id": 5214,
    "type": "message",
    "date": "2026-12-19T18:04:58",
    "date_unixtime": "1797685498",
@@ -5271,7 +5307,7 @@
    ]
   },
   {
-   "id": 5213,
+   "id": 5215,
    "type": "message",
    "date": "2026-12-19T18:14:09",
    "date_unixtime": "1797686049",
@@ -5289,7 +5325,7 @@
    ]
   },
   {
-   "id": 5214,
+   "id": 5216,
    "type": "message",
    "date": "2026-12-20T07:12:02",
    "date_unixtime": "1797732722",
@@ -5307,7 +5343,7 @@
    ]
   },
   {
-   "id": 5215,
+   "id": 5217,
    "type": "message",
    "date": "2026-12-20T11:37:14",
    "date_unixtime": "1797748634",

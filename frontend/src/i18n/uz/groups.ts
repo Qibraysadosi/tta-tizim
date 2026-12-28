@@ -1,9 +1,11 @@
 /** Page «Guruhlar va davomat» and the page of one group: every key starts with "groups.". */
 export const groups = {
-  // Four lists, one at a time
+  // The lists, one at a time
   "groups.lists": "Qaysi ro'yxatni ko'rsatish",
   "groups.list.active": "O'qiyotgan guruhlar",
   "groups.list.finished": "Tugagan guruhlar",
+  // The group has not begun, or nobody has uploaded its attendance: the panel cannot tell which
+  "groups.list.unknown": "Davomati yo'q",
   "groups.list.not_admitted": "Imtihonga qo'yilmaydi",
   "groups.list.at_risk": "Xavf ostida",
 
@@ -51,6 +53,7 @@ export const groups = {
   "groups.filter.all_groups": "Eski guruhlar ham",
   "groups.none.active": "Hozir o'qiyotgan guruh yo'q",
   "groups.none.finished": "Hali tugagan guruh yo'q",
+  "groups.none.unknown": "Hamma guruhning davomati yuklangan",
   "groups.none.not_admitted": "Hammaning soati yetarli",
   "groups.none.at_risk": "Xavf ostida hech kim yo'q",
 

@@ -39,6 +39,18 @@ const importIdOf = (page: Page) => Number(new URL(page.url()).pathname.split("/"
 /** The running import is asked for every two seconds; the demo server needs a moment for a small file. */
 const DONE = { timeout: 30_000 };
 
+/** Says "yes" once more when the panel asks: people whom other tests have left in the database are not in this list. */
+async function confirmWholeList(page: Page) {
+  const updated = page.getByRole("heading", { name: "«Kursga yozilganlar» yangilandi" });
+  const really = page.getByRole("heading", { name: "Bu to'liq ro'yxatmi?" });
+  await expect(updated.or(really)).toBeVisible(DONE);
+  if (await really.isVisible()) {
+    await page.getByLabel("Ha, to'liq ro'yxat").check();
+    await page.getByRole("button", { name: "Importni boshlash" }).click();
+  }
+  await expect(updated).toBeVisible(DONE);
+}
+
 test("a table with unknown columns goes through the wizard and ends with a result in words", async ({ page }) => {
   const api = await signIn(page, "admin");
   await page.goto("/import");
@@ -87,10 +99,54 @@ test("a table with unknown columns goes through the wizard and ends with a resul
   expect(batch).toMatchObject({ kind: "sheet", status: "done", rows_new: 3, rows_total: 3 });
   await expect(page.getByText("3 ta qator o'qildi")).toBeVisible();
   await expect(page.getByText("1 ta qatorning kursi lug'atda topilmadi.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Kurslarni biriktirish" })).toHaveAttribute(
-    "href",
-    /^\/sozlamalar\/tanilmaganlar/,
+  const fix = page.getByRole("link", { name: "Kurslarni biriktirish" });
+  await expect(fix).toHaveAttribute("href", /^\/sozlamalar\/tanilmaganlar/);
+  // Large enough for a thumb
+  if (isPhone()) expect((await fix.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  // One "back" leaves the import: the steps that are answered already are not in the way.
+  await page.goBack();
+  await expect(page).toHaveURL(/\/import$/);
+});
+
+test("a wrong column is put right from the result, and nobody of the wrong reading stays in the count", async ({ page }) => {
+  const api = await signIn(page, "admin");
+  const people = [1, 2, 3].map((number) => ({ ...person(200 + number), parent: person(300 + number).phone }));
+  await page.goto("/import");
+  await choose(
+    page,
+    file(
+      `ikki-raqam-${seed}.csv`,
+      `F.I.Sh.,Telefon raqami,Tanlagan kursi,Onasining raqami,Belgi ${seed}\n${people
+        .map(({ name, phone, parent }) => `${name},${phone},Massaj,${parent},`)
+        .join("\n")}\n`,
+    ),
   );
+  const answer = async (column: string) => {
+    await expect(page.getByRole("heading", { name: "Qaysi ustun nima?" })).toBeVisible(DONE);
+    await page.getByLabel("Telefon").selectOption({ label: column });
+    await page.getByRole("button", { name: "Keyingisi" }).click();
+    await page.getByLabel("Yo'q, faqat bir qismi").check();
+    await page.getByRole("button", { name: "Importni boshlash" }).click();
+    await expect(page.getByRole("heading", { name: "«Kursga yozilganlar» yangilandi" })).toBeVisible(DONE);
+    return api.get<Batch & { summary: Record<string, unknown> }>(`/api/imports/${importIdOf(page)}`);
+  };
+  const wrong = await answer("Onasining raqami");
+  expect(wrong.rows_new).toBe(3);
+  await expect(page.getByText("Fayl ro'yxatning bir qismi deb o'qildi.")).toBeVisible();
+
+  // The file is still in the memory of the tab: nobody has to look for it again.
+  await page.getByRole("button", { name: "Ustunlarni qayta moslash" }).click();
+  await expect(page).not.toHaveURL(new RegExp(`/import/${wrong.id}\\b`), DONE);
+  const right = await answer("Telefon raqami");
+  expect(right).toMatchObject({ rows_new: 3, summary: { taken_back: 3 } });
+  await expect(
+    page.getByText("Shu fayl avval noto'g'ri ustun bilan yuklanganda kirgan 3 ta qator endi hisobdan chiqdi."),
+  ).toBeVisible();
+
+  // The other answer that is remembered: the button beside it leads straight to its question.
+  await page.getByRole("button", { name: "Javobni o'zgartirish" }).click();
+  await expect(page).toHaveURL(/step=questions/, DONE);
+  await expect(page.getByLabel("Ha, to'liq ro'yxat")).toBeVisible();
 });
 
 test("the same file is recognised, and can be imported once more all the same", async ({ page }) => {
@@ -141,15 +197,7 @@ test("a later file that lacks many people raises a question before anybody is dr
   await expect(page.getByText(/^Bittasini tanlang/)).toBeVisible();
   await page.getByLabel("Ha, to'liq ro'yxat").check();
   await page.getByRole("button", { name: "Importni boshlash" }).click();
-  // The people whom other tests have left in the database are not in this list: the panel names them and asks again.
-  const updated = page.getByRole("heading", { name: "«Kursga yozilganlar» yangilandi" });
-  const really = page.getByRole("heading", { name: "Bu to'liq ro'yxatmi?" });
-  await expect(updated.or(really)).toBeVisible(DONE);
-  if (await really.isVisible()) {
-    await page.getByLabel("Ha, to'liq ro'yxat").check();
-    await page.getByRole("button", { name: "Importni boshlash" }).click();
-  }
-  await expect(updated).toBeVisible(DONE);
+  await confirmWholeList(page);
 
   await page.goto("/import");
   await choose(page, list(`bir-qismi-${seed}.csv`, people.slice(0, 2)));
@@ -197,7 +245,7 @@ test("texts of a status get their meaning in the wizard; a later file asks only 
   await finish();
   const batch = await api.get<Batch & { summary: Record<string, unknown> }>(`/api/imports/${importIdOf(page)}`);
   expect(batch).toMatchObject({ kind: "voucher", rows_new: 2, summary: { ours: 2, unknown_statuses: 0, left_out: 0 } });
-  await expect(page.getByText("2 tasi bizning fuqarolar.")).toBeVisible();
+  await expect(page.getByText("2 kishi bizning markazga yozilgan.")).toBeVisible();
 
   // The columns are known now, so the next file goes straight to the text that nobody has explained yet.
   await page.goto("/import");
@@ -281,6 +329,7 @@ test("shows how old each source is and where its file comes from", async ({ page
   const vouchers = freshness.find(({ kind }) => kind === "voucher");
   const row = page.getByRole("button", { name: /^Vaucher ro'yxati/ });
   await expect(row).toContainText(`har ${vouchers?.limit_days ?? 0} kunda yangilang`);
+  await expect(row).toContainText(/yuklangan \d+-[a-z]+, oxirgi ariza \d+-[a-z]+/);
   await row.click();
   const guide = page.getByRole("dialog", { name: "Vaucher ro'yxati" });
   await expect(guide.getByRole("listitem")).toHaveCount(3);
@@ -328,7 +377,7 @@ test.describe("pictures", () => {
     await page.getByRole("button", { name: "Keyingisi" }).click();
     await page.getByLabel("Ha, to'liq ro'yxat").check();
     await page.getByRole("button", { name: "Importni boshlash" }).click();
-    await expect(page.getByRole("heading", { name: "«Kursga yozilganlar» yangilandi" })).toBeVisible(DONE);
+    await confirmWholeList(page);
     await saveScreenshot(page, "11-import-natija");
 
     await page.goto("/import");

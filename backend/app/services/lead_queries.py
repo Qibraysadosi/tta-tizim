@@ -11,7 +11,7 @@ import re
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
 from sqlalchemy import ColumnElement, Select, String, cast, exists, false, func, not_, or_, select
@@ -52,13 +52,14 @@ from app.schemas.matching import (
     MatchOut,
     MatchPage,
     MatchRow,
+    MatchRules,
     MatchSearch,
     MatchSubject,
     SheetPlace,
 )
 from app.schemas.operators import OperatorDay, OperatorDays
-from app.services.app_settings import AppSettings
-from app.services.metrics.coverage import IN_VOUCHER, TO_CHECK, has_voucher_data, with_voucher
+from app.services.app_settings import AppSettings, MatchingSettings
+from app.services.metrics.coverage import IN_VOUCHER, SEVERAL, TO_CHECK, has_voucher_data, with_voucher
 from app.services.metrics.filters import (
     COUNTED_EVENT,
     RECOGNIZED,
@@ -67,10 +68,10 @@ from app.services.metrics.filters import (
     event_conditions,
     lead_conditions,
 )
-from app.services.metrics.leads import data_as_of
+from app.services.metrics.leads import Waiting, data_reach
 from app.services.metrics.operators import work_pairs
 from app.services.normalize import fold_word, mask_phone, normalize_phone, to_latin
-from app.services.worktime import neglect_cutoff, work_seconds
+from app.services.worktime import work_seconds
 
 EXCERPT = 120  # characters of a card without a name
 
@@ -141,10 +142,11 @@ _DATE = r"(?<!\d)(?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-](?:19|20)\d
 # What people and phones put between digits: punctuation, dashes, invisible marks, parts of emoji digits. But
 # not a comma or a colon, which separate other things: "10:30, 25.12".
 _BETWEEN = (
-    r"[\s().+/\\_*\u00ad\u200b-\u200f\u2010-\u2015\u202a-\u202e\u2060-\u2069\u20e3\u2212\ufe00-\ufe0f-]"
+    r"[\s().+/\\_*\u00ad\u200b-\u200f\u2010-\u2015\u202a-\u202e\u2060-\u2069\u20e3\u2212\ufe00-\ufe0f\ufeff-]"
 )
+_WITH_COMMAS = r"(?<!\d)(?:998, ?)?\d\d, ?\d{3}, ?\d\d, ?\d\d(?!\d)"  # "00,111,22,33": the groups of a phone
 # Seven digits are a number without the code of the operator.
-_NUMBER = re.compile(rf"(?P<date>{_DATE})|\d(?:{_BETWEEN}{{0,4}}\d){{6,}}")
+_NUMBER = re.compile(rf"(?P<date>{_DATE})|{_WITH_COMMAS}|\d(?:{_BETWEEN}{{0,4}}\d){{6,}}")
 
 
 def hide_phones(text: str) -> str:
@@ -204,22 +206,6 @@ def _phone_is(e164: str | None, person: type[Lead] | type[SheetEnrollment]) -> C
 
 
 # ------------------------------------------------------------------------------------------------------ leads
-@dataclass(frozen=True, slots=True)
-class _Waiting:
-    """How long untouched leads have been waiting (the rule itself: `metrics.leads.neglected_leads`)."""
-
-    as_of: datetime
-    neglected_since: datetime  # what arrived later is not neglected yet
-
-    @classmethod
-    def load(cls, db: Session, settings: AppSettings) -> _Waiting | None:
-        """None for an empty database."""
-        as_of = data_as_of(db)
-        if as_of is None:
-            return None
-        return cls(as_of, neglect_cutoff(as_of, settings.leads.neglect_hours, settings.work))
-
-
 def find_leads(
     db: Session,
     filters: Filters,
@@ -230,9 +216,15 @@ def find_leads(
     full_phones: bool,
 ) -> LeadPage:
     """One page of the leads that fit the filters and the search, newest first."""
-    view, waiting = View.load(db, full_phones=full_phones), _Waiting.load(db, settings)
-    conditions = _search_conditions(filters, search, view, waiting)
-    total = db.scalar(with_voucher(select(func.count()).select_from(Lead)).where(*conditions)) or 0
+    view, waiting = View.load(db, full_phones=full_phones), Waiting.of(data_reach(db), settings)
+
+    def count(*conditions: ColumnElement[bool]) -> int:
+        return db.scalar(with_voucher(select(func.count()).select_from(Lead)).where(*conditions)) or 0
+
+    conditions, unknown = _search_conditions(filters, search, view, waiting), 0
+    if search.neglected and waiting:
+        others = search.model_copy(update={"neglected": None})
+        unknown = count(*_search_conditions(filters, others, view, waiting), waiting.is_unknown())
     query = (
         with_voucher(select(Lead, FOUND, CHECK).select_from(Lead))
         .where(*conditions)
@@ -246,15 +238,16 @@ def find_leads(
             _lead_row(lead, is_found, to_check, view, waiting, settings)
             for lead, is_found, to_check in db.execute(query)
         ],
-        total=total,
+        total=count(*conditions),
         page=paging.page,
         page_size=paging.page_size,
         as_of=waiting.as_of if waiting else None,
+        unknown=unknown,
     )
 
 
 def _search_conditions(
-    filters: Filters, search: LeadSearch, view: View, waiting: _Waiting | None
+    filters: Filters, search: LeadSearch, view: View, waiting: Waiting | None
 ) -> list[ColumnElement[bool]]:
     conditions = lead_conditions(filters, with_unrecognized=search.unrecognized)
     if search.by == PeriodOf.WORK:
@@ -266,9 +259,7 @@ def _search_conditions(
         without = Lead.current_status.is_(None) if "none" in search.status else false()
         conditions.append(or_(Lead.current_status.in_(codes), without))
     if search.neglected is not None:
-        is_neglected = (
-            (Lead.events_count == 0) & (Lead.received_at <= waiting.neglected_since) if waiting else false()
-        )
+        is_neglected = waiting.is_neglected() if waiting else false()
         conditions.append(is_neglected if search.neglected else not_(is_neglected))
     if search.duplicates is not None:
         is_first = Lead.duplicate_of_id.is_(None)
@@ -284,10 +275,12 @@ def _lead_row(
     is_found: bool,
     to_check: bool,
     view: View,
-    waiting: _Waiting | None,
+    waiting: Waiting | None,
     settings: AppSettings,
 ) -> LeadRow:
-    untouched = waiting if _is_lead(lead) and not lead.events_count else None
+    # Who came after the last answers that are loaded may have been answered long ago.
+    is_known = waiting is not None and lead.received_at <= waiting.as_of
+    untouched = waiting if is_known and _is_lead(lead) and not lead.events_count else None
     phone = next((phone for phone in lead.phones if phone.is_primary), next(iter(lead.phones), None))
     return LeadRow(
         id=lead.id,
@@ -306,7 +299,7 @@ def _lead_row(
         operator=view.operators.get(lead.status_operator_id) or view.operators.get(lead.responder_id),
         comments=lead.comments_count,
         is_processed=lead.events_count > 0,
-        is_neglected=untouched is not None and lead.received_at <= untouched.neglected_since,
+        is_neglected=untouched is not None and lead.received_at <= untouched.neglected_until,
         waiting_sec=work_seconds(lead.received_at, untouched.as_of, settings.work) if untouched else None,
         is_duplicate=lead.duplicate_of_id is not None,
         in_voucher=is_found if _is_lead(lead) and view.has_vouchers else None,
@@ -332,8 +325,9 @@ def lead_detail(
         raise ApiError(404, "not_found")
     lead, is_found, to_check, match = row._tuple()
     view = View.load(db, full_phones=full_phones)
+    waiting = Waiting.of(data_reach(db), settings)
     return LeadDetail(
-        lead=_lead_row(lead, is_found, to_check, view, _Waiting.load(db, settings), settings),
+        lead=_lead_row(lead, is_found, to_check, view, waiting, settings),
         raw_text=view.text(lead.raw_text),
         parse_state=lead.parse_state,
         phones=[
@@ -349,8 +343,10 @@ def lead_detail(
         first_response_sec=lead.first_response_sec,
         first_response_work_sec=lead.first_response_work_sec,
         events=[_event(event, view) for event in lead.events],
+        is_work_known=waiting is not None and lead.received_at <= waiting.as_of,
         other_applications=_other_applications(db, lead, operator_id, view),
         match=_match(match, is_found, to_check, view) if _is_lead(lead) else None,
+        rules=MatchRules.model_validate(settings.matching),
     )
 
 
@@ -409,7 +405,13 @@ def _courses(ids: Sequence[int | None], view: View) -> list[Named]:
 
 # --------------------------------------------------------------------------------------------- matching table
 def find_matches(
-    db: Session, filters: Filters, search: MatchSearch, paging: PageQuery, *, full_phones: bool
+    db: Session,
+    filters: Filters,
+    search: MatchSearch,
+    settings: MatchingSettings,
+    paging: PageQuery,
+    *,
+    full_phones: bool,
 ) -> MatchPage:
     """One page of the table "is this person in the voucher system?", with the numbers of every answer.
 
@@ -438,6 +440,7 @@ def find_matches(
         page=paging.page,
         page_size=paging.page_size,
         counts=_match_counts(db, search.subject, everybody, view),
+        rules=MatchRules.model_validate(settings),
     )
 
 
@@ -482,16 +485,20 @@ def _match_counts(
         func.count().label("total"),
         func.count().filter(FOUND).label("found"),
         func.count().filter(CHECK).label("to_check"),
+        func.count().filter(SEVERAL).label("several"),
         *(func.count().filter(FOUND, Match.rule == rule).label(rule.name) for rule in MatchRule),
     ]
     row = db.execute(_with_match(select(*counters), subject).where(*everybody)).one()
     if not view.has_vouchers:
-        return MatchCounts(total=row.total, found=None, not_found=None, to_check=None, rules=None)
+        return MatchCounts(
+            total=row.total, found=None, not_found=None, to_check=None, several=None, rules=None
+        )
     return MatchCounts(
         total=row.total,
         found=row.found,
         not_found=row.total - row.found,
         to_check=row.to_check,
+        several=row.several,
         rules={rule: getattr(row, rule.name) for rule in MatchRule},
     )
 

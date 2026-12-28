@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -45,7 +45,12 @@ from app.services.leads_writer import EventDraft, LeadDraft, LeadWriter, Outcome
 CHUNK = 1000  # messages that are processed and written together
 COPY_DELAY = timedelta(minutes=5)  # a copy with the same text is at most this far away from its post
 SAME_MOMENT = timedelta(seconds=10)  # when the text was edited in between, the times must be this close
-SAMPLE = 500  # posts that show whether a chat of a whole account is about leads
+AT_ONCE = timedelta(seconds=1)  # the pictures of an album are separate messages of one moment
+# Whether a chat is about leads is seen from its first posts and then from every tenth one: a channel may have
+# served another purpose in its first months.
+SAMPLE, SAMPLE_STEP = 50, 10
+MIN_JUDGED = 10  # cards; with fewer of them a single chat is never refused
+MIN_REPEATED = 3  # new cards with the same unknown label; what stands in fewer may be somebody's name
 MAX_CHAT_ID, MAX_TITLE = 20, 200  # characters
 PRIVATE_CHATS = ("personal_chat", "bot_chat", "saved_messages", "replies", "verification_codes")
 
@@ -58,8 +63,11 @@ class ChatInfo:
     name: str = ""
     type: str = ""
     messages: int = 0
-    posts: int = 0  # examined messages that would be cards if the chat was about leads
+    seen: int = 0  # messages that would be cards if the chat was about leads
+    posts: int = 0  # the examined ones among them
     cards: int = 0  # how many of them are cards
+    named: int = 0  # how many of these name a person behind a label ("Ism: …")
+    phones: set[str] = field(default_factory=set)  # all of the cards
     last_at: datetime | None = None  # the latest moment in the file: the export is not older than this
 
     @property
@@ -72,17 +80,33 @@ class ChatInfo:
 
     @property
     def is_about_leads(self) -> bool:
-        """At least half of the posts are lead cards; a news channel prints a phone number only at times."""
-        return not self.is_private and 0 < self.posts <= self.cards * 2
+        """Is this one of the chats to take from a whole account? At least half of its posts are cards, many
+        of them say who the person is, and the people are different ones. Adverts of courses look like cards,
+        too, but all of them have the same phone; those of vacancies name nobody."""
+        is_full = 0 < self.posts <= min(self.cards * 2, self.named * 4)
+        return not self.is_private and is_full and self.cards <= len(self.phones) * 2
 
-    def examine(self, message: Message, formats: CardFormats | None) -> None:
-        """Note how fresh the chat is; with `formats` also whether its posts look like lead cards."""
+    @property
+    def is_advertising(self) -> bool:
+        """The same phone in card after card, and hardly a name: the public channel of the centre. A new
+        channel may begin with a few tests of the bot, but these say who has sent them."""
+        return self.cards >= max(MIN_JUDGED, len(self.phones) * 4, self.named * 4)
+
+    def examine(self, message: Message, formats: CardFormats) -> None:
+        """Note how fresh the chat is and whether its posts look like lead cards."""
         moments = (person.at for reaction in message.reactions for person in reaction.people)
         self.last_at = max(filter(None, (self.last_at, message.at, message.edited_at, *moments)))
-        if formats and self.posts < SAMPLE and message.text and (self.is_channel or message.is_copy):
-            card = parse_card(message.text, formats)
-            self.posts += 1
-            self.cards += card.state == ParseState.OK and bool(card.phones)
+        if self.is_private or not message.text or not (self.is_channel or message.is_copy):
+            return
+        self.seen += 1
+        if self.seen > SAMPLE and self.seen % SAMPLE_STEP:
+            return
+        card = parse_card(message.text, formats)
+        self.posts += 1
+        if card.state == ParseState.OK and card.phones:
+            self.cards += 1
+            self.named += bool(card.raw_name) and not card.name_guessed
+            self.phones.update(phone.e164 or phone.raw for phone in card.phones)
 
 
 def scan(path: Path, name: str | None, formats: CardFormats) -> dict[int, ChatInfo]:
@@ -98,9 +122,7 @@ def scan(path: Path, name: str | None, formats: CardFormats) -> dict[int, ChatIn
                 chat = chats[number]
                 chat.messages += 1
                 try:
-                    # Whoever exports a single chat has already chosen it, so only accounts are judged.
-                    is_judged = number > 0 and not chat.is_private
-                    chat.examine(read_message(value), formats if is_judged else None)
+                    chat.examine(read_message(value), formats)
                 except BadMessage:
                     continue  # reported by the second pass
     return {number: chat for number, chat in chats.items() if chat.id}
@@ -113,8 +135,13 @@ class TelegramImporter:
         documents = {name: scan(ctx.path, name, ctx.settings.cards) for name in document_names(ctx.path)}
         if not any(documents.values()):
             raise ImportFailed("telegram_not_export")
-        if any(0 in chats and chats[0].is_private for chats in documents.values()):
+        # Whoever exports a single chat has chosen it. Only what cannot be right is refused: there is no way
+        # to take back the leads that an import has made out of adverts.
+        single = [chats[0] for chats in documents.values() if 0 in chats]
+        if any(chat.is_private for chat in single):
             raise ImportFailed("telegram_private_chat")
+        if any(chat.is_advertising for chat in single):
+            raise ImportFailed("telegram_no_cards")
         job = _Job(ctx)
         for name, chats in documents.items():
             chosen = {
@@ -160,6 +187,19 @@ class _Job:
         self.reactions: Counter[str] = Counter()
         self.skipped: Counter[str] = Counter()
         self.unknown_emoji: Counter[str] = Counter()
+        self.missing: Counter[str] = Counter()
+        self.unknown_labels: Counter[str] = Counter()
+        self.other_people = 0
+
+    def examine_new(self, card: ParsedCard) -> None:
+        """Remember what a new card does not tell. Most likely it stands behind a label that is not in the
+        settings, so these are counted, too: the user can add the word there."""
+        fields = {"course": card.raw_course, "district": card.raw_district}
+        missing = [name for name, value in fields.items() if not value]
+        self.missing.update(missing)
+        if missing:
+            self.unknown_labels.update({" ".join(label.split()) for label, _ in card.unknown})
+        self.other_people += card.people - 1
 
     def count(self, outcome: Outcome) -> None:
         """Every message of the file is one row of the import history."""
@@ -188,6 +228,13 @@ class _Job:
             "reactions": _plain(self.reactions),
             "skipped": _plain(self.skipped),
             "unknown_emoji": _plain(self.unknown_emoji),
+            "missing": _plain(self.missing),
+            "unknown_labels": {
+                label: number
+                for label, number in _plain(self.unknown_labels).items()
+                if number >= MIN_REPEATED
+            },
+            "other_people": self.other_people,
         }
 
 
@@ -287,8 +334,11 @@ class _ChatImport:
         # One damaged date in the future must not make all later exports look old.
         self.seen_at = min(chat.last_at or utc_now(), utc_now())
         last_at = self.seen_at.isoformat() if chat.last_at else ""
-        # An export older than what is already known may add rows, but it must not turn the clock back.
+        # An export older than what is already known may add rows, but it must not turn the clock back. An
+        # archive may hold several exports of one chat, in any order.
         self.is_fresh = last_at >= job.last_seen.get(chat.id, "")
+        job.last_seen[chat.id] = max(last_at, job.last_seen.get(chat.id, ""))
+        self.answered: dict[tuple[str, str], datetime] = {}  # (lead, person) -> time of the last answer
         job.chats.append(
             {
                 "id": chat.id,
@@ -323,7 +373,9 @@ class _ChatImport:
     def _readable_messages(self) -> Iterator[Message]:
         for position, raw in self.buffer:
             try:
-                yield read_message(raw)
+                message = read_message(raw)
+                # Inside the channel nothing is a copy: a lead that is forwarded there again is a new post.
+                yield replace(message, is_copy=message.is_copy and not self.chat.is_channel)
             except UnsupportedMessage:
                 self.job.skip("unsupported")
             except BadMessage as error:
@@ -332,16 +384,20 @@ class _ChatImport:
     def _external_id(self, message_id: int) -> str:
         return f"tg:{self.chat.id}:{message_id}"
 
+    def _is_source(self, message: Message) -> bool:
+        """Leads come from the channel; in the group these are the copies made by Telegram."""
+        return self.chat.is_channel or message.is_copy
+
     # ---------------------------------------------------------------------------------------------- leads
     def _card(self, message: Message) -> ParsedCard | None:
         """The card in a message, or None when the message is not a lead.
 
-        Leads come from the channel; in the group these are the copies made by Telegram. A post of theirs is
-        a lead when any field was recognised, or when it looks like a card that the parser does not
-        understand: then it goes to the "tanilmadi" list. Other messages of the group are ordinary talk,
-        except a complete card that somebody typed there. An answer to a message is a comment first of all.
+        A post of the channel is a lead when any field was recognised, or when it looks like a card that the
+        parser does not understand: then it goes to the "tanilmadi" list. Other messages of the group are
+        ordinary talk, except a complete card that somebody typed there. An answer to a message is a comment
+        first of all.
         """
-        is_source = self.chat.is_channel or message.is_copy
+        is_source = self._is_source(message)
         if message.blank or (not is_source and (message.reply_to or message.is_forward)):
             return None
         card = parse_card(message.text, self.job.formats)
@@ -361,31 +417,39 @@ class _ChatImport:
             self.threads[message.id] = draft.external_id
             job.cards[card.state] += 1
             job.leads[outcome] += 1
+            if outcome == Outcome.NEW and card.state != ParseState.UNRECOGNIZED:
+                job.examine_new(card)
             for reaction in message.reactions:
                 if not job.writer.status_of(reaction.emoji):
                     job.unknown_emoji[reaction.emoji or "custom"] += reaction.count
             # A known lead without reactions is compared too: they may have been taken off.
             if message.reactions if outcome == Outcome.NEW else self.is_fresh:
-                snapshots[message.id] = ReactionSnapshot(
-                    lead_external_id=draft.external_id,
-                    message_external_id=self._external_id(message.id),
-                    reactions=message.reactions,
-                    seen_at=self.seen_at,
-                    guessed_at=message.edited_at or message.at,
-                )
-        synced = job.writer.sync_reactions(list(snapshots.values()))
-        job.reactions.update(added=synced.added, removed=synced.removed)
-        reacted = dict(zip(snapshots, synced.outcomes, strict=True))
+                snapshots[message.id] = self._snapshot(message)
+        reacted = dict(zip(snapshots, self._sync(snapshots.values()), strict=True))
         for post, outcome in zip(posts, written, strict=True):
             job.count(reacted.get(post.message.id, outcome) if outcome == Outcome.UNCHANGED else outcome)
+
+    def _snapshot(self, message: Message) -> ReactionSnapshot:
+        """The reactions of a post whose lead is known."""
+        return ReactionSnapshot(
+            lead_external_id=self.threads[message.id],
+            message_external_id=self._external_id(message.id),
+            reactions=message.reactions,
+            seen_at=self.seen_at,
+            guessed_at=message.edited_at or message.at,
+        )
+
+    def _sync(self, snapshots: Iterable[ReactionSnapshot]) -> list[Outcome]:
+        synced = self.job.writer.sync_reactions(list(snapshots))
+        self.job.reactions.update(added=synced.added, removed=synced.removed)
+        return synced.outcomes
 
     def _drafts(self, posts: Sequence[Post]) -> list[LeadDraft]:
         known = self.job.writer.lead_ids([self._external_id(post.message.id) for post in posts])
         new = [
             post.message
             for post in posts
-            if self._external_id(post.message.id) not in known
-            and (self.chat.is_channel or post.message.is_copy)
+            if self._external_id(post.message.id) not in known and self._is_source(post.message)
         ]
         halves = find_halves(new, self._stored_halves(new))
         return [self._draft(post, halves.get(post.message.id)) for post in posts]
@@ -432,25 +496,36 @@ class _ChatImport:
         """Messages that are not leads: answers inside the thread of a lead are comments."""
         job = self.job
         self._find_earlier_threads(messages)
+        if self.is_fresh:  # posts of known leads that somebody has edited into something else
+            self._sync(self._snapshot(message) for message in messages if message.id in self.threads)
         drafts: list[EventDraft] = []
         for message in messages:
             parent = self._parent(message)
             lead = self.threads.get(parent) if parent is not None else None
             if lead:
                 self.threads[message.id] = lead  # also of a picture: somebody may answer it with a text
-            else:
+            elif message.id not in self.threads:
                 self.chatter.add(message.id)
-            if message.blank:
-                job.skip(message.blank)
-            elif lead:
+            if lead and self._is_answer(message, lead):
                 drafts.append(self._comment(message, lead))
-            elif self.chat.is_channel or message.is_copy:
+            elif message.blank:
+                job.skip(message.blank)
+            elif self._is_source(message):
                 job.skip("not_card")
             else:
                 job.skip("chat" if parent is None or parent in self.chatter else "no_lead")
         for outcome in job.writer.upsert_events(drafts, refresh=self.is_fresh).outcomes:
             job.comments[outcome] += 1
             job.count(outcome)
+
+    def _is_answer(self, message: Message, lead: str) -> bool:
+        """A voice message or a picture under a lead is work on it like a written comment. Of an album, whose
+        pictures come as separate messages, one is enough."""
+        person = (lead, message.sender_id)
+        before = self.answered.get(person)
+        self.answered[person] = message.at
+        is_new = before is None or message.at - before > AT_ONCE
+        return message.blank is None or (message.blank == "media" and is_new)
 
     def _parent(self, message: Message) -> int | str | None:
         """What the message answers: a message of this chat, or the external id of one in another chat."""
@@ -460,12 +535,14 @@ class _ChatImport:
         return number if chat_id in ("", self.chat.id) else f"tg:{chat_id}:{number}"
 
     def _find_earlier_threads(self, messages: Sequence[Message]) -> None:
-        """An export of the last few days holds answers to posts and comments of earlier imports."""
+        """An export of the last few days holds answers to posts and comments of earlier imports. A post that
+        is no card now may have been one before it was edited: its lead goes on, too."""
         own = {message.id for message in messages}
         parents = {parent for message in messages if (parent := self._parent(message)) is not None}
+        posts = {m.id for m in messages if self._is_source(m) and not (m.blank or m.reply_to)}
         unknown = {
             parent if isinstance(parent, str) else self._external_id(parent): parent
-            for parent in parents - own - self.chatter - self.threads.keys()
+            for parent in (parents - own | posts) - self.chatter - self.threads.keys()
         }
         for external_id, lead in self.job.writer.leads_behind(unknown.keys()).items():
             self.threads[unknown[external_id]] = lead
@@ -477,7 +554,7 @@ class _ChatImport:
             lead_external_id=lead,
             kind=EventKind.COMMENT,
             occurred_at=message.at,
-            text=message.text,
+            text=message.text or None,
             actor=message.signature or message.sender,
             actor_id=message.sender_id,
         )

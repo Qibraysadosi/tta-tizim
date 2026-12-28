@@ -2,8 +2,12 @@
 
 * Q1  - the full name is the same. A common phone alone never counts.
 * Q2a - only a first name is known: a citizen added since D1 has this first name and one of the phones.
+        "Dilnozaxon" with the phone of Dilnoza is found as well, but marked: likeness counts in every rule
+        that compares two people directly.
 * Q2b - only a first name is known: exactly one citizen added since D1 has it.
 * Q3  - a citizen with this first name got a voucher since D2 for one of the chosen courses.
+
+An answer that rests on a first name alone (Q2b, and Q3 without a common phone) always asks to check.
 
 The first rule that fits is recorded. These are the owner's decisions: they are followed literally and not
 made cleverer. Dates (D1 is `added_since`, D2 is `voucher_since`), thresholds and switches come from the
@@ -32,7 +36,7 @@ from app.services.normalize import (
 )
 
 # Raise it when a change here or in name cleaning can change answers: stored matches carry it.
-ENGINE_VERSION = "1"
+ENGINE_VERSION = "2"
 
 
 class NotFoundReason(StrEnum):
@@ -117,9 +121,9 @@ class Matcher:
         self._near: defaultdict[tuple[str, str], set[NameWords]] = defaultdict(set)
         self._alike_cache: dict[NameWords, list[tuple[float, NameWords]]] = {}
         self._closest_cache: dict[_NameKey, tuple[float, list[Candidate]]] = {}
-        # Q2: added since D1, by first name (and phone). Q3: vouchers since D2, by first name and course.
+        # Q2: added since D1, by first name and by phone. Q3: vouchers since D2, by first name and course.
         self._recent: defaultdict[str, list[Candidate]] = defaultdict(list)
-        self._recent_by_phone: defaultdict[tuple[str, str], list[Candidate]] = defaultdict(list)
+        self._recent_by_phone: defaultdict[str, list[Candidate]] = defaultdict(list)
         self._recent_people: dict[str, int] = {}
         self._vouchers: defaultdict[tuple[str, int], list[Candidate]] = defaultdict(list)
         for c in scope:
@@ -127,7 +131,7 @@ class Matcher:
             if c.added_on and c.added_on >= settings.added_since:
                 self._recent[first].append(c)
                 for phone in c.phones:
-                    self._recent_by_phone[first, phone].append(c)
+                    self._recent_by_phone[phone].append(c)
             if c.voucher_on and c.voucher_on >= settings.voucher_since and c.course_id is not None:
                 self._vouchers[first, c.course_id].append(c)
             if c.name.has_surname:
@@ -164,15 +168,29 @@ class Matcher:
         )
 
     def _q2a(self, subject: Subject) -> MatchResult | None:
-        """Only a first name, but a recently added citizen has both the name and the phone."""
-        first = subject.name.first_key
+        """Only a first name, but a recently added citizen has both the name and the phone.
+
+        The phone speaks for this person, so the first name may have an ending or a slip, see `_q1`.
+        """
         if subject.name.has_surname:
             return None
-        fitting = [c for phone in subject.phones for c in self._recent_by_phone.get((first, phone), ())]
-        return self._found(MatchRule.Q2A, subject, fitting, limit="added_since") if fitting else None
+        scored = [
+            (_first_name_likeness(subject.name, c.name), c)
+            for phone in subject.phones
+            for c in self._recent_by_phone.get(phone, ())
+        ]
+        best = max((likeness for likeness, _ in scored), default=0.0)
+        if best < self._settings.check_threshold:
+            return None
+        fitting = [c for likeness, c in scored if likeness == best]
+        check = best < self._settings.exact_threshold
+        return self._found(MatchRule.Q2A, subject, fitting, check=check, limit="added_since")
 
     def _q2b(self, subject: Subject) -> MatchResult | None:
-        """Only a first name, and a single person among the recently added citizens has it."""
+        """Only a first name, and a single person among the recently added citizens has it.
+
+        The only Dilnoza of the list is seldom the Dilnoza who applied, so the answer needs a check.
+        """
         first = subject.name.first_key
         if subject.name.has_surname or first not in self._recent:
             return None
@@ -180,12 +198,13 @@ class Matcher:
             self._recent_people[first] = self._count_people(self._recent[first])
         if self._recent_people[first] != 1:
             return None
-        return self._found(MatchRule.Q2B, subject, self._recent[first], limit="added_since")
+        return self._found(MatchRule.Q2B, subject, self._recent[first], check=True, limit="added_since")
 
     def _q3(self, subject: Subject) -> MatchResult | None:
         """A fresh voucher for one of the chosen courses under the same first name.
 
-        A full name that gets here belongs to somebody with another surname, so the answer needs a check.
+        A full name that gets here belongs to somebody with another surname, and a first name alone proves
+        little: without a common phone the answer needs a check.
         """
         settings, name = self._settings, subject.name
         if not settings.q3_enabled or (name.has_surname and settings.q3_only_incomplete):
@@ -195,7 +214,12 @@ class Matcher:
         ]
         if not fitting:
             return None
-        return self._found(MatchRule.Q3, subject, fitting, check=name.has_surname, limit="voucher_since")
+        # Only a full name has a likeness: it tells the reader which of the two reasons for a check it is.
+        similarity = self._closest(name)[0] if name.has_surname else None
+        check = name.has_surname or not any(_shares_phone(subject, c) for c in fitting)
+        return self._found(
+            MatchRule.Q3, subject, fitting, check=check, similarity=similarity, limit="voucher_since"
+        )
 
     def _found(
         self,
@@ -222,7 +246,8 @@ class Matcher:
             detail["similarity"] = similarity
         if limit is not None:
             detail["date"] = limit
-        return MatchResult(True, rule, chosen.id, similarity, tuple(flags), detail)
+        confidence = similarity if rule is MatchRule.Q1 else None
+        return MatchResult(True, rule, chosen.id, confidence, tuple(flags), detail)
 
     def _not_found(self, subject: Subject) -> MatchResult:
         name = subject.name
@@ -270,6 +295,10 @@ class Matcher:
 
 def _words(name: ParsedName) -> NameWords:
     return name.last_key, name.first_key
+
+
+def _first_name_likeness(a: ParsedName, b: ParsedName) -> float:
+    return words_similarity(("", a.first_key), ("", b.first_key))
 
 
 def _near_forms(words: NameWords) -> Iterator[tuple[str, str]]:

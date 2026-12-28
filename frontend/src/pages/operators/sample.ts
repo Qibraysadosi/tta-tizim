@@ -17,6 +17,7 @@ export const meta: Schema<"Meta"> = {
   ],
   first_day: "2026-06-01",
   last_day: "2026-12-22",
+  has_work: true,
   freshness: [],
 };
 

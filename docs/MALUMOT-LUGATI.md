@@ -356,7 +356,7 @@ Operatorlar lid ustida qilgan ishlar tarixi.
 | `time_estimated` | ha/yo'q | Ha bo'lsa, manba reaksiya qachon qo'yilganini aytmagan. Bunday hodisa javob vaqti hisobiga kirmaydi (QARORLAR 22) |
 | `status_code` | kod? | Reaksiya bildirgan holat: `leads.current_status` kodlaridan biri. Izohda va jadvalda yo'q reaksiyada bo'sh |
 | `emoji` | matn? | Reaksiyaning o'zi. Reaksiya-holat jadvali o'zgarsa, `status_code` shundan qayta aniqlanadi |
-| `text` | matn? | Izoh matni: «2 marta qildim, ko'tarmadi». Reaksiyada bo'sh |
+| `text` | matn? | Izoh matni: «2 marta qildim, ko'tarmadi». Reaksiyada va matnsiz ovozli xabar yoki rasmda bo'sh |
 | `operator_id` | → operators? | Kim qilgani; bo'sh — «noma'lum» |
 | `operator_inferred` | ha/yo'q | Ha bo'lsa, manba reaksiya egasini aytmagan va operator eng yaqin izoh muallifidan olingan (QARORLAR 8) |
 | `raw_actor` | matn? | Muallif manbada qanday yozilgan bo'lsa shunday: ismi yoki username |

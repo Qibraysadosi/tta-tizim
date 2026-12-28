@@ -144,7 +144,7 @@ def test_courses(panel: Installation) -> None:
         (None, []),
         (1, []),
         (1, []),
-        (None, []),
+        (1, []),  # the value explains the strange word in front of it
         (None, []),
         (2, []),
     ]
@@ -153,7 +153,7 @@ def test_courses(panel: Installation) -> None:
         (1, []),
         (1, []),
         (3, [1]),  # in the order of the card, so the main course is another one now
-        (None, []),
+        (1, []),
         (None, []),
         (2, []),
     ]
@@ -331,7 +331,7 @@ def test_words_of_the_cards(panel: Installation) -> None:
 
     before, after = compare(panel, FILES, change)
     fields = "parse_state", "raw_name", "course_id", "source_id"
-    assert column(before, "leads", *fields)[4:6] == [("partial", "", None, 5), ("unrecognized", "", None, 5)]
+    assert column(before, "leads", *fields)[4:6] == [("ok", "", 1, 5), ("unrecognized", "", None, 5)]
     assert column(after, "leads", *fields)[4:6] == [("ok", "Nodira Rahimova", 1, 5), ("ok", "Olim", 2, 2)]
     assert [row["leads"] for row in before["kpi_daily"] if row["dimension"] == "all"] == [6]
     assert [row["leads"] for row in after["kpi_daily"] if row["dimension"] == "all"] == [7]

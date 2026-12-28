@@ -86,7 +86,9 @@ function GroupTiles({ group, limits }: { group: Group; limits: Limits }) {
       <StatTile
         label={t("groups.column.hours")}
         value={formatNumber(group.held_hours, 1)}
-        unit={t("groups.of_total", { total: formatNumber(limits.group_hours, 1) })}
+        unit={
+          group.held_hours === null ? undefined : t("groups.of_total", { total: formatNumber(limits.group_hours, 1) })
+        }
         note={describeEnd(group)}
       />
       <StatTile

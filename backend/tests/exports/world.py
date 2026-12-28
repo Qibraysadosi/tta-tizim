@@ -30,8 +30,16 @@ from typing import NamedTuple
 
 from sqlalchemy.orm import Session
 
-from app.models import Organization
-from app.models.enums import LeadStatus, MatchFlag, MatchRule, SourceCode, VoucherStatus
+from app.models import ImportBatch, Organization
+from app.models.enums import (
+    ImportKind,
+    ImportStatus,
+    LeadStatus,
+    MatchFlag,
+    MatchRule,
+    SourceCode,
+    VoucherStatus,
+)
 from app.services.app_settings import AppSettings
 from app.services.duplicates import link_duplicates
 from app.services.leads_state import refresh_leads
@@ -165,6 +173,14 @@ def build_world(db: Session) -> World:
     make_attendance(db, make_citizen(db, "Eshonov Eldor", group_id=former.id), date(2026, 10, 1), "10")
     refresh(db)
     return World(massaj, smm, vizaj, yunusobod, chilonzor, aziza.id, malika.id)
+
+
+def end_group_history(db: Session, until: datetime) -> None:
+    """The discussion group was exported at this moment for the last time; the channel goes on."""
+    chat = {"id": "1", "type": "private_supergroup", "last_at": until.isoformat()}
+    values = {"file_name": "result.json", "sha256": "0", "summary": {"chats": [chat]}}
+    db.add(ImportBatch(kind=ImportKind.TELEGRAM, status=ImportStatus.DONE, **values))
+    db.commit()
 
 
 def refresh(db: Session) -> None:

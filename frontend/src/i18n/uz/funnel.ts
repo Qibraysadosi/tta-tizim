@@ -22,6 +22,8 @@ export const funnel = {
   "funnel.explanation":
     "Vaucher tizimida topilgan lid oldingi bosqichlardan ham o'tgan sanaladi, belgisi qo'yilmagan bo'lsa ham.",
   "funnel.no_vouchers": "Vaucher ro'yxati yuklanmagan, shuning uchun keyingi bosqichlar noma'lum.",
+  "funnel.no_work":
+    "Muhokama guruhi tarixi yuklanmagan, shuning uchun «Ishlov berildi» va «Keladi» bosqichlari noma'lum.",
 
   // Comparison
   "funnel.compare": "Taqqoslash",
