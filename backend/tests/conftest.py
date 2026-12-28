@@ -1,4 +1,7 @@
-"""Shared fixtures: a fresh in-memory SQLite per test, or PostgreSQL when TEST_POSTGRES_URL is set."""
+"""Shared fixtures: a fresh in-memory SQLite per test, or PostgreSQL when TEST_POSTGRES_URL is set.
+
+With `pytest -n auto` every worker of pytest-xdist gets a PostgreSQL database of its own.
+"""
 
 from __future__ import annotations
 
@@ -8,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, make_url, text
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -21,6 +24,22 @@ from app.db.base import Base
 from app.db.session import get_sessionmaker
 from app.main import create_app
 
+
+def _own_database(shared_url: str, worker: str) -> str:
+    url = make_url(shared_url)
+    name = f"{url.database}_{worker}"
+    admin = create_engine(url, isolation_level="AUTOCOMMIT")
+    with admin.connect() as connection:
+        if not connection.scalar(text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": name}):
+            connection.execute(text(f'CREATE DATABASE "{name}"'))
+    admin.dispose()
+    return url.set(database=name).render_as_string(hide_password=False)
+
+
+if "TEST_POSTGRES_URL" in os.environ and "PYTEST_XDIST_WORKER" in os.environ:
+    os.environ["TEST_POSTGRES_URL"] = _own_database(
+        os.environ["TEST_POSTGRES_URL"], os.environ["PYTEST_XDIST_WORKER"]
+    )
 POSTGRES_URL = os.environ.get("TEST_POSTGRES_URL")
 
 

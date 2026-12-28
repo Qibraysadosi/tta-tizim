@@ -46,9 +46,9 @@ jobs:
       - run: ruff format --check . ../sintetik
       - run: mypy
       - name: Tests on SQLite
-        run: pytest --cov --cov-report=term
+        run: pytest -n auto --cov --cov-report=term
       - name: Tests on PostgreSQL
-        run: pytest
+        run: pytest -n auto
         env:
           TEST_POSTGRES_URL: postgresql+psycopg://tta:tta@localhost:5432/tta_test
 

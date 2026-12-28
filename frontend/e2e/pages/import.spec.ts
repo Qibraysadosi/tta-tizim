@@ -141,7 +141,15 @@ test("a later file that lacks many people raises a question before anybody is dr
   await expect(page.getByText(/^Bittasini tanlang/)).toBeVisible();
   await page.getByLabel("Ha, to'liq ro'yxat").check();
   await page.getByRole("button", { name: "Importni boshlash" }).click();
-  await expect(page.getByRole("heading", { name: "«Kursga yozilganlar» yangilandi" })).toBeVisible(DONE);
+  // The people whom other tests have left in the database are not in this list: the panel names them and asks again.
+  const updated = page.getByRole("heading", { name: "«Kursga yozilganlar» yangilandi" });
+  const really = page.getByRole("heading", { name: "Bu to'liq ro'yxatmi?" });
+  await expect(updated.or(really)).toBeVisible(DONE);
+  if (await really.isVisible()) {
+    await page.getByLabel("Ha, to'liq ro'yxat").check();
+    await page.getByRole("button", { name: "Importni boshlash" }).click();
+  }
+  await expect(updated).toBeVisible(DONE);
 
   await page.goto("/import");
   await choose(page, list(`bir-qismi-${seed}.csv`, people.slice(0, 2)));
