@@ -16,7 +16,8 @@ Shohrux, javobni savol ostidagi `Javob:` qatoriga yozsangiz, ishchi keyingi sikl
 
 ### 3. «2026-yil 15-iyuldan keyin shu yo'nalishda shu ismli fuqaro bo'lsa — bor» qoidasi to'liq ism-familiyali lidlarga ham qo'llanadimi?
 - Hozirgi taxmin: to'liq ism bo'yicha topilmasa, faqat ism bo'yicha ham qo'llanadi (TZ da shunday), lekin natija yonida «tekshirib ko'ring» belgisi chiqadi.
-- **Nega muhim:** sinovda bu qoida «bor» sonini juda oshirib yubordi. Sintetik 23 929 lidda haqiqatan tizimda borlari 17% edi; panel esa hozirgi qoida bilan 83%, qoida faqat familiyasiz lidlarga qo'llansa 50%, qoida o'chirilsa 29% «bor» deb ko'rsatdi. To'liq ismli lidlarda bu qoida topgan 7 955 kishining hammasi boshqa odam chiqdi. Sinovdagi ismlar ro'yxati qisqa, real hayotda farq kichikroq bo'ladi, lekin yo'nalishi shu.
+- **Nega muhim:** bu qoida «bor» sonini oshirib yuboradi. Mustaqil sinovda (o'ylab topilgan 10 000 lid va 2 000 fuqaro) lidlarning 19% i haqiqatan tizimda edi. Hozirgi qoida bilan panel 45% ini «bor» deydi, qoida faqat familiyasiz lidlarga qo'llansa — 35% ini, butunlay o'chirilsa — 22% ini. To'liq ismli lidlarda shu qoida topgan 1 004 kishidan atigi 2 tasi o'sha odam edi. Cheklansa, haqiqatan borlarni topish deyarli yomonlashmaydi (64,6% → 64,5%). Demo bazada farq yanada katta (83% → 50%), chunki undagi ismlar ro'yxati qisqa.
+- Bilib qo'ying: faqat ismi yozilgan va telefoni boshqa lidda «bor» javobi 100 tadan 3 tasidagina to'g'ri chiqdi. Shuning uchun bunday javoblar endi doim «tekshirib ko'ring» belgisi bilan chiqadi.
 - Tavsiya: Sozlamalar → Solishtirish qoidalarida «Q3 faqat ismi to'liq bo'lmagan lidlarga» ni yoqish. Rozimisiz?
 - Javob:
 
@@ -64,4 +65,9 @@ Shohrux, javobni savol ostidagi `Javob:` qatoriga yozsangiz, ishchi keyingi sikl
 ### 13. Reklama kabineti (Ads Manager) qaysi tilda va kabinet bittami?
 - Nega kerak: hisobotdagi ustun nomlari kabinet tiliga qarab o'zgaradi. Kabinet ikkita bo'lib, kampaniya nomlari bir xil bo'lsa, alohida yuklangan fayllar bir-birini almashtirib qo'yadi.
 - Hozirgi taxmin: ingliz yoki rus tilida, kabinet bitta, hamma kampaniya lid forma orqali lid yig'adi. Boshqacha bo'lsa, eksportning faqat sarlavha qatorini yozing.
+- Javob:
+
+### 14. Telefoni va ismi bir xil, familiyasi boshqa odam (masalan, turmushga chiqib, familiyasini o'zgartirgan) «bor» sanalsinmi?
+- Nega kerak: hozirgi qoida bo'yicha faqat telefoni mos kelgan odam «bor» emas, shu sabab bunday lid ham «yo'q» deb chiqadi.
+- Hozirgi taxmin: «yo'q», sababi yonida yoziladi («telefoni bor, lekin boshqa ism-familiyada»). Muqobili — «bor» va yonida «tekshirib ko'ring».
 - Javob:

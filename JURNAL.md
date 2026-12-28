@@ -35,3 +35,11 @@ Har bir sikl uchun 2–5 qator: vaqt (UTC), ishchi, nima qilindi. Yangi yozuv pa
 - O'lchov: 50 000 qatorli jadval importi 96 s, vaucher ro'yxati 465 s (band kompyuterda) — talab 60 s, tuzatish kerak.
 - P07/P08, P12, P14, P15 ko'riklari va P16 ning mayda tuzatishlari haftalik limit tugagani uchun yarim yo'lda to'xtadi (limit 29-dekabr 01:00 Toshkent vaqtida yangilanadi).
 - **Egasi 15:21 da hammasini to'xtatishni so'radi.** Soatlik vazifa pauzaga qo'yildi, ijara bo'shatildi. Ish egasi «davom et» deganda davom etadi.
+
+## 2026-12-28 19:00–21:25 UTC · asosiy
+- Egasi 00:00 da (Toshkent) «Davom ettir» dedi; ish 22-dekabrda to'xtagan joyidan davom etdi. Yangi muddat aytilmadi, shuning uchun TZ dagi muddat amalda: 29-dekabr 06:00.
+- Mustaqil ko'riklar tugadi: P02 (o'tdi), P07/P08 (13 ta asosiy topilma), P09 (5), P10 (2), P12 (3), P14 (11), P15 (12), P17 (5), P19 (8). P02, P09, P16, P17 va P19 topilmalari tuzatilib, push qilindi; qolganlari ustida ishchilar ishlayapti.
+- P19: tiklash skripti begona yoki yangiroq nusxani qabul qilib, haqiqiy bazani o'chirib yuborishi mumkin edi; yangilash yarmida uzilsa, panel ishlamay qolardi. Endi nusxa alohida bazada tekshiriladi, uzilgan ish o'zi ortga qaytadi. 74 ta tekshiruvli o'rnatish sinovi GitHub'da ham o'tdi.
+- Import tezlashtirildi: solishtirish dvigateli, ismlarni va Excel faylni o'qish. GitHub serverida 200 000 lidli bazaga 50 000 qatorli jadval 14 soniyada, vaucher ro'yxati 40 soniyada yuklandi (talab — 60).
+- Foydalanuvchi qo'llanmasi (`docs/QOLLANMA.md`) yozildi. GitHub'dagi testlar parallel ishlaydigan bo'ldi: 28 daqiqa o'rniga taxminan 10 daqiqa.
+- Ketyapti: P21 xavfsizlik ko'rigi, P05+P03 ko'rigi, TZ bo'yicha qabul tekshiruvi, P12/P14/P15 tuzatishlari.
