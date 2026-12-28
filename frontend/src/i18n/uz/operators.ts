@@ -13,9 +13,11 @@ export const operators = {
   "operators.total_note": "{comments} ta izoh, o'rtacha javob vaqti {time} (ish vaqti hisobida)",
   "operators.comments_written": "{count} ta izoh yozilgan",
   "operators.chart": "Kunlik ish",
+  "operators.chart_none": "«Holatsiz»: shu kuni faqat izoh yozilgan, natijasi boshqa kuni belgilangan bo'lishi mumkin.",
 
   // One under another
   "operators.list": "Kim qancha ishladi",
+  "operators.list_note": "O'rtacha javob faqat ish soatlari bo'yicha: tun va dam olish kunlari sanalmaydi.",
   "operators.name": "Operator",
   "operators.handled": "Ishlov berdi",
   "operators.result": "Natijasi",

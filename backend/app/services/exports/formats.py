@@ -6,12 +6,16 @@ Excel gets real numbers with a number format instead, see `excel.py`.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from app.core.clock import to_local
 from app.services.exports import texts as t
+from app.services.normalize import format_phone
 
+_WHOLE_NUMBER = re.compile(r"\+998\d{9}")
 NBSP = "\u00a0"  # a number and its unit must stay on one line
 
 
@@ -107,6 +111,11 @@ def numeric_day(value: date) -> str:
 def moment(value: datetime | None) -> str:
     """A moment on the clock of Tashkent: "22.12.2026 18:05"."""
     return t.DASH if value is None else f"{to_local(value):%d.%m.%Y %H:%M}"
+
+
+def phones(numbers: Iterable[str]) -> str:
+    """ "+998 00 123 45 67, +998 00 765 43 21". What is masked, or was written in place of a number, stays."""
+    return ", ".join(format_phone(n) if _WHOLE_NUMBER.fullmatch(n) else n for n in numbers) or t.DASH
 
 
 def _round(value: float | Decimal, decimals: int = 0) -> Decimal:

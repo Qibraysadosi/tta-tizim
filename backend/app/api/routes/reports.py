@@ -21,6 +21,7 @@ from app.models.enums import ReportKind
 from app.schemas.common import Page, PageQuery, RowId
 from app.schemas.reports import (
     DailyReportIn,
+    LeadsReportIn,
     MatchingReportIn,
     PeriodReportIn,
     ReportIn,
@@ -71,7 +72,7 @@ def create_report(body: ReportIn, request: Request, db: Db, user: Exporter) -> R
         body.kind,
         document,
         body.model_dump(mode="json", by_alias=True, exclude={"kind"}, exclude_defaults=True),
-        full_phones=isinstance(body, MatchingReportIn) and user.can(Permission.PHONES_VIEW),
+        full_phones=isinstance(body, LeadsReportIn | MatchingReportIn) and user.can(Permission.PHONES_VIEW),
         user=user.row,
         request=request,
     )
@@ -80,15 +81,19 @@ def create_report(body: ReportIn, request: Request, db: Db, user: Exporter) -> R
 
 
 def _make(
-    db: Session, body: DailyReportIn | PeriodReportIn | MatchingReportIn | TabelReportIn, user: CurrentUser
+    db: Session,
+    body: DailyReportIn | PeriodReportIn | LeadsReportIn | MatchingReportIn | TabelReportIn,
+    user: CurrentUser,
 ) -> documents.Document:
+    full_phones = user.can(Permission.PHONES_VIEW)
     match body:
         case DailyReportIn():
             return documents.daily_summary(db, body.day)
         case PeriodReportIn():
             return documents.period_report(db, body.kind, report_filters(user, body))
+        case LeadsReportIn():
+            return documents.leads_table(db, report_filters(user, body), body, full_phones=full_phones)
         case MatchingReportIn():
-            full_phones = user.can(Permission.PHONES_VIEW)
             return documents.matching_table(db, report_filters(user, body), body, full_phones=full_phones)
     return documents.attendance_sheet(db, body.year, body.month, body.district_id)
 

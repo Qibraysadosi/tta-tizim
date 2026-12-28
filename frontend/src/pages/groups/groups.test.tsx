@@ -3,11 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Schema } from "@/api/types";
-import { renderApp } from "@/test-utils";
+import { renderApp, showWideLayout } from "@/test-utils";
 import GroupsPage from "../GroupsPage";
 import GroupPage from "./GroupPage";
 import { describeEnd, describeShortage, type Group, type Limits, type Mark, type Student } from "./hours";
-import { readList, readMarks } from "./lists";
+import { examPath, groupsPath, readList, readMarks } from "./lists";
 
 beforeEach(() => vi.setSystemTime(new Date("2026-12-22T04:41:00Z")));
 afterEach(() => vi.useRealTimers());
@@ -31,6 +31,7 @@ const hours = (attended_hours: number, held_hours: number) => {
 const student = (patch: Partial<Student> = {}): Student => ({
   id: 875,
   full_name: "Olimov Sirojiddin G'ayrat o'g'li",
+  phones: [],
   group: { id: 27, code: "SMM-03" },
   course: { id: 6, name: "SMM" },
   ...hours(52, 120),
@@ -116,6 +117,20 @@ test("the address says which list is open, in the words of the API", () => {
   expect(read("mark=boshqa")).toEqual(["active", []]);
 });
 
+test("the page number of the address belongs to the open list, whichever it is", () => {
+  const ask = (address: string) => {
+    const params = new URLSearchParams(address);
+    return [groupsPath([], params), examPath([], params)];
+  };
+  expect(ask("page=2")[0]).toBe("/api/groups?progress=active&page=2&page_size=200");
+  expect(ask("progress=finished&page=3")[0]).toBe("/api/groups?progress=finished&page=3&page_size=200");
+  // The students are on their second page; of the groups only the numbers are needed
+  expect(ask("mark=not_admitted&page=2")).toEqual([
+    "/api/groups?page=1&page_size=1",
+    "/api/groups/exam?mark=not_admitted&page=2&page_size=200",
+  ]);
+});
+
 describe("the page", () => {
   const meta: Schema<"Meta"> = {
     organization: null,
@@ -167,6 +182,26 @@ describe("the page", () => {
     expect(within(rows[0] as HTMLElement).getByRole("link")).toHaveAttribute("href", "/guruhlar/25");
     // Neither a period nor anything else that has no effect here
     expect(within(screen.getByRole("group", { name: "Filtrlar" })).getAllByRole("button")).toHaveLength(1);
+  });
+
+  test("a group is as red in the list as on its own page: when somebody is beyond help", () => {
+    const slow = group({ id: 26, code: "BUX-06", problems: { not_admitted: 0, impossible: 0, pace: 3 } });
+    open({ "/api/groups?progress=active&page=1&page_size=200": groupPage([group(), slow]) });
+    expect(screen.getByText("2 ta xavf ostida")).toHaveClass("text-danger"); // both cannot reach the hours any more
+    expect(screen.getByText("3 ta xavf ostida")).toHaveClass("text-warn");
+  });
+
+  test("a course without groups: this page has no period, so nobody is told to make it longer", () => {
+    const none = { not_admitted: 0, impossible: 0, pace: 0 };
+    open(
+      {
+        "/api/groups?course_id=0&progress=active&page=1&page_size=200": groupPage([], { active: 0, finished: 0 }),
+        "/api/groups/exam?course_id=0&page=1&page_size=1": studentPage([], none),
+      },
+      "/guruhlar?course_id=0",
+    );
+    expect(screen.getByText("Filtrlarni o'zgartiring yoki tozalang.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filtrlarni tozalash" })).toBeInTheDocument();
   });
 
   test("groups without attendance are a list of their own: they are neither running nor at 0 hours", async () => {
@@ -237,6 +272,22 @@ describe("the page", () => {
       "BUX-04 18-dekabrda tugaganDavlatov Ravshan Mirzo o'g'li44 soat60 soat kerak edi, 16 soat yetmadi.",
     ]);
     expect(screen.getByRole("link", { name: /SMM-03/ })).toHaveAttribute("href", "/guruhlar/27");
+  });
+
+  test("under the name is the number to call; the others of the person are beside it", () => {
+    const called = student({ phones: ["+998001234567", "+998007654321"] });
+    const masked = student({ id: 2, full_name: "Karimova Nilufar", phones: ["+998 00 *** ** 89"] });
+    open(
+      { "/api/groups/exam?mark=not_admitted&page=1&page_size=200": studentPage([called, masked, student({ id: 3 })]) },
+      "/guruhlar?mark=not_admitted",
+    );
+    const rows = within(screen.getByRole("list", { name: "Imtihonga qo'yilmaydi" })).getAllByRole("listitem");
+    const plain = rows.map((row) => row.textContent.replaceAll("\u00a0", " "));
+    expect(plain[0]).toContain("Olimov Sirojiddin G'ayrat o'g'li+998 00 123 45 67, +998 00 765 43 2152 soat");
+    expect(plain[1]).toContain("Karimova Nilufar+998 00 *** ** 8952 soat");
+    expect(plain[2]).toContain("Olimov Sirojiddin G'ayrat o'g'li52 soat"); // nobody wrote a number of this one
+    const links = rows.flatMap((row) => within(row).queryAllByRole("link", { name: /998/ }));
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["tel:+998001234567"]);
   });
 
   test("those at risk can be narrowed to the hopeless ones and widened to old groups", async () => {
@@ -316,6 +367,22 @@ describe("one group", () => {
     expect(screen.getByText("endi ulgurmaydi")).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Saralash" }), "name");
     expect(rows()[0]).toMatch(/^Aliyeva/);
+  });
+
+  test("the wide table: the share is that of the lessons held so far, and the mark stands at the hours of the exam", () => {
+    showWideLayout();
+    open({ group: group(), students: [good, hopeless], limits });
+    const [, , row] = within(screen.getByRole("table", { name: "O'quvchilar" })).getAllByRole("row");
+    // 98,5 of 104 hours, not of 120
+    expect([...(row?.children ?? [])].map((cell) => cell.textContent)).toEqual([
+      "Aliyeva Nozima Shavkat qizi",
+      "98,5 soat",
+      "",
+      "94,7%",
+      "",
+    ]);
+    const bar = [...(row?.querySelectorAll<HTMLElement>("[style]") ?? [])].map(({ style }) => style.width || style.left);
+    expect(bar.map((place) => Math.round(parseFloat(place)))).toEqual([95, 82, 50]); // can reach, has, needs
   });
 
   test("without attendance nobody has zero hours: they are not known", () => {

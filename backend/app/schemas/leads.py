@@ -85,6 +85,14 @@ class LeadRow(BaseModel):
     to_check: bool = Field(description="Found in the voucher list, but somebody should have a look")
 
 
+class LeadLine(LeadRow):
+    """A row of the list in a file: there is room for what the screen only shows on the card of the lead."""
+
+    phones: list[str] = Field(description="All numbers, the primary one first")
+    courses: list[Named] = Field(description="All that were recognised; `course` is the first of them")
+    first_response_at: datetime | None
+
+
 class LeadPage(Page[LeadRow]):
     as_of: datetime | None = Field(
         description="Up to this moment the answers of the operators are loaded, and waiting times are "

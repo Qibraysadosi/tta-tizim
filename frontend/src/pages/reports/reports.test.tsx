@@ -174,6 +174,8 @@ test("a document is described by what it is about, not by its file name", () => 
   expect(about({})).toBe("21-dekabr, dushanba");
   expect(about(weekly)).toBe("14–20-dekabr");
   expect(about({ ...weekly, params: { ...weekly.params, course_id: [3] } })).toBe("14–20-dekabr, filtr bilan");
+  expect(about({ ...weekly, kind: "leads_xlsx" })).toBe("14–20-dekabr");
+  expect(about({ ...weekly, kind: "leads_xlsx", params: { ...weekly.params, neglected: true } })).toBe("14–20-dekabr, filtr bilan");
   expect(about({ kind: "matching_xlsx", first_day: null, last_day: null, params: { subject: "sheet" } })).toBe("Kursga yozilganlar jadvali");
   expect(about({ kind: "matching_xlsx", first_day: null, last_day: null, params: { subject: "sheet", q: "ali" } })).toBe(
     "Kursga yozilganlar jadvali, filtr bilan",

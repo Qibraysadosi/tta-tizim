@@ -332,7 +332,7 @@ Lidning telefon raqamlari.
 | `e164` | matn? | Tozalangan raqam: `+998XXXXXXXXX`. Yaroqsiz raqamda bo'sh |
 | `raw` | matn | Kartochkadagi yozilishi; yaroqsiz raqamni odam ko'zi bilan tekshirish uchun |
 | `is_primary` | ha/yo'q | Asosiy raqam. Takror arizalar avvalo shu bo'yicha topiladi |
-| `is_valid` | ha/yo'q | 9 yoki 12 xonali qoidaga (TZ 4.4) mos kelganmi. Yaroqsiz raqam ulushi «Ma'lumot sifati» da ko'rinadi |
+| `is_valid` | ha/yo'q | 9 yoki 12 xonali qoidaga (TZ 4.4) mos kelganmi. Yaroqsiz raqam ulushi «Ma'lumot sifati»da ko'rinadi |
 
 **Yagona kalit:** `lead_id` + `position`.
 
@@ -420,7 +420,7 @@ Davlat vaucher tizimidagi fuqarolar — solishtirishning ikkinchi tomoni.
 | Maydon | Turi | Izoh |
 |---|---|---|
 | `id` | butun son, PK | Ichki raqam |
-| `row_key` | matn | Qatorning barqaror kaliti. Holat unga kirmaydi: «o'qiyapti» «tugatgan» ga aylanganda shu qator yangilanadi |
+| `row_key` | matn | Qatorning barqaror kaliti. Holat unga kirmaydi: «o'qiyapti» «tugatgan»ga aylanganda shu qator yangilanadi |
 | `origin` | kod | Fuqaro bazaga qaysi fayldan kirgani |
 | `application_no` | matn? | Tizimdagi ariza raqami, faylda shunday ustun bo'lsa |
 | `phones` | JSON | Yaroqli telefonlar ro'yxati; faylda telefon bo'lmasa — bo'sh ro'yxat. Q2(a) qoidasi shundan foydalanadi |
@@ -780,7 +780,7 @@ Tayyorlangan hisobot fayllari.
 | `created_by_id` | → users? | Hisobotni olgan foydalanuvchi |
 | `created_at` | vaqt | Tayyorlangan vaqt; ichidagi raqamlar shu paytdagi holat |
 
-Tabel va solishtirish fayllarida odamlarning F.I.Sh. va telefoni bor: `DATA_DIR/reports` papkasi bazaning o'zidek himoya qilinadi.
+Tabel, lidlar va solishtirish fayllarida odamlarning F.I.Sh. va telefoni bor: `DATA_DIR/reports` papkasi bazaning o'zidek himoya qilinadi.
 
 **`kind` kodlari** (`ReportKind`)
 
@@ -789,6 +789,7 @@ Tabel va solishtirish fayllarida odamlarning F.I.Sh. va telefoni bor: `DATA_DIR/
 | `daily_pdf` | Kunlik xulosa, PDF |
 | `weekly_xlsx` | Haftalik hisobot, Excel |
 | `monthly_xlsx` | Oylik hisobot, Excel |
+| `leads_xlsx` | «Lidlar» sahifasidagi ro'yxat, Excel |
 | `matching_xlsx` | Vaucher solishtirish jadvali, Excel |
 | `tabel_docx` | Oylik davomat tabeli, Word |
 

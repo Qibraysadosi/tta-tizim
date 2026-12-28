@@ -1,10 +1,12 @@
 import { useMeta } from "@/api/meta";
 import { useApiQuery } from "@/api/query";
+import { filterOrder } from "@/api/reports";
 import type { Schema } from "@/api/types";
 import { FilterBar } from "@/components/filters/FilterBar";
 import { Page } from "@/components/layout/Page";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ExcelButton } from "@/components/ui/ExcelButton";
 import { Select } from "@/components/ui/fields";
 import { ImportStrip, StripText } from "@/components/ui/ImportStrip";
 import { Pagination } from "@/components/ui/Pagination";
@@ -20,7 +22,7 @@ import { countActive, FILTER_FIELDS } from "@/lib/filters";
 import { LEAD_STATUSES } from "@/lib/statuses";
 import { describeMoment } from "./leads/describe";
 import { LeadTable } from "./leads/LeadTable";
-import { chipParams, LEAD_CHIPS, type LeadChip, type LeadSearch, readSearch } from "./leads/search";
+import { chipParams, LEAD_CHIPS, type LeadChip, type LeadSearch, readSearch, searchOrder } from "./leads/search";
 
 const PAGE_SIZE = 30;
 
@@ -82,13 +84,19 @@ export default function LeadsPage() {
       )}
       <Card flush>
         <div className="space-y-2 pb-1 pt-1 lg:space-y-3 lg:pb-2 lg:pt-3">
-          <SearchInput
-            label={t("leads.search")}
-            defaultValue={search.text}
-            delay={TYPING_PAUSE}
-            onSearch={(text) => change({ q: text.trim() || null })}
-            className="mx-4 lg:mx-5 lg:max-w-sm"
-          />
+          <div className="flex gap-2 px-4 lg:px-5">
+            <SearchInput
+              label={t("leads.search")}
+              defaultValue={search.text}
+              delay={TYPING_PAUSE}
+              onSearch={(text) => change({ q: text.trim() || null })}
+              className="min-w-0 flex-1 lg:max-w-sm"
+            />
+            <ExcelButton
+              order={{ kind: "leads_xlsx", ...filterOrder(filters, FILTER_FIELDS), ...searchOrder(search) }}
+              isEmpty={query.data?.total === 0}
+            />
+          </div>
           <ToggleChips
             label={t("leads.chips")}
             chips={canSeeAll ? CHIPS : CHIPS.filter(({ value }) => !NOBODYS.includes(value))}

@@ -29,7 +29,7 @@ Texnik tomondan cheklov yo'q: panel tashqi bulut xizmatlariga bog'lanmagan, hamm
 | Protsessor | 1 yadro | 2 yadro |
 | Disk | 10 GB bo'sh joy | 20 GB |
 
-Protsessor eng ko'p katta faylni yuklash paytida ishlaydi. 50 000 qatorli ro'yxat GitHub'ning sinov serverida 14–54 soniyada yuklandi; bir yadroli yoki sekinroq serverda ko'proq vaqt ketadi. Yuklash fonda boradi, sahifalar shu payt ham ochiladi.
+Protsessor eng ko'p katta faylni yuklash paytida ishlaydi. 50 000 qatorli ro'yxat GitHub'ning sinov serverida 14–58 soniyada yuklandi; bir yadroli yoki sekinroq serverda ko'proq vaqt ketadi. Yuklash fonda boradi, sahifalar shu payt ham ochiladi.
 
 Yana: serverga ulangan domen yoki subdomen, masalan `panel.sizning-domen.uz`. Botlar turgan serverga ham o'rnatsa bo'ladi: panel ularga tegmaydi.
 
@@ -273,9 +273,9 @@ docker compose up -d
 
 **4-qadam. Odamlarni ulang.** Har kimning Telegram ID raqami kerak. Uni panelning o'zi aytadi:
 
-1. Odam botni ochib, menyu tugmasini bosadi. Panel «Telegram hisobingiz ulanmagan» deydi va raqamini ko'rsatadi. U «Nusxalash» ni bosib, raqamni sizga yuboradi.
+1. Odam botni ochib, menyu tugmasini bosadi. Panel «Telegram hisobingiz ulanmagan» deydi va raqamini ko'rsatadi. U «Nusxalash»ni bosib, raqamni sizga yuboradi.
 2. Siz panelni brauzerda ochasiz: Sozlamalar → Foydalanuvchilar → o'sha odam → **Telegram ID raqami**. Raqamni qo'yib, saqlaysiz.
-3. U «Qayta tekshirish» ni bosadi va panelga kiradi.
+3. U «Qayta tekshirish»ni bosadi va panelga kiradi.
 
 O'zingizni ham shunday ulang.
 

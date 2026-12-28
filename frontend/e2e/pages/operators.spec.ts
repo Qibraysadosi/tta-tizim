@@ -192,4 +192,19 @@ test.describe("pictures", () => {
     await page.mouse.move(0, 0); // otherwise a row is marked where the mouse has clicked
     await saveScreenshot(page, "04-operatorlar-bitta-operator");
   });
+
+  test("04 operatorning o'zi va u ko'radigan lid", async ({ page }) => {
+    test.skip(!isPhone(), "operators use their phones");
+    const api = await signIn(page, "operator");
+    await page.goto("/operatorlar");
+    await expect(page.getByRole("link", { name: /^Hammasi, / })).toBeVisible();
+    await saveScreenshot(page, "04-operatorlar-ozi");
+
+    // Page 3, but from here: only an operator sees the phone partly hidden
+    const { query } = await pastDays(api, 14);
+    const { items } = await api.get<LeadList>(`/api/leads?${query}&by=work&status=keladi`);
+    await page.goto(`/lidlar/${items.find(({ comments }) => comments > 0)?.id ?? 0}`);
+    await expect(page.getByRole("heading", { name: "Tarix" })).toBeVisible();
+    await saveScreenshot(page, "03-lidlar-kartochka-operator");
+  });
 });

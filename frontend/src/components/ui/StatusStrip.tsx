@@ -10,7 +10,7 @@ interface StatusStripProps {
   counts: StatusCounts;
   /** Names and figures under the strip. Leave it out in table rows, where the columns already show them. */
   legend?: boolean;
-  /** List with the leads of one status; the entries of the legend become links. */
+  /** List with the leads of one status; the entries of the legend become links, except to a list that would be empty. */
   linkTo?: (status: LeadStatus) => string | undefined;
   /** The largest total among the strips of a table: a strip is then as long as its total, like a bar. */
   outOf?: number;
@@ -49,7 +49,12 @@ export function StatusStrip({ counts, legend = false, linkTo, outOf, className }
         <ul className={cx("grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:gap-x-10", linkTo ? "mt-1.5" : "mt-3 gap-y-1.5")}>
           {parts.map(({ status, count }) => (
             <li key={status}>
-              <LegendEntry status={status} count={count} to={linkTo?.(status)} />
+              <LegendEntry
+                status={status}
+                count={count}
+                to={count > 0 ? linkTo?.(status) : undefined}
+                hasRoom={linkTo !== undefined}
+              />
             </li>
           ))}
         </ul>
@@ -58,7 +63,15 @@ export function StatusStrip({ counts, legend = false, linkTo, outOf, className }
   );
 }
 
-function LegendEntry({ status, count, to }: { status: LeadStatus; count: number; to: string | undefined }) {
+interface LegendEntryProps {
+  status: LeadStatus;
+  count: number;
+  to: string | undefined;
+  /** As high as the links beside it. */
+  hasRoom: boolean;
+}
+
+function LegendEntry({ status, count, to, hasRoom }: LegendEntryProps) {
   const body = (
     <>
       <span className="size-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: STATUS_MARK[status] }} />
@@ -66,9 +79,9 @@ function LegendEntry({ status, count, to }: { status: LeadStatus; count: number;
       <span className="font-semibold">{formatNumber(count)}</span>
     </>
   );
-  const row = "flex items-center gap-2 text-small";
+  const row = cx("flex items-center gap-2 text-small", hasRoom && "min-h-11 lg:min-h-9");
   return to ? (
-    <Link to={to} className={cx(row, "-mx-2 min-h-11 rounded-control px-2 hover:bg-sunken active:bg-sunken lg:min-h-9")}>
+    <Link to={to} className={cx(row, "-mx-2 rounded-control px-2 hover:bg-sunken active:bg-sunken")}>
       {body}
     </Link>
   ) : (

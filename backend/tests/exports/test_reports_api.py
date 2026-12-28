@@ -108,6 +108,7 @@ def test_every_kind(rahbar: Reports, world: World) -> None:
             "Oylik hisobot 01.12.2026-15.12.2026.xlsx",
             xlsx,
         ),
+        ({"kind": "leads_xlsx", **WEEK}, "Lidlar 07.12.2026-13.12.2026.xlsx", xlsx),
         ({"kind": "matching_xlsx", **WEEK}, "Vaucher solishtirish 07.12.2026-13.12.2026.xlsx", xlsx),
         (
             {"kind": "tabel_docx", "year": 2026, "month": 12},
@@ -134,6 +135,7 @@ def test_every_kind(rahbar: Reports, world: World) -> None:
     assert "2026-yil 7-dekabr" in PdfReader(contents["daily_pdf"]).pages[0].extract_text()
     assert load_workbook(contents["weekly_xlsx"])["Xulosa"]["A1"].value == "Haftalik hisobot"
     assert load_workbook(contents["monthly_xlsx"])["Xulosa"]["A1"].value == "Oylik hisobot"
+    assert load_workbook(contents["leads_xlsx"]).worksheets[0]["C2"].value == "Sodiqov Bek"
     assert load_workbook(contents["matching_xlsx"]).worksheets[0]["A2"].value == "Sodiqov Bek"
     assert [row.cells[1].text for row in Document(contents["tabel_docx"]).tables[0].rows][2:-1] == [
         *("Aliyeva Aziza", "Azimov Botir", "Boboyev Bek", "Choriyev Davron")
@@ -159,6 +161,11 @@ def test_every_kind(rahbar: Reports, world: World) -> None:
         (
             {**WEEKLY, "source_id": [1]},
             "Haftalik hisobot 07.12.2026-13.12.2026, filtr bilan.xlsx",
+            ("2026-12-07", "2026-12-13"),
+        ),
+        (
+            {"kind": "leads_xlsx", **WEEK, "neglected": True, "course_id": [0]},
+            "Qarovsiz lidlar 07.12.2026-13.12.2026, filtr bilan.xlsx",
             ("2026-12-07", "2026-12-13"),
         ),
         (
@@ -245,6 +252,7 @@ def test_a_name_from_the_dictionary_is_cleaned(rahbar: Reports, db: Session, wor
         ),
         ({**WEEKLY, "from": "2026-12-14"}, (422, "period_reversed", {})),
         ({"kind": "tabel_docx", "year": 2026, "month": 11}, (422, "report_empty", {})),
+        ({"kind": "leads_xlsx", **WEEK, "q": "hech kim"}, (422, "report_empty", {})),
         ({"kind": "matching_xlsx", **WEEK, "q": "hech kim"}, (422, "report_empty", {})),
     ],
 )
@@ -265,6 +273,8 @@ def test_refusals(
         {"kind": "weekly_xlsx"},  # a week has to be named
         {**WEEKLY, "courses": [1]},  # a misspelt filter
         {**DAILY, "course_id": [1]},
+        {"kind": "leads_xlsx", **WEEK, "neglect": True},
+        {"kind": "leads_xlsx", **WEEK, "status": ["yangi"]},
         {"kind": "tabel_docx", "year": 2026, "month": 13},
     ],
 )
@@ -296,12 +306,13 @@ def test_history(rahbar: Reports, admin: Reports, world: World) -> None:
     assert ([item["id"] for item in only["items"]], only["total"]) == ([first["id"]], 2)
 
 
-def test_audit(rahbar: Reports, admin: Reports, db: Session, world: World) -> None:
+@pytest.mark.parametrize("kind", ["leads_xlsx", "matching_xlsx"])
+def test_audit(rahbar: Reports, admin: Reports, db: Session, world: World, kind: str) -> None:
     order = {**WEEK, "q": "00 000 00 01"}
-    report = rahbar.make({"kind": "matching_xlsx", **order})
+    report = rahbar.make({"kind": kind, **order})
     rahbar.download(report)
     admin.delete(report)
-    number, about = str(report["id"]), {"kind": "matching_xlsx", "file_name": report["file_name"]}
+    number, about = str(report["id"]), {"kind": kind, "file_name": report["file_name"]}
     assert trail(db) == [
         ("report_created", number, {"order": {**WEEK, "q": "***"}, **about}),  # a phone number is masked
         ("report_downloaded", number, about),
@@ -429,16 +440,17 @@ def test_sheets_of_other_users_stay(
 
 
 # --------------------------------------------------------------------------------------------- permissions
+@pytest.mark.parametrize(("kind", "column"), [("leads_xlsx", "D"), ("matching_xlsx", "B")])
 def test_phone_numbers_follow_the_permission(
-    rahbar: Reports, admin: Reports, world: World, monkeypatch: pytest.MonkeyPatch
+    rahbar: Reports, admin: Reports, world: World, monkeypatch: pytest.MonkeyPatch, kind: str, column: str
 ) -> None:
     """Who may export but not see phone numbers gets masked ones, and no older file with full ones."""
     allowed = permissions.ROLE_PERMISSIONS[Role.RAHBAR] - {Permission.PHONES_VIEW}
     monkeypatch.setitem(permissions.ROLE_PERMISSIONS, Role.RAHBAR, allowed)
-    order = {"kind": "matching_xlsx", **WEEK, "q": "nodira"}
+    order = {"kind": kind, **WEEK, "q": "nodira"}
 
     def phones(content: bytes) -> list[Any]:
-        return [cell.value for cell in load_workbook(BytesIO(content)).worksheets[0]["B"][1:]]
+        return [cell.value for cell in load_workbook(BytesIO(content)).worksheets[0][column][1:]]
 
     masked, full = rahbar.make(order), admin.make(order)
     assert "nodira" not in full["file_name"].lower()  # nor does the name of the file tell who was looked for

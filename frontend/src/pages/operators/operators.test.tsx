@@ -22,15 +22,16 @@ const plain = (text: string | null | undefined) => (text ?? "").replaceAll("\u00
 interface Answers {
   table?: Schema<"OperatorTable">;
   leads?: Schema<"LeadPage">;
+  days?: Schema<"OperatorsDaily">;
 }
 
 /** Answers every question of these pages and remembers it. */
-function serve({ table = everybody, leads = leadPage([lead()], 47) }: Answers = {}): string[] {
+function serve({ table = everybody, leads = leadPage([lead()], 47), days = daily }: Answers = {}): string[] {
   const asked: string[] = [];
   vi.stubGlobal("fetch", (path: string) => {
     asked.push(path);
     const answer = path.startsWith("/api/operators/daily")
-      ? daily
+      ? days
       : path.startsWith("/api/operators")
         ? table
         : path.startsWith("/api/leads")
@@ -67,6 +68,13 @@ describe("everybody", () => {
       expect.stringMatching(/^Aziza47.*Keladi 12.*O'rtacha javob 42 daqiqa$/),
       expect.stringMatching(/^Noma'lum operator3.*Keladi 1.*O'rtacha javob —$/),
     ]);
+    // A strip is as long as the work was much: 94, 47 and 3 leads
+    const strips = rows().map((row) => within(row).getByRole("img").style.width);
+    expect(strips.map((width) => Math.round(parseFloat(width)))).toEqual([100, 50, 3]);
+    // "42 daqiqa" can be a night and a Sunday for the person who waited
+    expect(
+      screen.getByText("O'rtacha javob faqat ish soatlari bo'yicha: tun va dam olish kunlari sanalmaydi."),
+    ).toBeInTheDocument();
     // How soon the centre as a whole answers: the median and nine of ten, by working hours and by the calendar
     const speed = screen.getByRole("heading", { name: "Javob tezligi" }).closest("section") as HTMLElement;
     expect(speed).toHaveTextContent(/Shu davrda birinchi marta javob berilgan \d+ ta lid bo'yicha\./);
@@ -109,6 +117,23 @@ describe("everybody", () => {
     expect(router.state.location.search).toBe("?period=today&course_id=3");
     await waitFor(() => expect(asked).toContain("/api/operators?from=2026-12-22&to=2026-12-22&course_id=3"));
     expect(asked).toContain("/api/operators/daily?from=2026-12-16&to=2026-12-22&course_id=3");
+  });
+
+  test("leads without a result in the days, and none in the summary, are explained", async () => {
+    const explained = () => screen.queryByText(/^«Holatsiz»: shu kuni faqat izoh yozilgan/);
+    const [first, ...others] = daily.total;
+    if (!first) throw new Error("the sample has no days");
+    const commented = { ...first, handled: 25, statuses: { ...first.statuses, none: 5 } };
+    serve({ days: { ...daily, total: [commented, ...others] } });
+    const { unmount } = renderApp(<OperatorsPage />, { at: "/operatorlar" });
+    await waitFor(() => expect(explained()).toBeInTheDocument());
+    unmount();
+
+    serve();
+    renderApp(<OperatorsPage />, { at: "/operatorlar" });
+    const chart = (await screen.findByRole("heading", { name: "Kunlik ish" })).closest("section") as HTMLElement;
+    await within(chart).findByRole("button", { name: "Jadval" });
+    expect(explained()).not.toBeInTheDocument();
   });
 
   test("when nobody did anything in the chosen course, the filters can be taken back", async () => {
@@ -190,6 +215,14 @@ describe("one operator", () => {
       expect(screen.getByRole("link", { name: "Hamma operatorlar" })).toHaveAttribute("href", "/operatorlar?period=30d");
       view.unmount();
     }
+  });
+
+  test("an operator has no page of unknown work: the API would fill it with the own one", () => {
+    const asked = serve({ table: ownWork });
+    open("/operatorlar/0?period=30d", "operator");
+    expect(screen.getByRole("heading", { level: 1, name: "Bunday operator topilmadi" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Hamma operatorlar" })).toHaveAttribute("href", "/operatorlar?period=30d");
+    expect(asked.join()).not.toContain("/api/operators");
   });
 
   test("an operator finds the own work in the place of everybody's", async () => {

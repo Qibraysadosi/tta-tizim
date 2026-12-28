@@ -194,6 +194,7 @@ export const common = {
   "empty.open_import": "Import sahifasini ochish",
   "empty.filtered.title": "Bu filtr bo'yicha hech narsa yo'q",
   "empty.filtered.text": "Davrni kengaytiring yoki filtrlarni tozalang.",
+  "empty.filtered.text_no_period": "Filtrlarni o'zgartiring yoki tozalang.",
 
   // Tables
   "table.sort": "Saralash",

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { NavigationType, useNavigate, useNavigationType } from "react-router-dom";
 import { useApiQuery } from "@/api/query";
-import { filterOrder, useCreateReport } from "@/api/reports";
+import { filterOrder } from "@/api/reports";
 import type { Schema } from "@/api/types";
 import { FilterBar } from "@/components/filters/FilterBar";
 import { Page } from "@/components/layout/Page";
@@ -9,13 +9,13 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CounterTabs } from "@/components/ui/CounterTabs";
 import { Dialog } from "@/components/ui/Dialog";
+import { ExcelButton } from "@/components/ui/ExcelButton";
 import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Segmented } from "@/components/ui/Segmented";
 import { LoadingRows } from "@/components/ui/Skeleton";
 import { StaleBanner } from "@/components/ui/StaleBanner";
 import { EmptyState, NoData, NoRows, QueryView } from "@/components/ui/states";
-import { useCan } from "@/hooks/useAuth";
 import { type FiltersApi, useFilters } from "@/hooks/useFilters";
 import { useIsWide } from "@/hooks/useMediaQuery";
 import { pageNumber, patchParams, usePageParams } from "@/hooks/usePageParams";
@@ -117,7 +117,10 @@ function Matches({ subject }: { subject: Subject }) {
             onSearch={(next) => change({ q: next.trim().slice(0, LONGEST_SEARCH) || null })}
             className="min-w-0 flex-1 lg:max-w-sm"
           />
-          <ExcelButton filters={filters} subject={subject} answer={answer} text={text} isEmpty={query.data?.total === 0} />
+          <ExcelButton
+            order={{ kind: "matching_xlsx", ...filterOrder(filters, FIELDS[subject]), subject, result: answer, q: text }}
+            isEmpty={query.data?.total === 0}
+          />
         </div>
       </div>
       <QueryView isFlush query={query} loading={<LoadingRows rows={6} />}>
@@ -200,42 +203,12 @@ function Doubts({ found, toCheck, several }: { found: number; toCheck: number; s
   );
 }
 
-interface ExcelButtonProps {
-  filters: FiltersApi;
+interface NobodyProps {
   subject: Subject;
   answer: Answer | null;
   text: string;
-  isEmpty: boolean;
-}
-
-/** The whole list as it is on the screen, not only this page of it. */
-function ExcelButton({ filters, subject, answer, text, isEmpty }: ExcelButtonProps) {
-  const canExport = useCan()("export");
-  const report = useCreateReport();
-  if (!canExport) return null;
-  return (
-    <Button
-      icon="download"
-      busy={report.isPending}
-      disabled={isEmpty}
-      title={t("vouchers.excel_label")}
-      onClick={() =>
-        report.mutate({
-          kind: "matching_xlsx",
-          ...filterOrder(filters, FIELDS[subject]),
-          subject,
-          result: answer,
-          q: text,
-        })
-      }
-    >
-      {t("vouchers.excel")}
-    </Button>
-  );
-}
-
-interface NobodyProps extends Omit<ExcelButtonProps, "isEmpty"> {
   counts: Counts;
+  filters: FiltersApi;
 }
 
 /** Why the list is empty: a name that nobody has, an answer that nobody got, or no data at all. */

@@ -5,6 +5,8 @@ SMM-02  40    Aliyev 30, Boboyev 0                                         18 De
 MAS-01  120   Karimova 60, Olimova 59.5, Zokirova 20; a stranger 0         11 December
 MAS-00  120   Eskiyev 10                                                   1 June
 SMM-03  0     Yangiyev, no attendance yet                                  –
+
+The voucher list has two phone numbers of Olimova and none of the others.
 """
 
 from __future__ import annotations
@@ -15,10 +17,13 @@ from typing import Any, NamedTuple
 import pytest
 from sqlalchemy.orm import Session
 
+from app.core import permissions
+from app.core.permissions import Permission
 from app.models import VoucherGroup
+from app.models.enums import Role
 from app.services.app_settings import save_section
 from tests.api.conftest import Panel
-from tests.factories import make_attendance, make_citizen, make_course, make_district, make_group
+from tests.factories import make_attendance, make_citizen, make_course, make_district, make_group, phone
 
 LIMITS = {"group_hours": 120.0, "min_attendance_hours": 60.0, "recent_days": 30}
 FINE = {"not_admitted": 0, "impossible": 0, "pace": 0}
@@ -40,7 +45,8 @@ def groups(db: Session) -> Groups:
     def group(code: str, last_lesson: date | None, students: dict[str, str | None], **values: Any) -> int:
         made: VoucherGroup = make_group(db, code, **values)
         for name, hours in students.items():
-            student = make_citizen(db, name, group_id=made.id, is_ours=name != "Begonayev Bek")
+            phones = [phone(1), phone(2)] if name == "Olimova Oydin" else []
+            student = make_citizen(db, name, group_id=made.id, phones=phones, is_ours=name != "Begonayev Bek")
             if last_lesson and hours:
                 make_attendance(db, student, last_lesson, hours)
         return made.id
@@ -134,6 +140,7 @@ def test_students_of_a_group(rahbar: Panel, groups: Groups) -> None:
     assert detail["students"][1] == {
         "id": detail["students"][1]["id"],
         "full_name": "Olimova Oydin",
+        "phones": [phone(1), phone(2)],
         "group": {"id": groups.finished, "code": "MAS-01"},
         "course": {"id": groups.massaj, "name": "Massaj"},
         "held_hours": 120.0,
@@ -148,7 +155,8 @@ def test_students_of_a_group(rahbar: Panel, groups: Groups) -> None:
     }
     (newcomer,) = rahbar.get(f"/groups/{groups.new}")["students"]
     known = {name for name, value in newcomer.items() if value is not None}
-    assert known == {"id", "full_name", "group", "course"}  # everything about hours is unknown
+    assert known == {"id", "full_name", "phones", "group", "course"}  # everything about hours is unknown
+    assert newcomer["phones"] == []
 
 
 def test_what_a_student_can_still_reach(rahbar: Panel, groups: Groups) -> None:
@@ -181,6 +189,19 @@ def test_students_with_a_problem(rahbar: Panel, groups: Groups) -> None:
     everybody = rahbar.get("/groups/exam", all_groups=True)
     assert (everybody["total"], everybody["counts"]["not_admitted"]) == (4, 3)
     assert everybody["items"][2]["full_name"] == "Eskiyev Eldor"
+
+
+def test_whoever_calls_the_students_needs_the_permission_to_see_their_numbers(
+    rahbar: Panel, groups: Groups, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def phones() -> list[dict[str, list[str]]]:
+        answers = (rahbar.get("/groups/exam")["items"], rahbar.get(f"/groups/{groups.finished}")["students"])
+        return [{s["full_name"]: s["phones"] for s in students if s["phones"]} for students in answers]
+
+    assert phones() == [{"Olimova Oydin": [phone(1), phone(2)]}] * 2
+    allowed = permissions.ROLE_PERMISSIONS[Role.RAHBAR] - {Permission.PHONES_VIEW}
+    monkeypatch.setitem(permissions.ROLE_PERMISSIONS, Role.RAHBAR, allowed)
+    assert phones() == [{"Olimova Oydin": ["+998 00 *** ** 01", "+998 00 *** ** 02"]}] * 2
 
 
 def test_filters_of_the_problems(rahbar: Panel, groups: Groups) -> None:

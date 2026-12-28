@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -9,7 +9,7 @@ import LeadsPage from "../LeadsPage";
 import { describeEntry, describeEvent, describeFirstResponse, describeWaiting, groupEvents } from "./describe";
 import LeadPage from "./LeadPage";
 import { detail, event, lead, leadPage, meta, neglected, NOW } from "./sample";
-import { chipParams, readSearch } from "./search";
+import { chipParams, readSearch, searchOrder } from "./search";
 
 beforeEach(() => vi.setSystemTime(NOW));
 afterEach(() => {
@@ -44,6 +44,17 @@ describe("the search in the address", () => {
       neglected: "true",
       duplicates: null,
       unrecognized: null,
+    });
+  });
+
+  test("is ordered as a document in the words of the API", () => {
+    expect(searchOrder(read("status=none&status=keladi&duplicates=true&by=work&q=ali&page=4"))).toEqual({
+      status: ["keladi", "none"],
+      neglected: null,
+      duplicates: true,
+      unrecognized: false,
+      by: "work",
+      q: "ali",
     });
   });
 });
@@ -139,6 +150,15 @@ describe("the list", () => {
       "Aziza",
       "Kecha 17:05",
     ]);
+  });
+
+  test("a link typed as a course may break anywhere, a known course only between words", async () => {
+    showWideLayout();
+    const link = `https://t.me/${"a".repeat(400)}`;
+    serveLeads(leadPage([lead(), lead({ id: 8, course: null, raw_course: link })], 2));
+    renderApp(<LeadsPage />, { at: "/lidlar" });
+    expect(await screen.findByText(`«${link}», tanilmagan`)).toHaveClass("[overflow-wrap:anywhere]");
+    expect(screen.getByText("Massaj")).not.toHaveClass("[overflow-wrap:anywhere]");
   });
 
   test("a tablet shows what it has room for; neglected leads have no operator to show", async () => {
@@ -270,6 +290,55 @@ describe("the list", () => {
     await userEvent.click(screen.getByRole("button", { name: "Filtrlarni tozalash" }));
     expect(router.state.location.search).toBe("?period=30d");
     expect(screen.getByRole("searchbox")).toHaveValue("");
+  });
+
+  test("the Excel file is ordered with everything that the screen is narrowed by", async () => {
+    const calls: [string, unknown][] = [];
+    vi.stubGlobal("fetch", (address: string, init: RequestInit) => {
+      if (address === "/api/meta") return Promise.resolve(Response.json(meta));
+      if (address.startsWith("/api/leads")) return Promise.resolve(Response.json(leadPage([neglected], 317)));
+      calls.push([`${init.method ?? "GET"} ${address}`, init.body ? JSON.parse(init.body as string) : null]);
+      return Promise.resolve(
+        address === "/api/reports"
+          ? Response.json({ id: 12, file_name: "Qarovsiz lidlar.xlsx" }, { status: 201 })
+          : new Response("xlsx"),
+      );
+    });
+    URL.createObjectURL = () => "blob:report";
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    renderApp(<LeadsPage />, { at: "/lidlar?period=30d&district_id=2&neglected=true&q=ali&page=2" });
+    await screen.findByText("317 ta lid");
+    await userEvent.click(screen.getByRole("button", { name: "Excel" }));
+    await waitFor(() => expect(calls.map(([call]) => call)).toEqual(["POST /api/reports", "GET /api/reports/12/file"]));
+    expect(calls[0]?.[1]).toEqual({
+      kind: "leads_xlsx",
+      from: "2026-11-23",
+      to: "2026-12-22",
+      course_id: [],
+      district_id: [2],
+      source_id: [],
+      operator_id: [],
+      status: [],
+      neglected: true,
+      duplicates: null,
+      unrecognized: false,
+      by: "arrival",
+      q: "ali",
+    });
+  });
+
+  test("an operator has no Excel button, and an empty list has nothing to save", async () => {
+    serveLeads(leadPage([lead()]));
+    const { unmount } = renderApp(<LeadsPage />, { role: "operator" });
+    await screen.findByText("1 ta lid");
+    expect(screen.queryByRole("button", { name: "Excel" })).not.toBeInTheDocument();
+    unmount();
+
+    serveLeads(leadPage([]));
+    renderApp(<LeadsPage />, { at: "/lidlar?q=zzz" });
+    await screen.findByRole("heading", { name: "Bu filtr bo'yicha hech narsa yo'q" });
+    expect(screen.getByRole("button", { name: "Excel" })).toBeDisabled();
   });
 
   test("cards that could not be read are listed by their text", async () => {

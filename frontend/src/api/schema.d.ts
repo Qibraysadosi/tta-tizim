@@ -2719,6 +2719,89 @@ export interface components {
             /** Leads */
             leads: components["schemas"]["LeadRecord"][];
         };
+        /**
+         * LeadsReportIn
+         * @description The whole list "Lidlar" (Excel). The fields are those of GET /api/leads.
+         */
+        LeadsReportIn: {
+            /**
+             * Status
+             * @description Current status; `none`: without a status. Several: any of them
+             * @default []
+             */
+            status: (components["schemas"]["LeadStatus"] | "none")[];
+            /**
+             * Q
+             * @description Words of a name in any alphabet, a part of a phone number, or both. Without the permission `phones:view` only a complete phone number is looked for
+             * @default
+             */
+            q: string;
+            /**
+             * @description `arrival`: leads that arrived in the period. `work`: leads somebody worked on in the period; then the list is as long as `handled` on the operators page says
+             * @default arrival
+             */
+            by: components["schemas"]["PeriodOf"];
+            /**
+             * Neglected
+             * @description Waits longer than the settings allow; without any work of the operators nothing fits
+             */
+            neglected?: boolean | null;
+            /**
+             * Duplicates
+             * @description The person had already applied before
+             */
+            duplicates?: boolean | null;
+            /**
+             * In Voucher
+             * @description Found in the voucher list; without such a list nothing fits
+             */
+            in_voucher?: boolean | null;
+            /**
+             * Unrecognized
+             * @description `true`: cards that could not be read, instead of the leads
+             * @default false
+             */
+            unrecognized: boolean;
+            /**
+             * From
+             * @description First Tashkent day; by default 30 days in all
+             */
+            from?: string | null;
+            /**
+             * To
+             * @description Last day, included; by default today
+             */
+            to?: string | null;
+            /**
+             * Course Id
+             * @description 0: the course was not recognised
+             * @default []
+             */
+            course_id: number[];
+            /**
+             * District Id
+             * @description 0: the district was not recognised
+             * @default []
+             */
+            district_id: number[];
+            /**
+             * Source Id
+             * @description Every lead has a source
+             * @default []
+             */
+            source_id: number[];
+            /**
+             * Operator Id
+             * @description Leads this operator has worked on; 0: nobody knows who it was. Operators always get their own data, whatever stands here
+             * @default []
+             */
+            operator_id: number[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "leads_xlsx";
+        };
         /** LeadsTile */
         LeadsTile: {
             /** Value */
@@ -3663,7 +3746,7 @@ export interface components {
          * ReportKind
          * @enum {string}
          */
-        ReportKind: "daily_pdf" | "weekly_xlsx" | "monthly_xlsx" | "matching_xlsx" | "tabel_docx";
+        ReportKind: "daily_pdf" | "weekly_xlsx" | "monthly_xlsx" | "leads_xlsx" | "matching_xlsx" | "tabel_docx";
         /**
          * ReportLink
          * @description A way to a document that needs no sign-in, for a few minutes.
@@ -3931,6 +4014,11 @@ export interface components {
             id: number;
             /** Full Name */
             full_name: string;
+            /**
+             * Phones
+             * @description As in the voucher list; masked without the permission `phones:view`
+             */
+            phones: string[];
             group: components["schemas"]["GroupRef"];
             /** @description Of the group */
             course: components["schemas"]["Named"] | null;
@@ -5444,7 +5532,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DailyReportIn"] | components["schemas"]["PeriodReportIn"] | components["schemas"]["MatchingReportIn"] | components["schemas"]["TabelReportIn"];
+                "application/json": components["schemas"]["DailyReportIn"] | components["schemas"]["PeriodReportIn"] | components["schemas"]["LeadsReportIn"] | components["schemas"]["MatchingReportIn"] | components["schemas"]["TabelReportIn"];
             };
         };
         responses: {

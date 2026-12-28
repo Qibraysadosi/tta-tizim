@@ -59,17 +59,26 @@ export function NoData({ source }: { source: Source }) {
   );
 }
 
+interface NothingFoundProps {
+  onClear?: () => void;
+  /** False for a list without dates: a longer period would not help. */
+  hasPeriod?: boolean;
+}
+
 /** There is data, but the filters leave nothing of it. */
-export function NothingFound({ onClear }: { onClear?: () => void }) {
+export function NothingFound({ onClear, hasPeriod = true }: NothingFoundProps) {
   return (
     <EmptyState
       icon="search"
       title={t("empty.filtered.title")}
-      text={t("empty.filtered.text")}
+      text={t(hasPeriod ? "empty.filtered.text" : "empty.filtered.text_no_period")}
       action={onClear && <Button onClick={onClear}>{t("filter.clear_all")}</Button>}
     />
   );
 }
+
+/** Sources whose lists have no choice of a period. */
+const UNDATED: readonly Source[] = ["sheet", "attendance"];
 
 /** Which file has to come first before a page about `source` can show anything; null when it is there. */
 function missingSource(source: Source, meta: Meta): Source | null {
@@ -85,7 +94,8 @@ function missingSource(source: Source, meta: Meta): Source | null {
 export function NoRows({ source, onClear }: { source: Source; onClear?: () => void }) {
   const { data: meta } = useMeta();
   const missing = meta ? missingSource(source, meta) : null;
-  return missing ? <NoData source={missing} /> : <NothingFound onClear={onClear} />;
+  if (missing) return <NoData source={missing} />;
+  return <NothingFound onClear={onClear} hasPeriod={!UNDATED.includes(source)} />;
 }
 
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {

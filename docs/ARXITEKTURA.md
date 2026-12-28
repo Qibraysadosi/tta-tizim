@@ -102,7 +102,7 @@ Kirish — `Filters` (davr, kurs, tuman, manba, operator), chiqish — aniq turl
 
 ## 7. Baza
 
-Ishchi muhitda PostgreSQL 16, test va lokal ishda SQLite. Shu sabab so'rovlar ORM orqali yoziladi va bazaga xos funksiyalar ishlatilmaydi yoki ikkala variant bilan yoziladi. Migratsiyalar — Alembic (`backend/app/db/migrations/versions`, tartib raqami bilan); test modellar va migratsiyalar bir xilligini, orqaga qaytishini tekshiradi.
+Ishchi muhitda PostgreSQL 16, test va lokal ishda SQLite. Shu sabab so'rovlar ORM orqali yoziladi va bazaga xos funksiyalar ishlatilmaydi yoki ikkala variant bilan yoziladi. Migratsiyalar — Alembic (`backend/app/db/migrations/versions`, tartib raqami bilan); test modellar va migratsiyalar bir xilligini, orqaga qaytishini tekshiradi. Birinchi migratsiya (`0001`) endi o'zgartirilmaydi, buni ham test kuzatadi: o'rnatilgan baza uni qayta ishga tushirmaydi. Modellar o'zgarsa, yangi fayl qo'shiladi.
 
 ## 8. Tezlik
 

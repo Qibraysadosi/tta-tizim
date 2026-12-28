@@ -181,10 +181,19 @@ OPERATOR_FILTER_NOTE = (
 )
 NO_VOUCHER_LIST = "Vaucher ro'yxati hali yuklanmagan."
 
-# ------------------------------------------------------------------- is this person in the voucher system?
-MATCHING = "Vaucher solishtirish"
+# ----------------------------------------------------------------------------------------- the list of leads
+NUMBER = "№"
+RECEIVED = "Kelgan vaqti"
 FULL_NAME = "F.I.Sh."
 PHONE = "Telefon"
+AGE = "Yosh"
+SOURCE = "Manba"
+STATUS = "Holat"
+FIRST_ANSWER = "Birinchi javob"  # the moment; how long the person waited is called RESPONSE
+COMMENTS_COUNT = "Izohlar soni"
+
+# ------------------------------------------------------------------- is this person in the voucher system?
+MATCHING = "Vaucher solishtirish"
 ANSWER = "Bor / yo'q"
 RULE = "Qoida"
 MARK = "Belgi"

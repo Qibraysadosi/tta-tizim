@@ -68,7 +68,8 @@ export function StatTile({ label, value, unit, delta, note, trend, to, size = "n
           >
             {value}
           </span>
-          {unit && <span className="font-medium text-ink-2">{unit}</span>}
+          {/* Four tiles beside the menu of a tablet: a smaller unit keeps "120 / 120 soat" in one line */}
+          {unit && <span className="font-medium text-ink-2 lg:max-xl:text-small">{unit}</span>}
           {/* Beside the figure: in front of the label it would push a long one into a second line */}
           {tone && <Icon name="alert" className={cx("ml-0.5 size-5 self-center", TONES[tone])} strokeWidth={2} />}
         </p>

@@ -66,7 +66,7 @@ function VoucherTile({ tile, to }: { tile: Schema<"CoverageTile">; to?: string }
     <StatTile
       label={t("home.voucher")}
       value={formatPercent(tile.value)}
-      note={describeVoucher(tile)}
+      note={describeVoucher(tile, to !== undefined)}
       to={to}
     />
   );

@@ -2,6 +2,7 @@ import { marksOf, ruleLabel } from "@/components/match/explain";
 import { AnswerBadge, MarkBadges } from "@/components/match/MatchBadges";
 import { type Column, DataTable } from "@/components/ui/DataTable";
 import { PhoneText } from "@/components/ui/PhoneLink";
+import { Typed } from "@/components/ui/Typed";
 import { useIsTablet } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { cx } from "@/lib/cx";
@@ -10,7 +11,11 @@ import { coursesOf, type MatchRow, nameOf } from "./person";
 
 /** The six columns the owner asked for (TZ 4.6), and nothing else. */
 const COLUMNS: Column<MatchRow>[] = [
-  { key: "name", header: t("vouchers.column.name"), cell: nameOf },
+  {
+    key: "name",
+    header: t("vouchers.column.name"),
+    cell: (row) => (row.full_name ? nameOf(row) : <Typed>{nameOf(row)}</Typed>),
+  },
   {
     key: "phone",
     header: t("vouchers.column.phone"),
@@ -25,7 +30,12 @@ const COLUMNS: Column<MatchRow>[] = [
           )),
     phone: "line",
   },
-  { key: "course", header: t("vouchers.column.course"), cell: coursesOf, phone: "line" },
+  {
+    key: "course",
+    header: t("vouchers.column.course"),
+    cell: (row) => (row.courses.length > 0 ? coursesOf(row) : <Typed>{coursesOf(row)}</Typed>),
+    phone: "line",
+  },
   {
     key: "answer",
     header: t("vouchers.column.answer"),

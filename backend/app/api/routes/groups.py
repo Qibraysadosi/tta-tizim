@@ -9,7 +9,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import Db, require
+from app.api.deps import CurrentUser, Db, require
 from app.api.errors import ApiError
 from app.core.permissions import Permission
 from app.schemas.common import PageQuery, RowId
@@ -40,10 +40,14 @@ from app.services.metrics.exam import (
     group_states,
     group_students,
 )
+from app.services.normalize import mask_phone
 
 Names = Mapping[int | None, Named]
 
-router = APIRouter(prefix="/groups", tags=["groups"], dependencies=[Depends(require(Permission.ALL_VIEW))])
+_viewer = require(Permission.ALL_VIEW)
+Viewer = Annotated[CurrentUser, Depends(_viewer)]
+
+router = APIRouter(prefix="/groups", tags=["groups"], dependencies=[Depends(_viewer)])
 
 
 @router.get("", summary="Study groups, those that end soonest first")
@@ -75,15 +79,15 @@ def list_groups(
 
 @router.get("/exam", summary="Students who will not be admitted to the exam, or may not be")
 def list_problems(
-    db: Db, search: Annotated[ProblemSearch, Query()], paging: Annotated[PageQuery, Query()]
+    db: Db, user: Viewer, search: Annotated[ProblemSearch, Query()], paging: Annotated[PageQuery, Query()]
 ) -> StudentPage:
     """Students of finished groups with too few hours, and those of the other groups who are at risk."""
-    settings, names = load_settings(db), course_names(db)
+    settings, names, full_phones = load_settings(db), course_names(db), user.can(Permission.PHONES_VIEW)
     lists = exam_lists(db, settings, search.course_id, recent_only=not search.all_groups)
     students = [s for s in _with_problem(lists) if not search.mark or s.mark in search.mark]
     return StudentPage(
         items=[
-            _student(student, names, settings.exam)
+            _student(student, names, settings.exam, full_phones=full_phones)
             for student in students[paging.offset : paging.offset + paging.page_size]
         ],
         total=len(students),
@@ -95,15 +99,15 @@ def list_problems(
 
 
 @router.get("/{group_id}", summary="One group with its students")
-def show_group(group_id: RowId, db: Db) -> GroupDetail:
-    settings, names = load_settings(db), course_names(db)
+def show_group(group_id: RowId, db: Db, user: Viewer) -> GroupDetail:
+    settings, names, full_phones = load_settings(db), course_names(db), user.can(Permission.PHONES_VIEW)
     state = group_state(db, settings, group_id)
     if state is None:
         raise ApiError(404, "not_found")
     students = group_students(db, settings, [group_id])
     return GroupDetail(
         group=_group(state, students, names),
-        students=[_student(student, names, settings.exam) for student in students],
+        students=[_student(student, names, settings.exam, full_phones=full_phones) for student in students],
         limits=ExamLimits.model_validate(settings.exam),
     )
 
@@ -143,11 +147,12 @@ def _number(hours: Decimal | None) -> float | None:
     return None if hours is None else float(hours)
 
 
-def _student(student: Student, names: Names, exam: ExamSettings) -> StudentRow:
+def _student(student: Student, names: Names, exam: ExamSettings, *, full_phones: bool) -> StudentRow:
     hours = student.hours(exam)
     return StudentRow(
         id=student.citizen_id,
         full_name=student.full_name,
+        phones=[number if full_phones else mask_phone(number) for number in student.phones],
         group=GroupRef(id=student.group_id, code=student.group_code),
         course=names.get(student.course_id),
         held_hours=_number(student.held_hours),

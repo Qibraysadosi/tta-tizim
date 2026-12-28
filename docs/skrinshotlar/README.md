@@ -1,6 +1,8 @@
 # Skrinshotlar galereyasi
 
-Panelning har bir sahifasi telefonda (390 × 844) va kompyuterda (1280 × 800). Rasmlardagi hamma ism va telefon o'ylab topilgan: `+998 00` bilan boshlanadigan raqamlar mavjud emas. Sahifalardan qanday foydalanish — [QOLLANMA.md](../QOLLANMA.md).
+Panelning har bir sahifasi telefonda (390 × 844) va kompyuterda (1280 × 800). Lidlar, o'quvchilar, xodimlar va telefonlar o'ylab topilgan: `+998 00` bilan boshlanadigan raqamlar mavjud emas. Faqat tabeldagi direktor ismi panelning boshlang'ich sozlamasidan. Rasmlar tunda olingan, shuning uchun «Bugungi lidlar» kichik son.
+
+Sahifalardan qanday foydalanish — [QOLLANMA.md](../QOLLANMA.md). Rasmlarni qayta olish — [frontend/e2e/README.md](../../frontend/e2e/README.md).
 
 <p>
 <a href="02-bosh-sahifa-telefon.png"><img src="02-bosh-sahifa-telefon.png" width="150" alt="Bosh sahifa"></a>
@@ -17,7 +19,7 @@ Panelning har bir sahifasi telefonda (390 × 844) va kompyuterda (1280 × 800). 
 
 - [1. Kirish](#1-kirish) · [2. Bosh sahifa](#2-bosh-sahifa) · [3. Lidlar](#3-lidlar) · [4. Operatorlar](#4-operatorlar) · [5. Voronka](#5-voronka) · [6. Vaucher solishtirish](#6-vaucher-solishtirish)
 - [7. Guruhlar va davomat](#7-guruhlar-va-davomat) · [8. Tabel](#8-tabel) · [9. Reklama](#9-reklama) · [10. Hisobotlar](#10-hisobotlar) · [11. Import](#11-import) · [12. Sozlamalar](#12-sozlamalar)
-- [Umumiy qismlar](#umumiy-qismlar) · [Yetishmaydigan rasmlar](#yetishmaydigan-rasmlar) · [Eskirgan rasmlar](#eskirgan-rasmlar)
+- [Umumiy qismlar](#umumiy-qismlar) · [Yetishmaydigan rasmlar](#yetishmaydigan-rasmlar)
 
 ## 1. Kirish
 
@@ -36,9 +38,10 @@ Panelning har bir sahifasi telefonda (390 × 844) va kompyuterda (1280 × 800). 
 
 ## 3. Lidlar
 
-- [Telefon](03-lidlar-telefon.png) — ro'yxat: ism, kurs, holat, vaqt; qidiruv va tezkor filtrlar
+- [Telefon](03-lidlar-telefon.png) — ro'yxat: ism, kurs, holat, vaqt; qidiruv, «Excel» va tezkor filtrlar
 - [Telefon, bitta lid](03-lidlar-kartochka-telefon.png) — telefoni, kursi, tumani va tarixi
 - [Telefon, bitta lid, pastroqda](03-lidlar-kartochka-vaucher-telefon.png) — vaucher tizimidagi odam bilan solishtirish
+- [Telefon, operator ochgan lid](03-lidlar-kartochka-operator-telefon.png) — telefon raqamining o'rtasi yashirilgan
 - [Kompyuter](03-lidlar-kompyuter.png) — xuddi shu ro'yxat jadval ko'rinishida
 - [Kompyuter, bitta lid](03-lidlar-kartochka-kompyuter.png) — ma'lumot, tarix, vaucher va kartochka matni bitta ekranda
 - [Qorong'i, telefon](03-lidlar-qorongi-telefon.png)
@@ -47,6 +50,7 @@ Panelning har bir sahifasi telefonda (390 × 844) va kompyuterda (1280 × 800). 
 
 - [Telefon](04-operatorlar-telefon.png) — kim nechta lidga ishlov bergani va natijasi
 - [Telefon, bitta operator](04-operatorlar-bitta-operator-telefon.png) — uning lidlari
+- [Telefon, operatorning o'zi](04-operatorlar-ozi-telefon.png) — operatorga shu sahifada faqat o'z ishi ko'rinadi
 - [Kompyuter](04-operatorlar-kompyuter.png) — hamma operatorlar jadvali
 - [Kompyuter, bitta operator](04-operatorlar-bitta-operator-kompyuter.png) — lidlari, javob tezligi va kunlik ishi
 - [Qorong'i, telefon](04-operatorlar-qorongi-telefon.png)
@@ -61,7 +65,7 @@ Panelning har bir sahifasi telefonda (390 × 844) va kompyuterda (1280 × 800). 
 ## 6. Vaucher solishtirish
 
 - [Telefon](06-vaucher-telefon.png) — bor, yo'q va tekshiriladiganlar soni, ostida ro'yxat
-- [Telefon, bitta qator](06-vaucher-tafsilot-telefon.png) — lid va vaucher tizimidagi odam yonma-yon
+- [Telefon, bitta qator](06-vaucher-tafsilot-telefon.png) — lid va vaucher tizimidagi odam yonma-yon: ismi bir xil, familiyasi boshqa
 - [Telefon, «Qoidalar»](06-vaucher-qoidalar-telefon.png) — uch qoidaning misollar bilan izohi
 - [Kompyuter](06-vaucher-kompyuter.png) — jadval: F.I.Sh., telefon, kurs, bor yoki yo'q, qoida, belgi
 - [Kompyuter, bitta qator](06-vaucher-tafsilot-kompyuter.png)
@@ -70,7 +74,7 @@ Panelning har bir sahifasi telefonda (390 × 844) va kompyuterda (1280 × 800). 
 ## 7. Guruhlar va davomat
 
 - [Telefon](07-guruhlar-telefon.png) — o'qiyotgan guruhlar: o'tilgan soat, davomat, qolgan kun
-- [Telefon, «Imtihonga qo'yilmaydi»](07-guruhlar-qoyilmaydi-telefon.png) — kimga necha soat yetmagani
+- [Telefon, «Imtihonga qo'yilmaydi»](07-guruhlar-qoyilmaydi-telefon.png) — kimga necha soat yetmagani va telefoni
 - [Telefon, «Xavf ostida»](07-guruhlar-xavf-ostida-telefon.png) — kim ulgurmaydi, kim hali ulgurishi mumkin
 - [Telefon, bitta guruh](07-guruh-telefon.png) — o'quvchilar va soatlari
 - [Kompyuter](07-guruhlar-kompyuter.png) — o'qiyotgan guruhlar jadvali
@@ -116,6 +120,7 @@ Panelning har bir sahifasi telefonda (390 × 844) va kompyuterda (1280 × 800). 
 
 - Bo'limlar ro'yxati: [telefon](12-sozlamalar-telefon.png), [kompyuter](12-sozlamalar-kompyuter.png), [qorong'i, telefon](12-sozlamalar-qorongi-telefon.png)
 - «Tanilmaganlar» — panel tushunmagan kurs va tumanlar: [telefon](12-sozlamalar-tanilmaganlar-telefon.png), [kompyuter](12-sozlamalar-tanilmaganlar-kompyuter.png)
+- «Bu kim?» — Telegram'dagi odamni operator qilib biriktirish: [telefon](12-sozlamalar-bu-kim-telefon.png), [kompyuter](12-sozlamalar-bu-kim-kompyuter.png)
 - «Kurslar» — bitta kurs va uning yozilishlari: [telefon](12-sozlamalar-kurs-telefon.png), [kompyuter](12-sozlamalar-kurs-kompyuter.png)
 - «Reaksiyalar» — qaysi belgi nimani bildiradi: [telefon](12-sozlamalar-reaksiyalar-telefon.png), [kompyuter](12-sozlamalar-reaksiyalar-kompyuter.png)
 - «Solishtirish qoidalari» — uch qoida va sanalari: [telefon](12-sozlamalar-solishtirish-telefon.png), [kompyuter](12-sozlamalar-solishtirish-kompyuter.png)
@@ -137,10 +142,7 @@ Raqamlar o'rnidagi kulrang chiziqlar — ma'lumot hali yuklanayotgan payt.
 
 Avval qo'llanmaga kerak bo'ladiganlari yozilgan.
 
-- «Tanilmaganlar» → «Odamlar» va «Bu kim?» oynasi — birinchi kundagi operatorlarni biriktirish
-- Operator ochgan lid: telefoni qisman yashirilgan
-- Operatorning «Operatorlar» sahifasi: faqat o'z ishi
-- «Kartochka so'zlari», «Markaz nomlari», «Operatorlar», «Tumanlar», «Imtihon va eskirish», «Tabel imzolovchilari», «Amallar tarixi»
+- «Kartochka so'zlari», «Markaz nomlari», «Operatorlar», «Tumanlar», «Imtihon va ma'lumot eskirishi», «Tabel imzolovchilari», «Amallar tarixi»
 - Yangi foydalanuvchi: hisob oynasi va parol bir marta ko'rinadigan oyna (parolning o'zi yopilgan holda)
 - Import: vaucher ro'yxatidagi holatlar («Bu yozuvlar nimani bildiradi?»), «Import chiqmadi», «Aynan shu fayl avval yuklangan», manba yo'riqnomasi («Qanday olinadi»)
 - Birinchi kun: hali hech narsa yuklanmagan bosh sahifa
@@ -148,20 +150,3 @@ Avval qo'llanmaga kerak bo'ladiganlari yozilgan.
 - «Vaucher solishtirish» → «Kursga yozilganlar»
 - Tayyor fayllarning o'zi: kunlik PDF, haftalik Excel, Word tabel
 - Kirish sahifasi qorong'i ko'rinishda
-
-## Eskirgan rasmlar
-
-2026-12-29 01:30 (Toshkent) dagi kod bilan solishtirildi. Sahifalar hali o'zgaryapti, shuning uchun rasmlar oxirida bir marta qayta olinadi.
-
-| Rasmlar | Sahifada nima o'zgargan |
-|---|---|
-| `02-bosh-sahifa-*` (4 ta) | Raqamlar ostidagi izohlar: kechagi shu vaqt bilan solishtirish, nechta nomzod borligi, bitta «keladi» narxi |
-| `04-operatorlar-*` (5 ta) | «Ish qilingan kun bo'yicha…» degan qator qo'shilgan |
-| `05-voronka-kompyuter`, `05-voronka-taqqoslash-telefon` | Taqqoslash jadvalida «Keladi» ustuni boshqacha hisoblanadi: masalan, 98% o'rniga 27% |
-| `06-vaucher-telefon`, `-kompyuter`, `-qorongi-telefon` | «Bir nechta nomzod» uchun alohida rang va izoh qo'shilgan |
-| `06-vaucher-tafsilot-*`, `06-vaucher-qoidalar-telefon`, `03-lidlar-kartochka-*` (6 ta) | Qoida izohida endi aniq sana turadi: «2026-yil 15-iyuldan boshlab» |
-| `07-guruhlar-telefon`, `-qoyilmaydi-telefon`, `-xavf-ostida-telefon`, `-qoyilmaydi-qorongi-telefon` | Ro'yxat tugmalarining kengligi, mayda farq |
-| `09-reklama-telefon`, `-kompyuter`, `-qorongi-telefon` | Vaucher narxi ostidagi izoh |
-| `11-import-ustunlar-*`, `12-sozlamalar-kurs-*` (4 ta) | Bittadan izoh matni almashgan |
-
-`00-*` rasmlari solishtirilmagan. Qolganlarida faqat sana va raqamlar boshqa.

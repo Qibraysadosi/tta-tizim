@@ -353,4 +353,27 @@ test.describe("pictures", () => {
     await expect(page.getByText(/^\d+ ta$/)).toBeVisible();
     await saveScreenshot(page, "12-sozlamalar-qorongi");
   });
+
+  // The demo data know everybody. On the first day nobody is known: here some of its operators still wait.
+  test("12 sozlamalar, bu kim", async ({ page }) => {
+    const api = await signIn(page, "admin");
+    const waiting = ["Malika Call", "Nodira", "Sardor", "Zarina"];
+    const { last_day: lastDay } = await api.get<{ last_day: string }>("/api/meta");
+    const unknown = await api.get<Record<string, Unknown>>("/api/settings/unrecognized?limit=100");
+    const operators = await api.get<{ display_name: string }[]>("/api/settings/operators");
+    const people = waiting.map((text, index) => ({ key: `${index}`, text, count: 412 - 57 * index, last_day: lastDay }));
+    const answers: Record<string, unknown> = {
+      "/api/settings/unrecognized": { ...unknown, operators: { total: people.length, items: people } },
+      "/api/settings/operators": operators.filter(({ display_name: name }) => !waiting.includes(name)),
+    };
+    await page.route(
+      ({ pathname }) => pathname in answers,
+      (route) => route.fulfill({ json: answers[new URL(route.request().url()).pathname] }),
+    );
+    await page.goto("/sozlamalar/tanilmaganlar?tur=odamlar&id=0");
+    await expect(page.getByRole("heading", { name: "Bu kim?" })).toBeVisible();
+    await expect(page.getByText("Yoki ro'yxatdagi operator")).toBeAttached();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await saveScreenshot(page, "12-sozlamalar-bu-kim");
+  });
 });

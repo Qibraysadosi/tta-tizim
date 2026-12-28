@@ -11,6 +11,7 @@ from app.api.filters import FilterQuery
 from app.models.enums import ReportKind
 from app.schemas.common import Day
 from app.schemas.indicators import Result
+from app.schemas.leads import LeadSearch
 from app.schemas.matching import MatchSearch
 from app.schemas.tabel import TabelSearch
 
@@ -37,6 +38,14 @@ class PeriodReportIn(FilterQuery):
     last: Day = Field(alias="to", description="Included; a week has at most 7 days, a month at most 31")
 
 
+class LeadsReportIn(FilterQuery, LeadSearch):
+    """The whole list "Lidlar" (Excel). The fields are those of GET /api/leads."""
+
+    model_config = _STRICT
+
+    kind: Literal[ReportKind.LEADS_XLSX]
+
+
 class MatchingReportIn(FilterQuery, MatchSearch):
     """The whole table "Vaucher solishtirish" (Excel). The fields are those of GET /api/matching."""
 
@@ -54,7 +63,8 @@ class TabelReportIn(TabelSearch):
 
 
 ReportIn = Annotated[
-    DailyReportIn | PeriodReportIn | MatchingReportIn | TabelReportIn, Field(discriminator="kind")
+    DailyReportIn | PeriodReportIn | LeadsReportIn | MatchingReportIn | TabelReportIn,
+    Field(discriminator="kind"),
 ]
 
 

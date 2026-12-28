@@ -133,11 +133,13 @@ describe("the table", () => {
     expect(figures()).toEqual(["317Jami", "255Bor", "62Yo'q", "130Tekshirib ko'ring"]);
     expect(doubts()).toBe("«Bor» deyilgan 255 tadan 130 tasini tekshirib ko'ring, yana 56 tasida bir nechta nomzod bor.");
     // Only 69 are certain: 255 without those to be checked and those with several candidates
-    expect(
-      screen.getByRole("img", {
-        name: "Bor: 69, bor, lekin bir nechta nomzod: 56, bor, lekin tekshirib ko'ring: 130, yo'q: 62",
-      }),
-    ).toBeInTheDocument();
+    const bar = screen.getByRole("img", {
+      name: "Bor: 69, bor, lekin bir nechta nomzod: 56, bor, lekin tekshirib ko'ring: 130, yo'q: 62",
+    });
+    // What is seen is what is said: the full green is as long as these 69
+    expect([...bar.children].map((part) => (part as HTMLElement).style.flexGrow)).toEqual(["69", "56", "130", "62"]);
+    expect(bar.firstElementChild).toHaveClass("bg-keladi");
+    expect(bar.firstElementChild).not.toHaveClass("opacity-40");
   });
 
   test("says only what there is to say about the doubtful ones", () => {
@@ -171,6 +173,14 @@ describe("the table", () => {
       "Belgi",
     ]);
     expect(screen.getByRole("cell", { name: "Q3 ism va kurs" })).toBeInTheDocument();
+  });
+
+  test("what somebody typed as a name or a course may break anywhere, a known course only between words", () => {
+    const link = `https://t.me/${"a".repeat(400)}`;
+    open({ [path("subject=leads")]: answer([shoira, { ...xurshid, raw_name: link, raw_course: `${link}/kurs` }]) });
+    expect(screen.getByText(link)).toHaveClass("[overflow-wrap:anywhere]");
+    expect(screen.getByText(`${link}/kurs`)).toHaveClass("[overflow-wrap:anywhere]");
+    expect(screen.getByText("Massaj")).not.toHaveClass("[overflow-wrap:anywhere]");
   });
 
   test("a tap on a figure shows those people; then the page says what to do with the doubtful ones", async () => {

@@ -2,7 +2,7 @@
 import type { Page } from "@playwright/test";
 import type { components } from "../../src/api/schema";
 import { expect, isPhone, signIn, test } from "../support/demo";
-import { cutTables } from "../support/leads";
+import { cutTables, expectFitsNarrowPhone } from "../support/leads";
 import { saveScreenshot } from "../support/screenshot";
 
 type Schemas = components["schemas"];
@@ -19,11 +19,14 @@ const figures = (page: Page) =>
 
 const tab = (page: Page, name: string) => page.getByRole("radio", { name: new RegExp(`${name}$`) });
 
-/** The names in a list of students, in their order. */
+/** The names in a list of students, in their order. The phone stands under the name. */
 const names = (page: Page, list: string) =>
   isPhone()
-    ? page.getByRole("list", { name: list }).locator("li > div:last-child > div:first-child > div:first-child").allTextContents()
-    : page.getByRole("table", { name: list }).locator("tbody td:first-child").allTextContents();
+    ? page
+        .getByRole("list", { name: list })
+        .locator("li > div:last-child > div:first-child > div:first-child > div > span:first-child")
+        .allTextContents()
+    : page.getByRole("table", { name: list }).locator("tbody td:first-child > span:first-child").allTextContents();
 
 test("the figures are those of the API, and a group opens with all its students", async ({ page }) => {
   const api = await signIn(page, "rahbar");
@@ -81,6 +84,28 @@ test("who is not admitted, group by group, with the hours that are missing", asy
     "href",
     `/guruhlar/${first.group.id}`,
   );
+});
+
+test("whoever has a problem can be called from the list and from the page of the group", async ({ page }) => {
+  const api = await signIn(page, "rahbar");
+  const { items } = await api.get<StudentPage>("/api/groups/exam?mark=not_admitted&page_size=200");
+  const [first] = items;
+  if (!first) throw new Error("the demo data has nobody who is not admitted");
+  const { students } = await api.get<Schemas["GroupDetail"]>(`/api/groups/${first.group.id}`);
+  const links = page.getByRole("main").locator('a[href^="tel:"]');
+  for (const [address, people] of [
+    ["/guruhlar?mark=not_admitted", items],
+    [`/guruhlar/${first.group.id}`, students],
+  ] as const) {
+    const numbers = people.flatMap(({ phones }) => phones.slice(0, 1).map((number) => `tel:${number}`));
+    expect(numbers.length).toBeGreaterThan(0);
+    await page.goto(address);
+    await expect(links).toHaveCount(numbers.length);
+    // The page of a group sorts its students by hours
+    const shown = await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")));
+    expect(shown.sort()).toEqual(numbers.sort());
+    if (isPhone()) await expectFitsNarrowPhone(page);
+  }
 });
 
 test("those at risk are narrowed by a chip, by course, and widened to old groups", async ({ page }) => {

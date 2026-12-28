@@ -28,9 +28,9 @@ export const funnel = {
   // Comparison
   "funnel.compare": "Taqqoslash",
   "funnel.compare.by": "Nimani taqqoslash",
-  "funnel.compare.note.course": "Ishlov berilgan, «keladi» degan va keyingi bosqichlarga yetgan lidlar foizi. Qatorni bossangiz, kurs voronkasi ochiladi.",
-  "funnel.compare.note.district": "Ishlov berilgan, «keladi» degan va keyingi bosqichlarga yetgan lidlar foizi. Qatorni bossangiz, tuman voronkasi ochiladi.",
-  "funnel.compare.note.source": "Ishlov berilgan, «keladi» degan va keyingi bosqichlarga yetgan lidlar foizi. Qatorni bossangiz, manba voronkasi ochiladi.",
+  "funnel.compare.note.course": "Ishlov berilgan, «keladi» degan va keyingi bosqichlarga yetgan lidlar foizi. «O'qiyapti» tugatganlar bilan birga sanalgan. Qatorni bossangiz, kurs voronkasi ochiladi.",
+  "funnel.compare.note.district": "Ishlov berilgan, «keladi» degan va keyingi bosqichlarga yetgan lidlar foizi. «O'qiyapti» tugatganlar bilan birga sanalgan. Qatorni bossangiz, tuman voronkasi ochiladi.",
+  "funnel.compare.note.source": "Ishlov berilgan, «keladi» degan va keyingi bosqichlarga yetgan lidlar foizi. «O'qiyapti» tugatganlar bilan birga sanalgan. Qatorni bossangiz, manba voronkasi ochiladi.",
   "funnel.compare.rest.course": "Yana {count} ta kurs",
   "funnel.compare.rest.district": "Yana {count} ta tuman",
   "funnel.compare.rest.source": "Yana {count} ta manba",

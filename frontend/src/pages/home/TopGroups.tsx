@@ -20,6 +20,7 @@ export function TopGroups({ by }: { by: "course" | "district" }) {
   const [isAllWanted, setAllWanted] = useState(false);
   // One chosen course needs no comparison: it would be a single bar of 100%
   if (ids[by].length === 1) return null;
+  const folding = t(isAllWanted ? "home.top_only" : "filter.all");
   return (
     <Card
       title={TITLES[by]}
@@ -28,9 +29,11 @@ export function TopGroups({ by }: { by: "course" | "district" }) {
           variant="ghost"
           className="-mr-3 px-3 text-small"
           aria-expanded={isAllWanted}
+          // Two cards stand side by side: heard alone, "Hammasi" does not say all of what
+          aria-label={`${folding}: ${TITLES[by]}`}
           onClick={() => setAllWanted(!isAllWanted)}
         >
-          {t(isAllWanted ? "home.top_only" : "filter.all")}
+          {folding}
         </Button>
       }
     >

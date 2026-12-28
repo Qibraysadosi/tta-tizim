@@ -124,6 +124,8 @@ describe("the page", () => {
       ["Massaj", "50", "22%", "94%", "82%"],
       ["Tanilmagan kurs", "11", "45%", "18%", "9%"],
     ]);
+    // A phone has no column for those who have finished: 82% are not all still studying
+    expect(screen.getByText(/ «O'qiyapti» tugatganlar bilan birga sanalgan\. /)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Tanilmagan kurs" })).toHaveAttribute(
       "href",
       "/voronka?course_id=0&group_by=district",

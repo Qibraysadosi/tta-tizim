@@ -118,6 +118,8 @@ describe("alerts", () => {
     expect(alertLink({ code: "students_not_admitted", target: "groups" }, link)).toBe("/guruhlar?mark=not_admitted");
     expect(alertLink({ code: "students_cannot_reach", target: "groups" }, link)).toBe("/guruhlar?mark=impossible");
     expect(alertLink({ code: "students_behind_pace", target: "groups" }, link)).toBe("/guruhlar?mark=pace");
+    // Not the front page of the settings: the texts that were not recognised have a page of their own
+    expect(alertLink({ code: "unknown_courses", target: "settings" }, link)).toBe("/sozlamalar/tanilmaganlar?");
     expect(alertLink({ code: "backup_stale", target: null }, link)).toBeUndefined(); // only the server helps
   });
 });
@@ -183,13 +185,18 @@ test("leads whose answers are not loaded yet are not called neglected", () => {
 });
 
 test("the share in the voucher system never stands without what is doubtful", () => {
-  const tile = overview.tiles.voucher_coverage;
-  expect(describeVoucher(tile)).toBe("124 tadan 60 tasi tekshirilsin, yana 21 tasida bir nechta nomzod");
-  expect(describeVoucher({ ...tile, several: 0 })).toBe("124 tadan 60 tasi tekshirilsin");
-  expect(describeVoucher({ ...tile, to_check: 0 })).toBe("124 tadan 21 tasida bir nechta nomzod");
-  expect(describeVoucher({ ...tile, to_check: 0, several: 0 })).toBe("124 ta lid");
-  expect(describeVoucher({ ...tile, found: null, to_check: null, several: null })).toBe("vaucher ro'yxati yuklanmagan");
-  expect(describeVoucher({ ...tile, leads: null, found: null })).toBe("");
+  const say = (change: Partial<Schema<"CoverageTile">> = {}, canCheck = true) =>
+    describeVoucher({ ...overview.tiles.voucher_coverage, ...change }, canCheck);
+  expect(say()).toBe("124 tadan 60 tasi tekshirilsin, yana 21 tasida bir nechta nomzod");
+  expect(say({ several: 0 })).toBe("124 tadan 60 tasi tekshirilsin");
+  expect(say({ to_check: 0 })).toBe("124 tadan 21 tasida bir nechta nomzod");
+  expect(say({ to_check: 0, several: 0 })).toBe("124 ta lid");
+  expect(say({ found: null, to_check: null, several: null })).toBe("vaucher ro'yxati yuklanmagan");
+  expect(say({ leads: null, found: null })).toBe("");
+  // An operator has no page to check anybody on, so it is said, not asked for
+  expect(say({}, false)).toBe("124 tadan 81 tasi aniq emas");
+  expect(say({ to_check: 0, several: 0 }, false)).toBe("124 ta lid");
+  expect(say({ found: null, to_check: null, several: null }, false)).toBe("vaucher ro'yxati yuklanmagan");
 });
 
 test("many courses are folded, the unrecognised ones are not hidden among them", () => {
@@ -352,7 +359,10 @@ describe("the page", () => {
     const card = screen.getByRole("heading", { name: "Lidlar qaysi tumandan" }).closest("section") as HTMLElement;
     const names = () => within(card).getAllByRole("listitem").length;
     expect(names()).toBe(5 + 2); // and "Tanilmagan tuman", "Boshqalar"
-    await userEvent.click(within(card).getByRole("button", { name: "Hammasi" }));
+    // Beside it stands the same button for the courses: a screen reader hears all of what
+    expect(screen.getByRole("button", { name: "Hammasi: Lidlar qaysi kursga" })).toHaveTextContent(/^Hammasi$/);
+    await userEvent.click(within(card).getByRole("button", { name: "Hammasi: Lidlar qaysi tumandan" }));
+    expect(within(card).getByRole("button", { name: "Yig'ish: Lidlar qaysi tumandan" })).toHaveTextContent(/^Yig'ish$/);
     expect(names()).toBe(12 + 1);
     expect(within(card).queryByText("Boshqalar")).not.toBeInTheDocument();
     expect(within(card).getByText("Tuman 12").closest("a")).toHaveAttribute("href", "/lidlar?district_id=12");
@@ -467,6 +477,7 @@ describe("the page", () => {
     ]);
     expect(at("O'rtacha javob vaqti")).toEqual(["/operatorlar", "O'rtacha javob vaqti42 daqiqaish vaqti hisobida"]);
     expect(at("Vaucher tizimida bor")[0]).toBeUndefined();
+    expect(screen.getByText("124 tadan 81 tasi aniq emas")).toBeInTheDocument();
     for (const name of [/Qarovsiz/, /Imtihonga/, /narxi/, /E'tibor/, /qaysi kursga/]) {
       expect(screen.queryByText(name)).not.toBeInTheDocument();
     }
@@ -474,6 +485,27 @@ describe("the page", () => {
     for (const link of screen.getAllByRole("link")) {
       expect(open).toContain(link.getAttribute("href")?.split("?")[0]);
     }
+  });
+
+  test("an operator is told when the leads are old; others read it among the alerts", () => {
+    const freshness: Schema<"Meta">["freshness"] = [
+      {
+        kind: "telegram",
+        last_import_at: "2026-12-19T04:00:00Z",
+        data_until: "2026-12-18T13:00:00Z",
+        as_of: "2026-12-18",
+        is_stale: true,
+        limit_days: 2,
+      },
+    ];
+    const answers = { ...data, "/api/meta": { ...meta, freshness } };
+    const line = "Lidlar (Telegram): 4 kundan beri yangilanmagan.";
+    const own = { ...answers, [`/api/overview?${QUERY}`]: operatorOverview };
+    const { unmount } = renderApp(<HomePage />, { role: "operator", data: own });
+    expect(screen.getByText(line)).toBeInTheDocument();
+    unmount();
+    renderApp(<HomePage />, { data: answers });
+    expect(screen.queryByText(line)).not.toBeInTheDocument();
   });
 
   test("an empty panel says what to upload first", () => {

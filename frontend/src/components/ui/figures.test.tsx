@@ -22,17 +22,25 @@ test("StatTile: what is already bad is red, what can still be put right is amber
   expect([marks("9"), marks("17"), marks("148")]).toEqual([1, 1, 0]);
 });
 
-test("StatusStrip: the names under it lead to the lists that may be opened", () => {
+test("StatusStrip: the names under it lead to the lists that may be opened and have something in them", () => {
   renderApp(
     <StatusStrip
       legend
-      counts={{ keladi: 3, none: 1 }}
+      counts={{ keladi: 3, oylayapti: 2, none: 1 }}
       linkTo={(status) => (status === "none" ? undefined : `/lidlar?status=${status}`)}
     />,
   );
-  expect(screen.getByRole("link", { name: /Keladi/ })).toHaveAttribute("href", "/lidlar?status=keladi");
-  expect(screen.getAllByRole("link")).toHaveLength(5);
-  expect(screen.getByText("Holatsiz").closest("a")).toBeNull();
+  expect(screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["Keladi3", "/lidlar?status=keladi"],
+    ["O'ylayapti2", "/lidlar?status=oylayapti"],
+  ]);
+  // Closed to this user, and empty: both are still told
+  expect(screen.getAllByRole("listitem").map((entry) => entry.textContent).slice(2)).toEqual([
+    "Ko'tarmadi0",
+    "Rad etdi0",
+    "Raqam yo'q0",
+    "Holatsiz1",
+  ]);
 });
 
 test("StatusStrip: in a table a strip is as long as its total", () => {

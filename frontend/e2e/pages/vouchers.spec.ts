@@ -243,8 +243,16 @@ test.describe("pictures", () => {
 
       await tab(page, "Tekshirib ko'ring").check();
       await expect(page).toHaveURL(/result=check/);
-      await opener(rows(page).first()).click();
-      await expect(page.getByRole("dialog").getByRole("table")).toBeVisible();
+      await expect(rows(page).first()).toBeVisible();
+      // The guide explains the most doubtful kind of "bor": the first name fits, the surname is another one
+      const dialog = page.getByRole("dialog");
+      for (const row of await rows(page).all()) {
+        await opener(row).click();
+        await expect(dialog.getByRole("table")).toBeVisible();
+        if ((await dialog.getByText("familiyasi boshqa", { exact: true }).count()) > 0) break;
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+      }
       await saveScreenshot(page, "06-vaucher-tafsilot");
       await page.keyboard.press("Escape");
       if (isPhone()) {

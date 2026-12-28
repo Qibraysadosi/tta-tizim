@@ -34,6 +34,8 @@ export const home = {
   "home.voucher_to_check": "{found} tadan {to_check} tasi tekshirilsin",
   "home.voucher_several": "{found} tadan {several} tasida bir nechta nomzod",
   "home.voucher_both": "{found} tadan {to_check} tasi tekshirilsin, yana {several} tasida bir nechta nomzod",
+  // For an operator, who has no page to check them on
+  "home.voucher_doubtful": "{found} tadan {count} tasi aniq emas",
   "home.voucher_not_loaded": "vaucher ro'yxati yuklanmagan",
   "home.not_admitted": "Imtihonga qo'yilmaydi",
   "home.attendance_not_loaded": "davomat yuklanmagan",

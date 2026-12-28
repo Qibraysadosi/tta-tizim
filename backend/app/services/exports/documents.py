@@ -1,4 +1,4 @@
-"""The five kinds of documents: what goes into each of them and how its file is called (TZ 4.10)."""
+"""The kinds of documents: what goes into each of them and how its file is called (TZ 4.10)."""
 
 from __future__ import annotations
 
@@ -7,31 +7,35 @@ from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass, replace
 from datetime import date
 from functools import partial
-from typing import BinaryIO
+from typing import BinaryIO, TypeVar
 
 from sqlalchemy.orm import Session
 
 from app.api.errors import ApiError
 from app.core.clock import local_today
 from app.models.enums import ReportKind
-from app.schemas.common import PageQuery
-from app.schemas.matching import MatchPage, MatchRow, MatchSearch, MatchSubject
+from app.schemas.common import Page, PageQuery
+from app.schemas.leads import LeadLine, LeadSearch
+from app.schemas.matching import MatchRow, MatchSearch, MatchSubject
 from app.services.app_settings import load_settings
 from app.services.exports import texts as t
 from app.services.exports.excel import write_period_report
 from app.services.exports.formats import month, numeric_day, period
+from app.services.exports.leads_xlsx import write_leads
 from app.services.exports.matching_xlsx import write_matching
 from app.services.exports.pdf import write_daily_summary
 from app.services.exports.report_data import load_daily_summary, load_period_report, organization_name
 from app.services.exports.tabel_docx import district_line, write_tabel
-from app.services.lead_queries import district_names, find_matches
+from app.services.lead_queries import district_names, find_lead_lines, find_matches
 from app.services.metrics.filters import Filters
 from app.services.metrics.tabel import TabelData, month_table
 
 MAX_DAYS = {ReportKind.WEEKLY_XLSX: 7, ReportKind.MONTHLY_XLSX: 31}
 TITLES = {ReportKind.WEEKLY_XLSX: t.WEEKLY, ReportKind.MONTHLY_XLSX: t.MONTHLY}
-MAX_ROWS = 50_000  # of the matching table: about half a minute of work
+MAX_ROWS = 50_000  # of a table of people: about half a minute of work
 ROWS_AT_ONCE = 5_000
+
+Row = TypeVar("Row", LeadLine, MatchRow)
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,15 +70,61 @@ def period_report(db: Session, kind: ReportKind, filters: Filters) -> Document:
     return Document(name, filters.first, filters.last, partial(write_period_report, report, title))
 
 
+def leads_table(db: Session, filters: Filters, search: LeadSearch, *, full_phones: bool) -> Document:
+    """The list of the page "Lidlar" as it is on the screen, all pages of it."""
+
+    def ask(paging: PageQuery) -> Page[LeadLine]:
+        return find_lead_lines(db, filters, search, load_settings(db), paging, full_phones=full_phones)
+
+    rows = _all_pages(ask)
+    chosen = {
+        name for name, field in LeadSearch.model_fields.items() if getattr(search, name) != field.default
+    }
+    what = t.LEADS
+    if search.neglected:  # the list that is handed over most often: its file says so itself
+        what = t.NEGLECTED
+        chosen.remove("neglected")
+    title = f"{what}, {period(filters.first, filters.last)}"
+    name = f"{what} {_days(filters)}{_filtered(filters, is_searched=bool(chosen))}.xlsx"
+    write = partial(write_leads, rows, title, organization_name(db))
+    return Document(name, filters.first, filters.last, write)
+
+
 def matching_table(db: Session, filters: Filters, search: MatchSearch, *, full_phones: bool) -> Document:
     """Everybody the page would show with these filters."""
-    first_page = _matches(db, filters, search, 1, full_phones=full_phones)
+
+    def ask(paging: PageQuery) -> Page[MatchRow]:
+        return find_matches(db, filters, search, load_settings(db).matching, paging, full_phones=full_phones)
+
+    rows = _all_pages(ask)
+    is_searched = bool(search.q or search.result or search.rule)
+    organization = organization_name(db)
+    if search.subject == MatchSubject.SHEET:
+        # The sheet is as it was uploaded last: it knows no dates, and of the filters only the course.
+        title = f"{t.MATCHING}, {t.ENROLLED}"
+        only_courses = Filters(filters.first, filters.last, course_ids=filters.course_ids)
+        name = f"{title} {numeric_day(local_today())}{_filtered(only_courses, is_searched=is_searched)}.xlsx"
+        return Document(name, None, None, partial(write_matching, rows, title, organization))
+    title = f"{t.MATCHING}, {period(filters.first, filters.last)}"
+    name = f"{t.MATCHING} {_days(filters)}{_filtered(filters, is_searched=is_searched)}.xlsx"
+    write = partial(write_matching, rows, title, organization)
+    return Document(name, filters.first, filters.last, write)
+
+
+def _all_pages(ask: Callable[[PageQuery], Page[Row]]) -> Iterator[Row]:
+    """The rows of a list from its first page to the last. An empty or too long list is refused at once."""
+
+    def read(number: int) -> Page[Row]:
+        # The size of a page is only limited for requests from outside, hence no validation here.
+        return ask(PageQuery.model_construct(page=number, page_size=ROWS_AT_ONCE))
+
+    first_page = read(1)
     if not first_page.total:
         raise ApiError(422, "report_empty")
     if first_page.total > MAX_ROWS:
         raise ApiError(422, "report_too_large", max_rows=MAX_ROWS)
 
-    def rows() -> Iterator[MatchRow]:
+    def rows() -> Iterator[Row]:
         """Leads that arrive meanwhile push the others to the next page: these must not stand there twice."""
         seen: set[int] = set()
         page = first_page
@@ -83,28 +133,9 @@ def matching_table(db: Session, filters: Filters, search: MatchSearch, *, full_p
             seen.update(row.id for row in page.items)
             if len(page.items) < ROWS_AT_ONCE:
                 return
-            page = _matches(db, filters, search, page.page + 1, full_phones=full_phones)
+            page = read(page.page + 1)
 
-    is_searched = bool(search.q or search.result or search.rule)
-    organization = organization_name(db)
-    if search.subject == MatchSubject.SHEET:
-        # The sheet is as it was uploaded last: it knows no dates, and of the filters only the course.
-        title = f"{t.MATCHING}, {t.ENROLLED}"
-        only_courses = Filters(filters.first, filters.last, course_ids=filters.course_ids)
-        name = f"{title} {numeric_day(local_today())}{_filtered(only_courses, is_searched=is_searched)}.xlsx"
-        return Document(name, None, None, partial(write_matching, rows(), title, organization))
-    title = f"{t.MATCHING}, {period(filters.first, filters.last)}"
-    name = f"{t.MATCHING} {_days(filters)}{_filtered(filters, is_searched=is_searched)}.xlsx"
-    write = partial(write_matching, rows(), title, organization)
-    return Document(name, filters.first, filters.last, write)
-
-
-def _matches(
-    db: Session, filters: Filters, search: MatchSearch, number: int, *, full_phones: bool
-) -> MatchPage:
-    """The size of a page is only limited for requests from outside, hence no validation here."""
-    paging = PageQuery.model_construct(page=number, page_size=ROWS_AT_ONCE)
-    return find_matches(db, filters, search, load_settings(db).matching, paging, full_phones=full_phones)
+    return rows()
 
 
 def attendance_sheet(db: Session, year: int, its_month: int, district_ids: Collection[int]) -> Document:

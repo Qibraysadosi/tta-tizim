@@ -110,6 +110,7 @@ class ReportKind(StrEnum):
     DAILY_PDF = "daily_pdf"
     WEEKLY_XLSX = "weekly_xlsx"
     MONTHLY_XLSX = "monthly_xlsx"
+    LEADS_XLSX = "leads_xlsx"
     MATCHING_XLSX = "matching_xlsx"
     TABEL_DOCX = "tabel_docx"
 

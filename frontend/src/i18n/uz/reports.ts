@@ -1,5 +1,8 @@
 /** Page «Hisobotlar»: every key starts with "reports.". */
 export const reports = {
+  // The button beside a list, on every page that can save its list as a table
+  "reports.excel": "Excel",
+  "reports.excel_label": "Shu ro'yxatni Excel'da yuklab olish",
   // After a tap on a download button, on every page that makes a document
   "reports.saved": "Yuklab olindi: {name}",
   "reports.not_downloaded": "Fayl tayyor, lekin yuklab olinmadi. Uni «Hisobotlar» sahifasidan oling.",
@@ -8,6 +11,7 @@ export const reports = {
   "reports.kind.daily_pdf": "Kunlik xulosa",
   "reports.kind.weekly_xlsx": "Haftalik hisobot",
   "reports.kind.monthly_xlsx": "Oylik hisobot",
+  "reports.kind.leads_xlsx": "Lidlar",
   "reports.kind.matching_xlsx": "Vaucher solishtirish",
   "reports.kind.tabel_docx": "Davomat tabeli",
 

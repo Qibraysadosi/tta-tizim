@@ -16,18 +16,20 @@ Panel markazdagi lidlar, operatorlar, guruhlar va reklama raqamlarini bitta joyd
   - [Import savol bersa yoki chiqmasa](#import-savol-bersa-yoki-chiqmasa)
 - [4. Ko'p beriladigan savollar](#4-kop-beriladigan-savollar)
 
-**Kirish.** Panel manzilini oching, login va parolni yozing. Birinchi safar parolni almashtiring: ismingizning bosh harflari yozilgan doirachani bosing → «Parolni almashtirish». Panel Telegram botiga ulangan bo'lsa, botning menyu tugmasini bosing, parol so'ralmaydi. Birinchi marta «Telegram hisobingiz ulanmagan» chiqadi: raqamni «Nusxalash» bilan olib, administratorga yuboring.
+**Kirish.** Panel manzilini oching, login va parolni yozing. Birinchi safar parolni almashtiring: ismingizning bosh harflari yozilgan doirachani bosing → «Parolni almashtirish». Kamida 8 belgi bo'lsin; 12345678 yoki login kabi oson parolni panel qabul qilmaydi.
+
+**Telegram ichida.** Panel botga ulangan bo'lsa, botning menyu tugmasini bosing, parol so'ralmaydi. Birinchi marta «Telegram hisobingiz ulanmagan» chiqadi: raqamni «Nusxalash» bilan olib, administratorga yuboring.
 
 Hamma rasmda o'ylab topilgan ma'lumot turibdi. Qolgan rasmlar — [galereyada](skrinshotlar/README.md).
 
 ## 1. Rahbar uchun
 
-«Bosh sahifa» ni yuqoridan pastga o'qing. Raqamni bossangiz, ortidagi ro'yxat ochiladi.
+«Bosh sahifa»ni yuqoridan pastga o'qing. Raqamni bossangiz, ortidagi ro'yxat ochiladi.
 
-- «Bugungi lidlar» — bugun kelgan arizalar. Yonidagi soat — ma'lumot qachongacha ekani.
+- «Bugungi lidlar» — bugun kelgan arizalar, yonidagi soatgacha.
 - «Ishlov berilgan» — kelgan lidlarning qanchasiga operator belgi qo'ygan yoki izoh yozgan.
 - «Qarovsiz lidlar» — 3 ish soatidan beri hech kim tegmagan lidlar.
-- «Shu hafta «keladi»» — shu hafta kelgan lidlardan nechtasi «keladi» degan.
+- «Shu hafta «keladi»» — shu hafta kelib, «keladi» degan lidlar.
 - «Vaucher tizimida bor» — lidlarning qanchasi vaucher ro'yxatidan topilgan. Bu taxminiy son: [nega?](#nega-vaucher-tizimida-yoq-odam-bor-bolib-chiqdi)
 - «Imtihonga qo'yilmaydi» — guruhi 120 soatni tugatgan, o'zi 60 soatdan kam qatnashgan o'quvchilar.
 - «Bitta lid narxi» — reklamaga ketgan pul ÷ kelgan lidlar.
@@ -36,16 +38,18 @@ Hamma rasmda o'ylab topilgan ma'lumot turibdi. Qolgan rasmlar — [galereyada](s
 
 | Qatorda yozilgani | Nima qilasiz |
 |---|---|
-| «…hozirgidek qatnashsa, imtihonga qo'yilmaydi» | Shundan boshlang: ular hali ulguradi. O'qituvchi ular bilan gaplashsin |
-| «…soati endi hamma darsga kelsa ham yetmaydi» yoki «…soati yetmagan» | Endi ulgurmaydi. Davomat to'liq yuklanganmi, so'rang: bir oyi yetishmasa, ro'yxat xato chiqadi |
-| «…hech kim javob bermagan» | Call-centerga ayting: operatorlar bu ro'yxatni ko'rmaydi |
-| «…kundan beri yangilanmagan» | Raqamlar eski. Administrator yangi fayl yuklasin |
+| «…hozirgidek qatnashsa, imtihonga qo'yilmaydi» | Shundan boshlang: ular hali ulguradi. Ism ostidagi raqamni bosing, telefon qo'ng'iroq qiladi |
+| «…soati endi hamma darsga kelsa ham yetmaydi» yoki «…soati yetmagan» | Endi ulgurmaydi. Avval so'rang: davomat to'liq yuklanganmi? |
+| «…hech kim javob bermagan» | Ochib, «Excel»ni bosing va faylni call-centerga bering: operatorlar bu ro'yxatni ko'rmaydi |
+| «…kundan beri yangilanmagan», «Hali yuklanmagan: …» yoki «…javob berilgani noma'lum» | Raqamlar eski yoki chala: administrator yangi fayl yuklasin |
+| «…zaxira nusxa olinmagan» | Panelni o'rnatgan odamga ayting: server buzilsa, ma'lumot yo'qoladi |
 
 **Boshqa savollar**
 
-- Kim qancha ishladi? «Operatorlar».
+- Kim qancha ishladi? «Operatorlar». «Voronka» va «Vaucher solishtirish»da ham «Operator» filtri bor.
 - Odamlar qaysi bosqichda to'xtab qolyapti? «Voronka»: javob sarlavhaning o'zida.
 - Reklamadan kelgan bitta odam qanchaga tushdi? «Yana» → «Reklama» → «Bitta «keladi» narxi».
+- Raqamlarga ishonsa bo'ladimi? «Bosh sahifa» oxiridagi «Ma'lumot sifati»: nechta kartochka chala.
 - Kunlik xulosa fayl bo'lib kerakmi? «Yana» → «Hisobotlar» → «PDF yuklab olish».
 - Boshqa kunlar kerakmi? Tepadagi «7 kun» → davrni tanlang → «Ko'rsatish».
 
@@ -53,7 +57,7 @@ Katakda «—» tursa, bu nol emas: [shu kunlar uchun ma'lumot yo'q](#nega-0-ema
 
 <details>
 <summary>Rasm: bosh sahifa telefonda</summary>
-<img src="skrinshotlar/02-bosh-sahifa-telefon.png" width="260" alt="Bosh sahifa: bugungi lidlar 19, qarovsiz lidlar 11, imtihonga qo'yilmaydi 27, pastda «E'tibor bering» ro'yxati">
+<img src="skrinshotlar/02-bosh-sahifa-telefon.png" width="260" alt="Bosh sahifa: tepada katta raqamlar, qizil va ⚠ belgilari, pastda «E'tibor bering» ro'yxati">
 </details>
 
 ## 2. Operator uchun
@@ -77,13 +81,16 @@ Shuning uchun belgini **muhokama guruhidagi** postga, **o'z nomingizdan** qo'yin
 **Bilib qo'ying:**
 
 - Raqamlar administrator fayl yuklaganda yangilanadi, darrov emas.
-- «Lidlar» dagi son bosh sahifadagidan kam bo'lsa, «Ishlangan kuni bo'yicha» ni tanlang.
+- «Lidlar»dagi son bosh sahifadagidan kam bo'lsa, «Ishlangan kuni bo'yicha»ni tanlang.
 - Ishingiz kam ko'rinsa, administratorga ayting: ikkinchi Telegram hisobingiz ulanmagan bo'lishi mumkin.
+- 10 daqiqada 30 tadan ko'p telefon raqamini qidirsangiz, panel biroz kuttiradi.
 - [Nimalarni ko'rmaysiz?](#operator-nimalarni-kormaydi)
 
 <details>
-<summary>Rasm: operatorning bosh sahifasi</summary>
-<img src="skrinshotlar/02-bosh-sahifa-operator-telefon.png" width="260" alt="Operatorning bosh sahifasi: bugun ishlov berildi 9, 7 kunda 47, o'rtacha javob vaqti 42 daqiqa, qo'ng'iroqlar natijasi">
+<summary>Rasmlar: bosh sahifa, «Operatorlar»dagi o'z sahifangiz va bitta lid</summary>
+<img src="skrinshotlar/02-bosh-sahifa-operator-telefon.png" width="240" alt="Operatorning bosh sahifasi: nechta lidga ishlov bergani, o'rtacha javob vaqti, qo'ng'iroqlar natijasi">
+<img src="skrinshotlar/04-operatorlar-ozi-telefon.png" width="240" alt="Operatorning o'z sahifasi: hafta davomida ishlov bergan lidlari va ularning natijasi">
+<img src="skrinshotlar/03-lidlar-kartochka-operator-telefon.png" width="240" alt="Bitta lid: telefon raqamining o'rtasi yashirilgan, tarixi va vaucher tizimidagi javob">
 </details>
 
 ## 3. Administrator uchun
@@ -92,12 +99,12 @@ Shuning uchun belgini **muhokama guruhidagi** postga, **o'z nomingizdan** qo'yin
 
 Panel o'rnatilgan, siz administrator bo'lib kirgansiz ([ORNATISH.md](ORNATISH.md), 2–3-bo'limlar). Kompyuterda ishlang va kanaldagi bitta haqiqiy lid kartochkasini yonida ochib qo'ying.
 
-**Avval sozlamalar.** «Sozlamalar» da har birini ochib tekshiring. O'zgartirsangiz, «Saqlash» ni bosing.
+**Avval sozlamalar.** «Sozlamalar»da har birini ochib tekshiring. O'zgartirsangiz, «Saqlash»ni bosing.
 
-1. **«Foydalanuvchilar»** → «Qo'shish»: rahbarga hisob oching. Parol faqat bir marta ko'rinadi: «Nusxalash» ni bosib, o'zingiz yetkazing. Operatorlarga hisobni oxirida ochasiz (14-qadam).
-2. **«Kartochka so'zlari»**: kartochkada har ma'lumot oldida turgan so'z («Telefon raqami», «Kursi») ro'yxatda bormi? Yo'g'ini o'z qatoriga yozib, «Qo'shish» ni bosing. Buni birinchi fayldan oldin qiling.
+1. **«Foydalanuvchilar»** → «Qo'shish»: rahbarga hisob oching. Parol faqat bir marta ko'rinadi: «Nusxalash»ni bosib, o'zingiz yetkazing. Operatorlarga hisobni oxirida ochasiz (14-qadam).
+2. **«Kartochka so'zlari»**: kartochkada har ma'lumot oldida turgan so'z («Telefon raqami», «Kursi») ro'yxatda bormi? Yo'g'ini o'z qatoriga yozib, «Qo'shish»ni bosing. Buni birinchi fayldan oldin qiling.
 3. **«Reaksiyalar»**: operatorlaringiz qo'yadigan har bir belgi bormi va ma'nosi to'g'rimi?
-4. **«Kurslar»**: yetishmaganini «Kurs qo'shish» bilan kiriting. Sizda yo'q kursni ochib, «Kurs ochiq» ni o'chiring.
+4. **«Kurslar»**: yetishmaganini «Kurs qo'shish» bilan kiriting. Sizda yo'q kursni ochib, «Kurs ochiq»ni o'chiring.
 5. **«Markaz nomlari»**: vaucher ro'yxatida markazingiz qanday yozilsa, shuni ham qo'shing. Aks holda o'quvchilaringiz begona sanaladi.
 6. **«Ish vaqti va qarovsizlik»**: ish kunlari va soatlari to'g'rimi?
 7. **«Solishtirish qoidalari»**: 3-qoidada «Faqat ismi to'liq bo'lmagan lidlarga» tavsiya etiladi ([nega](#nega-vaucher-tizimida-yoq-odam-bor-bolib-chiqdi)).
@@ -106,14 +113,18 @@ Panel o'rnatilgan, siz administrator bo'lib kirgansiz ([ORNATISH.md](ORNATISH.md
 **Keyin fayllar.** «Import» sahifasida, shu tartibda. [Qayerdan olinadi](#fayllarni-qayerdan-olish), [qanday yuklanadi](#faylni-yuklash).
 
 9. Telegram: lidlar kanali, keyin muhokama guruhi.
-10. «Lidlar» ro'yxatini ko'zdan kechiring. Kurs yoki telefon o'rnida «—» tursa, lidni ochib, «Kartochka matni» ni o'qing. U yerda yozilgan bo'lsa, 2-qadamga qaytib, oldidagi so'zni qo'shing.
-11. «Sozlamalar» → «Tanilmaganlar» → «Odamlar»: har ismni bosib, «Yangi operator qilib qo'shish» ni bosing. Rahbar va botni ham qo'shing, keyin «Operatorlar» da faqat shu ikkisining «Ishi hisobotda sanalsin» belgisini o'chiring.
+10. «Lidlar» ro'yxatini ko'zdan kechiring. Kurs yoki telefon o'rnida «—» tursa, lidni ochib, «Kartochka matni»ni o'qing. U yerda yozilgan bo'lsa, 2-qadamga qaytib, oldidagi so'zni qo'shing.
+11. «Sozlamalar» → «Tanilmaganlar» → «Odamlar»: har ismni bosib, «Yangi operator qilib qo'shish»ni bosing. Rahbar va botni ham qo'shing, keyin «Operatorlar»da faqat shu ikkisining «Ishi hisobotda sanalsin» belgisini o'chiring.
 12. «Kursga yozilganlar» jadvali → vaucher ro'yxati → davomat → reklama sarfi.
-13. «Tanilmaganlar» dagi kurs va tumanlarni [biriktiring](#tanilmagan-yozuvlar).
+13. «Tanilmaganlar»dagi kurs va tumanlarni [biriktiring](#tanilmagan-yozuvlar).
+
+11-qadamdagi oyna:
+
+<img src="skrinshotlar/12-sozlamalar-bu-kim-kompyuter.png" width="640" alt="«Bu kim?» oynasi: ism yozilgan maydon, «Yangi operator qilib qo'shish» tugmasi, ostida ro'yxatdagi operatorlar">
 
 **Oxirida**
 
-14. Operatorlarga hisob oching: rolida «Operator», «Qaysi operator» da o'zini tanlang.
+14. Operatorlarga hisob oching: rolida «Operator», «Qaysi operator»da o'zini tanlang.
 15. Har kecha zaxira nusxa olinishini yoqing ([ORNATISH.md](ORNATISH.md), 5-bo'lim).
 
 ### Fayllarni qayerdan olish
@@ -125,12 +136,12 @@ Bu yo'riqnoma panelda ham bor: «Import» → «Ma'lumotlar qachon yangilangan»
 1. Kompyuterda Telegram Desktop'ni oching (Mac'da u «Telegram Lite» deb ataladi). Telefonda va brauzerdagi Telegram'da bunday imkoniyat yo'q.
 2. Lidlar kanaliga kiring, o'ng yuqoridagi ⋮ → «Export chat history».
 3. Rasm, video va boshqa hamma belgini olib tashlang. «Format» qatorini bosib, **JSON** ni tanlang.
-4. Sanalarga tegmang, «Export» ni bosing. Tayyor papkada `result.json` bo'ladi.
+4. Sanalarga tegmang, «Export»ni bosing. Tayyor papkada `result.json` bo'ladi.
 5. Muhokama guruhi uchun ham xuddi shunday qiling.
 
 Telegram Desktop'ga endi kirgan bo'lsangiz, u 24 soat kutishni yoki boshqa qurilmangizda tasdiqlashni so'raydi.
 
-> **Kanal va guruhni har doim birga yuklang.** Operatorlarning belgi va izohlari guruh faylida keladi. Faqat kanal yangilansa, yangi lidlar «qarovsiz» bo'lib chiqadi, panel esa sababini aytmaydi.
+> **Kanal va guruhni har doim birga yuklang.** Operatorlarning belgi va izohlari guruh faylida keladi. Faqat kanal yangilansa, yangi lidlarning natijasi bilinmaydi: panel «…ta lidga javob berilgani noma'lum» deb ogohlantiradi.
 
 **«Kursga yozilganlar» jadvali.** Google Sheets'da «Fayl» → «Yuklab olish» → «Microsoft Excel (.xlsx)» (inglizcha: File → Download).
 
@@ -141,20 +152,20 @@ Telegram Desktop'ga endi kirgan bo'lsangiz, u 24 soat kutishni yoki boshqa quril
 **Reklama sarfi.** Hisobotni bir marta tuzasiz, keyin faqat davrini almashtirasiz.
 
 1. Ads Manager'da «Ads Reporting» bo'limini oching va yangi hisobot tuzing.
-2. «Breakdown» dan «Campaign name», «Ad set name», «Ad name» va albatta «By time → Day» ni tanlang. Kunlarga bo'linmagan hisobot yuklanmaydi.
-3. Ustunlarga «Amount spent», «Impressions», «Link clicks» va «Leads» ni qo'shing. Filtr qo'ymang.
-4. Davr — kamida oxirgi 2 hafta. «Export» dan CSV ni tanlang.
+2. «Breakdown»dan «Campaign name», «Ad set name», «Ad name» va albatta «By time → Day»ni tanlang. Kunlarga bo'linmagan hisobot yuklanmaydi.
+3. Ustunlarga «Amount spent», «Impressions», «Link clicks» va «Leads»ni qo'shing. Filtr qo'ymang.
+4. Davr — kamida oxirgi 2 hafta. «Export»dan CSV ni tanlang.
 5. Faylni Excel'da ochib saqlamang, borligicha yuklang.
 
 ### Faylni yuklash
 
 1. «Import» → «Faylni tanlash». Qanday fayl ekanini panel o'zi aniqlaydi. Fayllarni birma-bir yuklang.
 2. Jadval birinchi marta kelganda panel savol beradi:
-   - «Qaysi ustun nima?» — ustunlarni panel o'zi tanlab qo'yadi. Ostidagi misollarga qarab tekshiring va «Keyingisi» ni bosing.
+   - «Qaysi ustun nima?» — ustunlarni panel o'zi tanlab qo'yadi. Ostidagi misollarga qarab tekshiring va «Keyingisi»ni bosing.
    - «Bu yozuvlar nimani bildiradi?» — faqat vaucher ro'yxatida. Har holatning ma'nosini tasdiqlang.
    - «Faylda ro'yxatning hammasi bormi?» — filtrsiz olgan bo'lsangiz, «Ha, to'liq ro'yxat».
    - Davomatda: «Fayldagi guruhlarning shu oylardagi hamma darslari bormi?» — oy boshidan olgan bo'lsangiz, «Ha, hamma darslari».
-3. «Importni boshlash» ni bosing. Javoblar eslab qolinadi: keyingi safar shunday fayl savolsiz yuklanadi.
+3. «Importni boshlash»ni bosing. Javoblar eslab qolinadi: keyingi safar shunday fayl savolsiz yuklanadi.
 4. Natijani o'qing. «Batafsil» ostida nima yetishmagani va uni tuzatadigan havola turadi.
 
 <img src="skrinshotlar/11-import-ustunlar-kompyuter.png" width="640" alt="«Qaysi ustun nima?» savoli: F.I.Sh., telefon, kurs va izoh ustunlari tanlangan, har birining ostida misollar">
@@ -164,7 +175,7 @@ Birinchi yuklashda uchta sonni tekshiring:
 | Fayl | Nimani solishtirasiz |
 |---|---|
 | Telegram | Lidlar soni kanaldagi kartochkalar soniga yaqinmi |
-| Vaucher ro'yxati | «…tasi bizning fuqarolar» degan son. «Bizning fuqarolar topilmadi» chiqsa, «Markaz nomini qo'shish» ni bosing, keyin faylni yana yuklab, «Baribir qayta yuklash» ni tanlang |
+| Vaucher ro'yxati | «…kishi bizning markazga yozilgan» degan son. «Bizning fuqarolar topilmadi» chiqsa, «Markaz nomini qo'shish»ni bosing, keyin faylni yana yuklab, «Baribir qayta yuklash»ni tanlang |
 | Reklama | «Jami sarf» kabinetdagi summa bilan bir xilmi |
 
 ### Har hafta
@@ -174,28 +185,28 @@ Birinchi yuklashda uchta sonni tekshiring:
 | Kun ora | Telegram: kanal va guruh, har safar butun tarix |
 | Har 3 kunda | Reklama sarfi, oxirgi 2 hafta |
 | Haftada bir | «Kursga yozilganlar», vaucher ro'yxati, davomat |
-| Har yuklashdan keyin | «Bosh sahifa» dagi «E'tibor bering» va «Sozlamalar» → «Tanilmaganlar» |
+| Har yuklashdan keyin | «Bosh sahifa»dagi «E'tibor bering» va «Sozlamalar» → «Tanilmaganlar» |
 | Haftada bir | Zaxira nusxa har kecha olinyaptimi ([ORNATISH.md](ORNATISH.md), 5-bo'lim) |
 | Oy boshida | O'tgan oy tabeli va «Oylik hisobot» |
 
 Takror kelgan qator va kunlar ikki marta sanalmaydi. Yuklab bo'lgach, faylni kompyuterdan o'chiring: ichida odamlarning ismi va telefoni bor.
 
-**Muddat qayerda ko'rinadi.** «Import» → «Ma'lumotlar qachon yangilangan»: chapda necha kunda yangilash kerakligi, o'ngda oxirgi yuklash turadi. Muddat o'tsa, «…kundan beri yangilanmagan» chiqadi, uni rahbar va operatorlar ham ko'radi. Muddatlar «Sozlamalar» → «Imtihon va eskirish» da.
+**Muddat qayerda ko'rinadi.** «Import» → «Ma'lumotlar qachon yangilangan»: har manba ostida yuklangan kuni, ma'lumot qaysi kungacha ekani («ma'lumot …gacha») va necha kunda yangilash kerakligi yozilgan. Muddat o'tsa, «…kundan beri yangilanmagan» chiqadi, uni rahbar va operatorlar ham ko'radi. Muddatlar «Sozlamalar» → «Imtihon va ma'lumot eskirishi»da.
 
-Panel fayl **yuklangan** kunga qaraydi, ichidagi sanaga emas. Eski eksportni qayta yuklasangiz ham ogohlantirish yo'qoladi, raqamlar esa eskiligicha qoladi. Shuning uchun har safar yangi eksport oling.
+Telegram, davomat va reklamada panel fayl **ichidagi** oxirgi kunga qaraydi: eski eksportni bugun yuklasangiz ham, ogohlantirish qoladi. «Kursga yozilganlar» va vaucher ro'yxatida esa **yuklangan** kun olinadi, shuning uchun ularning faylini har safar yangidan yuklab oling.
 
-<img src="skrinshotlar/11-import-kompyuter.png" width="640" alt="Import sahifasi: fayl yuklash, javob kutayotgan fayllar, o'ngda har manbaning oxirgi yangilangan vaqti, pastda import tarixi">
+<img src="skrinshotlar/11-import-kompyuter.png" width="640" alt="Import sahifasi: fayl yuklash, javob kutayotgan fayllar, o'ngda har manba qachon yuklangani va ma'lumoti qaysi kungacha ekani, pastda import tarixi">
 
 ### Tanilmagan yozuvlar
 
-Odamlar kurs va tumanni har xil yozadi. Panel tushunmaganini «Sozlamalar» → «Tanilmaganlar» ga yig'adi.
+Odamlar kurs va tumanni har xil yozadi. Panel tushunmaganini «Sozlamalar» → «Tanilmaganlar»ga yig'adi.
 
-1. «Kurslar», «Tumanlar» yoki «Odamlar» ni tanlang. Ko'p uchraydiganlari birinchi turadi.
+1. «Kurslar», «Tumanlar» yoki «Odamlar»ni tanlang. Ko'p uchraydiganlari birinchi turadi.
 2. Yozuvni bosing va nima ekanini tanlang. Eski lidlarni panel o'zi qayta hisoblaydi.
 3. «Farqi yo'q», «bilmayman» kabi yozuvlarni qoldiring, bu xato emas.
-4. Adashsangiz, «Kurslar» yoki «Tumanlar» da shu nomni ochib, yozuvni ✕ bilan olib tashlang.
+4. Adashsangiz, «Kurslar» yoki «Tumanlar»da shu nomni ochib, yozuvni ✕ bilan olib tashlang.
 
-**O'qilmagan kartochkalar:** «Lidlar» da «Tanilmagan» tugmasini bosing. Matnida yangi so'z bo'lsa, uni «Kartochka so'zlari» ga qo'shing. Keyin Telegram faylini yana yuklab, «Baribir qayta yuklash» ni bosing: avval lid deb olinmagan xabarlar faqat shunda o'qiladi.
+**O'qilmagan kartochkalar:** «Lidlar»da «Tanilmagan» tugmasini bosing. Matnida yangi so'z bo'lsa, uni «Kartochka so'zlari»ga qo'shing. Keyin Telegram faylini yana yuklab, «Baribir qayta yuklash»ni bosing: avval lid deb olinmagan xabarlar faqat shunda o'qiladi.
 
 <img src="skrinshotlar/12-sozlamalar-tanilmaganlar-kompyuter.png" width="640" alt="Tanilmaganlar: kurslar, tumanlar va odamlar soni, ostida panel tushunmagan yozuvlar va necha marta uchragani">
 
@@ -205,9 +216,12 @@ Odamlar kurs va tumanni har xil yozadi. Panel tushunmaganini «Sozlamalar» → 
 |---|---|
 | Kunlik xulosa (PDF), haftalik va oylik hisobot (Excel) | «Hisobotlar»: davrni tanlab, yuklab olish tugmasini bosing |
 | Davomat tabeli (Word) | «Tabel»: oy va tumanni tanlang → «Word yuklab olish». 0 — kelmagan, bo'sh katak — dars bo'lmagan |
-| Bor va yo'qlar ro'yxati (Excel) | «Vaucher solishtirish» → «Excel»: ekrandagi ro'yxat, filtrlari bilan |
+| Lidlar ro'yxati (Excel) | «Lidlar» → «Excel»: ekrandagi ro'yxat, filtrlari bilan |
+| Qarovsiz lidlar ro'yxati (Excel) | «Lidlar» → «Qarovsiz» → «Excel»: hamma telefonlari bilan, call-centerga berish uchun |
+| Bor va yo'qlar ro'yxati (Excel) | «Vaucher solishtirish» → «Excel»: xuddi shunday |
+| O'quvchiga qo'ng'iroq | «Guruhlar va davomat»da «Imtihonga qo'yilmaydi» yoki «Xavf ostida»ni oching va ism ostidagi raqamni bosing: telefon shu odamga qo'ng'iroq qiladi |
 
-Tayyor fayllar «Oldingi hisobotlar» da qoladi. Ularda ism va telefonlar bor, keraksizini o'chiring. Rahbar yuklab oladi, lekin o'chira olmaydi.
+Tayyor fayllar «Oldingi hisobotlar»da qoladi. Ularda ism va telefonlar bor, keraksizini o'chiring. Rahbar yuklab oladi, lekin o'chira olmaydi.
 
 ### Hisoblar va parollar
 
@@ -216,11 +230,11 @@ Tayyor fayllar «Oldingi hisobotlar» da qoladi. Ularda ism va telefonlar bor, k
 | Vaziyat | Nima qilasiz |
 |---|---|
 | Parol unutilgan | «Yangi parol qo'yish» → «Nusxalash» → o'zingiz yetkazing |
-| Xodim ketdi | «Panelga kira oladi» ni o'chirib, saqlang. Shu zahoti hamma joydan chiqariladi |
-| Telefon yo'qoldi | «Telegram ID raqami» ni o'chirib, saqlang. Keyin yangi parol qo'ying |
-| Telegram ichida parolsiz ochilsin | Odam botni ochadi, panel unga raqamini ko'rsatadi, u «Nusxalash» ni bosib sizga yuboradi. Raqamni «Telegram ID raqami» ga yozing. Botni ulash — [ORNATISH.md](ORNATISH.md), 7-bo'lim |
+| Xodim ketdi | «Panelga kira oladi»ni o'chirib, saqlang. Shu zahoti hamma joydan chiqariladi |
+| Telefon yo'qoldi | «Telegram ID raqami»ni o'chirib, saqlang. Keyin yangi parol qo'ying |
+| Telegram ichida parolsiz ochilsin | Odam botni ochadi, panel unga raqamini ko'rsatadi, u «Nusxalash»ni bosib sizga yuboradi. Raqamni «Telegram ID raqami»ga yozing. Botni ulash — [ORNATISH.md](ORNATISH.md), 7-bo'lim |
 
-Kim nima qilganini «Amallar tarixi» da ko'rasiz.
+Kim nima qilganini «Amallar tarixi»da ko'rasiz.
 
 ### API tokenlar
 
@@ -229,11 +243,11 @@ Token — botning kaliti: u bilan bot yangi lidni panelga o'zi yuboradi. Bunday 
 1. «Sozlamalar» → «API tokenlar» → «Token yaratish». Kim uchunligini yozing, har botga alohida.
 2. Nima yubora olishini tanlang: «Lid», «Reaksiya va izoh».
 3. «Yaratish» → «Nusxalash». Token faqat shu payt ko'rinadi. Uni bot dasturchisiga bering, guruhga yozmang. Dasturchi uchun hujjat — [API.md](API.md).
-4. Token begonaga ko'rinib qolsa, «To'xtatish» ni bosib, yangisini yarating.
+4. Token begonaga ko'rinib qolsa, «To'xtatish»ni bosib, yangisini yarating.
 
 ### Import savol bersa yoki chiqmasa
 
-Siz javob bermaguningizcha bazada hech narsa o'zgarmaydi, «Import chiqmadi» degan fayl ham hech narsani o'zgartirmaydi. Javob kutayotgan fayllar «Import» sahifasining tepasida turadi: «Davom etish» ni bosing.
+Siz javob bermaguningizcha bazada hech narsa o'zgarmaydi, «Import chiqmadi» degan fayl ham hech narsani o'zgartirmaydi. Javob kutayotgan fayllar «Import» sahifasining tepasida turadi: «Davom etish»ni bosing.
 
 | Panel yozgani | Nima qilasiz |
 |---|---|
@@ -243,9 +257,11 @@ Siz javob bermaguningizcha bazada hech narsa o'zgarmaydi, «Import chiqmadi» de
 | «Aynan shu fayl avval yuklangan» | Hech narsa. Yangi eksport oling |
 | «Muammoli qatorlar» | Yonida Excel'dagi qator raqamlari bor. Faylda tuzatib, qayta yuklang |
 | «Import chiqmadi» | Sababi va yechimi ostida yozilgan. Ko'pincha: Telegram JSON emas, HTML qilib olingan; fayl eski `.xls`; reklama hisoboti kunlarga bo'linmagan |
-| Natija kutganingizdek emas | «Ustunlarni qayta moslash» ni bosib, javoblarni tuzating |
+| Natija kutganingizdek emas | Natija sahifasida «Ustunlarni qayta moslash»ni bosib, javoblarni tuzating. Noto'g'ri o'qilganda kirgan qatorlarni panel o'zi olib tashlaydi |
 
-**«Yo'q, faqat bir qismi» degan javob ham eslab qolinadi.** Keyingi to'liq ro'yxatni panel savolsiz yuklaydi, lekin undan tushib qolgan odamlarni hisobdan chiqarmaydi. Shuning uchun to'liq faylni yuklagach, natija sahifasida «Ustunlarni qayta moslash» ni bosib, oxirgi savolga «Ha, to'liq ro'yxat» deb javob bering.
+**«Yo'q, faqat bir qismi» degan javob ham eslab qolinadi.** Keyingi to'liq ro'yxatni panel savolsiz yuklaydi, lekin undan tushib qolgan odamlarni hisobdan chiqarmaydi. Shuning uchun to'liq faylni yuklagach, natija sahifasidagi «Bu to'liq ro'yxat edimi?» ostida «Javobni o'zgartirish»ni bosing va «Ha, to'liq ro'yxat»ni tanlang.
+
+Natijani keyinroq, «Import tarixi»dan ochsangiz, bu tugmalar o'rnida «Shu faylni qayta tanlash» turadi: aynan o'sha faylni yana ko'rsating.
 
 ## 4. Ko'p beriladigan savollar
 
@@ -255,7 +271,7 @@ Avval tepadagi davr va filtrga, keyin «…gacha» degan soatga qarang. Shunda h
 
 - bir odam ikki marta yozgan bo'lsa, bu 2 ta lid, lekin 1 kishi;
 - kanaldagi e'lonlar va tanilmagan kartochkalar lid sanalmaydi;
-- «Operatorlar» da ish **qilingan** kun, boshqa sahifalarda lid **kelgan** kun olinadi;
+- «Operatorlar»da ish **qilingan** kun, boshqa sahifalarda lid **kelgan** kun olinadi;
 - bitta lid bilan ikki operator ishlagan bo'lsa, u ikkalasida ham bor, jamida esa bir marta;
 - «Ishi hisobotda sanalsin» o'chirilgan odamning belgilari hech qayerda sanalmaydi.
 
@@ -265,14 +281,14 @@ Har bir raqamning aniq hisobi — [KORSATKICHLAR.md](KORSATKICHLAR.md).
 
 Bu 3-qoida (Q3). Lidning ism-familiyasi ro'yxatda topilmasa, panel shu kursga 15-iyuldan boshlab vaucher olgan **shu ismli** odamni qidiradi. Familiyasi boshqa bo'lsa ham «Bor» deydi, lekin yoniga «Tekshirib ko'ring» belgisini qo'yadi.
 
-- **Bitta odamni tekshirish:** «Vaucher solishtirish» da qatorni bosing. Ikki tomon yonma-yon chiqadi. «familiyasi boshqa» deb tursa, bu boshqa odam bo'lishi mumkin.
+- **Bitta odamni tekshirish:** «Vaucher solishtirish»da qatorni bosing. Ikki tomon yonma-yon chiqadi. «familiyasi boshqa» deb tursa, bu boshqa odam bo'lishi mumkin.
 - **Umuman o'zgartirish:** «Sozlamalar» → «Solishtirish qoidalari» → 3-qoida → «Faqat ismi to'liq bo'lmagan lidlarga». O'ylab topilgan ma'lumotda sinalganda «bor» ulushi 45% dan 35% ga tushdi, haqiqatan tizimda borlarni topish esa deyarli yomonlashmadi (haqiqiy ulush 19% edi).
 
 Qoida egasiniki, qaror ham uniki: [SAVOLLAR.md](../SAVOLLAR.md), 3-savol.
 
 <details>
 <summary>Rasm: ikki tomon yonma-yon</summary>
-<img src="skrinshotlar/06-vaucher-tafsilot-telefon.png" width="260" alt="Solishtirish tafsiloti: lidda Vohidova Shoira, vaucher tizimida Choriyeva Shoira, familiyasi va telefoni boshqa, kursi mos">
+<img src="skrinshotlar/06-vaucher-tafsilot-telefon.png" width="260" alt="Solishtirish tafsiloti: ismi bir xil, familiyasi va telefoni boshqa, kursi mos">
 </details>
 
 ### Nega oxirgi kun boshqalaridan past?
@@ -281,12 +297,14 @@ Ma'lumot fayl olingan daqiqada tugaydi. «Bugungi lidlar, 14:20 gacha» deb yozi
 
 ### Nega 0 emas, «—» turibdi?
 
-0 — ma'lumot bor, natija nol. «—» — javob yo'q: shu davr uchun fayl yuklanmagan yoki bo'lishga hech narsa yo'q. Masalan, eksport bir hafta oldin olingan bo'lsa, «7 kun» da deyarli hamma katak «—» bo'ladi. Davrni «30 kun» qiling yoki yangi fayl yuklang.
+0 — ma'lumot bor, natija nol. «—» — javob yo'q: shu davr uchun fayl yuklanmagan yoki bo'lishga hech narsa yo'q. Masalan, eksport bir hafta oldin olingan bo'lsa, «7 kun»da deyarli hamma katak «—» bo'ladi. Davrni «30 kun» qiling yoki yangi fayl yuklang.
 
 ### Nega qarovsiz lidlar birdan ko'payib ketdi?
 
-- Kanal yangilangan, muhokama guruhi esa yo'q: belgilar hali kelmagan. Guruhni ham eksport qilib yuklang.
 - Biror operatorning «Ishi hisobotda sanalsin» belgisi o'chib qolgan: «Sozlamalar» → «Operatorlar».
+- Bayram bo'lgan: panel bayramlarni bilmaydi, faqat «Ish vaqti va qarovsizlik»dagi ish kunlariga qaraydi.
+
+«…ta lidga javob berilgani noma'lum» — bu boshqa narsa: kanal yangilangan, muhokama guruhi esa yo'q. Guruhni ham eksport qilib yuklang.
 
 ### Noto'g'ri natijani qanday tuzataman?
 
@@ -305,7 +323,7 @@ Panelda lidni ham, bitta «bor» yoki «yo'q» javobini ham qo'lda o'zgartirib b
 - Boshqa operatorlarning ishi va hali hech kim tegmagan lidlar.
 - Telefonning to'liq raqami: `+998 90 *** ** 67`. To'lig'i Telegram'dagi kartochkada.
 - O'quvchilar, reklama puli, «E'tibor bering» ro'yxati.
-- «Bosh sahifa», «Lidlar» va «Operatorlar» dan boshqa hamma sahifa.
+- «Bosh sahifa», «Lidlar» va «Operatorlar»dan boshqa hamma sahifa.
 
 ### Panel nima qilmaydi?
 

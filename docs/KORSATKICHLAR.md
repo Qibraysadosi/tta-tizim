@@ -212,7 +212,7 @@ N — `leads.neglect_hours` sozlamasi, sukut bo'yicha 3 soat. Panel [so'nggi ma'
 
 **Misol.** So'nggi ma'lumot — dushanba 10:30. Uch ish soati orqaga: dushanbadan 1,5 soat (09:00–10:30) va shanbadan 1,5 soat (16:30–18:00), yakshanba — dam. Shanba 16:30 da kelgan lid qarovsiz, 16:31 da kelgani hali emas.
 
-Son bilan birga ro'yxat ham chiqadi: qaysi lid, qachon kelgan va necha ish soatidan beri kutyapti. Eng yangisi tepada.
+Son bilan birga ro'yxat ham chiqadi: qaysi lid, qachon kelgan va necha ish soatidan beri kutyapti. Eng yangisi tepada. «Lidlar» sahifasidagi «Excel» tugmasi ekrandagi ro'yxatning hammasini faylga yozadi: filtrlari, qidiruvi va tartibi o'sha.
 
 **Bosh sahifadagi ogohlantirish** tanlangan davrga qaramaydi, u doim bugun bilan tugaydigan 30 kunni sanaydi. Masalan, 22-dekabrda bu 23-noyabr – 22-dekabr. «Bugun» tanlangan bo'lsa ham, 5-dekabrda kelib, hali hech kim tegmagan lid ogohlantirishda turaveradi; 22-noyabrda kelgani esa chiqmaydi. Ogohlantirishdagi havola ham shu 30 kunlik ro'yxatni ochadi.
 
@@ -332,7 +332,7 @@ Kim «bor» ekanini Q1–Q3 qoidalari hal qiladi (TZ 4.6-band). Topilgan fuqaro 
 topilganlar = shubhasiz + tekshirib ko'ring + bir nechta nomzod
 ```
 
-Ikkala belgisi ham bor lid faqat «tekshirib ko'ring» da sanaladi, uni baribir odam ko'rib chiqadi. Uch guruh ham «bor» sanaladi va qamrovga kiradi, lekin panel keyingi ikkitasini qamrov yonida alohida aytadi; yashil rangda faqat shubhasizlari turadi.
+Ikkala belgisi ham bor lid faqat «tekshirib ko'ring»da sanaladi, uni baribir odam ko'rib chiqadi. Uch guruh ham «bor» sanaladi va qamrovga kiradi, lekin panel keyingi ikkitasini qamrov yonida alohida aytadi; yashil rangda faqat shubhasizlari turadi.
 
 Qaysi javobda «tekshirib ko'ring» turishini qoida hal qiladi. Faqat ismning mos kelishi hech narsani isbotlamaydi: belgisiz javob uchun yo familiya, yo telefon ham mos bo'lishi kerak.
 
@@ -386,7 +386,7 @@ Lidda faqat ism yozilgan va telefoni mos kelgan bo'lsa (Q2), ismlar ham shu ikki
 - **Aniqlik** — «bor» deyilganlarning qanchasi rostdan ham o'sha odam.
 - **To'liqlik** — aslida bitta odam bo'lgan juftliklarning qanchasi topildi.
 - **F1** — aniqlik va to'liqlikning umumiy bahosi, qancha katta bo'lsa, shuncha yaxshi.
-- **Belgisiz natija aniqligi** — belgisiz «bor» ga qanchalik ishonsa bo'ladi.
+- **Belgisiz natija aniqligi** — belgisiz «bor»ga qanchalik ishonsa bo'ladi.
 - **Tekshiriladigani** — topilganlarning qanchasida «tekshirib ko'ring» belgisi bor.
 
 **Nega 0,95.** Bitta harf xato bo'lgan (0,92) yoki otasining ismi boshqa (0,93) odam belgisiz o'tib ketmasligi kerak. Chegara 0,93 bo'lsa, belgisiz natija aniqligi 98,5% dan 66,7% ga tushadi.
@@ -469,7 +469,7 @@ Ro'yxatda avval hali biror narsa qilsa bo'ladigan guruhlar turadi:
 
 **Misol.** Bugun 22-dekabr. A guruh 23-dekabrda tugaydi (100 soat o'tilgan), B 8-dekabrda tugashi kerak edi (116 soat), C 7-dekabrda (116 soat), D 120 soatni tugatgan. B ning sanasidan rosa 14 kun o'tgan, u hali o'qiyotganlar qatorida va sanasi A nikidan oldin; C dan 15 kun o'tgan. Tartib: B, A, C, D.
 
-Imtihonga qo'yilmaydiganlar va xavf ostidagilar ro'yxatlarida ham guruhlar shu tartibda, guruh ichida o'quvchilar alifbo bo'yicha turadi.
+Imtihonga qo'yilmaydiganlar va xavf ostidagilar ro'yxatlarida ham guruhlar shu tartibda, guruh ichida o'quvchilar alifbo bo'yicha turadi. Ism ostidagi telefon — vaucher ro'yxatidagi raqam; u yerda yozilmagan bo'lsa, hech narsa chiqmaydi.
 
 **«—»** — o'tilgan soat va o'rtacha davomatda: davomat yuklanmagan yoki guruh hali boshlanmagan bo'lsa; o'rtacha davomatda yana: o'quvchisi yo'q bo'lsa. Qolgan kunlarda: guruh tugagan yoki tugash sanasi noma'lum bo'lsa.
 

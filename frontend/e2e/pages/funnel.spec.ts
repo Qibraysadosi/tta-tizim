@@ -2,6 +2,7 @@
 import type { Page } from "@playwright/test";
 import type { components } from "../../src/api/schema";
 import { type DemoApi, expect, isPhone, signIn, test } from "../support/demo";
+import { cutTables } from "../support/leads";
 import { saveScreenshot } from "../support/screenshot";
 
 type Schemas = components["schemas"];
@@ -115,6 +116,33 @@ test("a period without leads offers a way out", async ({ page }) => {
   await expect(comparison(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Filtrlarni tozalash" }).click();
   await expect(page).not.toHaveURL(/course_id/);
+});
+
+test("the page fits the narrowest phone, and a row of the comparison is high enough for a thumb", async ({ page }) => {
+  test.skip(!isPhone());
+  await signIn(page, "rahbar");
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/voronka?period=30d");
+  await expect(comparison(page)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  // The whole row opens the funnel of its course, not only the name in it
+  const heights = await comparison(page)
+    .locator("tbody tr")
+    .evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+});
+
+test("on a computer no column of the comparison is cut off", async ({ page }) => {
+  test.skip(isPhone(), "a phone shows four of the six stages");
+  await signIn(page, "rahbar");
+  for (const width of [1024, 1152, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const by of ["course", "district", "source"]) {
+      await page.goto(`/voronka?period=30d&group_by=${by}`);
+      await expect(comparison(page)).toBeVisible();
+      expect(await cutTables(page), `${by}, ${width} px`).toEqual([]);
+    }
+  }
 });
 
 test("the page is closed to operators", async ({ page }) => {

@@ -8,7 +8,11 @@ import { UNKNOWN_ID } from "@/lib/filters";
 import { formatDayWithWeekday, formatPeriod } from "@/lib/format";
 
 /** Parts of an order that leave something out. A document with any of them must not pass for the whole centre. */
-const NARROWING = ["course_id", "district_id", "source_id", "operator_id", "result", "rule", "q"];
+const NARROWING = [
+  "course_id", "district_id", "source_id", "operator_id", "q", // every list
+  "status", "neglected", "duplicates", "in_voucher", "unrecognized", "by", // of leads
+  "result", "rule", // of the comparison with the voucher system
+];
 
 /** "barcha tumanlar", "Yashnobod", "3 ta tuman" */
 function nameDistricts(ids: unknown, meta: Meta | undefined): string {

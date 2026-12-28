@@ -1,7 +1,9 @@
+import { Fragment } from "react";
 import { Link } from "react-router-dom";
 import { type Column, DataTable } from "@/components/ui/DataTable";
 import { Icon } from "@/components/ui/icons";
 import { Meter } from "@/components/ui/Meter";
+import { PhoneLink, PhoneText } from "@/components/ui/PhoneLink";
 import { useIsTablet } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { EMPTY, formatDay, formatNumber, formatPercent } from "@/lib/format";
@@ -9,15 +11,36 @@ import { describeHours, describeShortage, type Limits, type Student, TONES } fro
 
 const attended = ({ attended_hours: hours }: Student) => hours;
 
+/** Somebody has to call these people. The first number is the one to tap, large enough for a thumb on a phone. */
+function Phones({ numbers: [first, ...others] }: { numbers: readonly string[] }) {
+  if (first === undefined) return null;
+  return (
+    <span className="block font-normal text-ink-2 lg:text-small">
+      <PhoneLink number={first} />
+      {others.map((number) => (
+        <Fragment key={number}>
+          , <PhoneText number={number} />
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
 /**
- * Name, hours, and the hours as a bar: the thin line after it is what can still be reached, the mark is what the exam
- * asks for. All bars have one scale, so the marks stand under each other and whoever ends before them is seen at once.
+ * Name and phone, hours, and the hours as a bar: the thin line after it is what can still be reached, the mark is what
+ * the exam asks for. All bars have one scale, so the marks stand under each other and whoever ends before them is seen
+ * at once.
  */
 const columns = (limits: Limits): Column<Student>[] => [
   {
     key: "name",
     header: t("groups.column.student"),
-    cell: ({ full_name: name }) => <span className="block lg:min-w-60">{name}</span>,
+    cell: ({ full_name: name, phones }) => (
+      <>
+        <span className="block lg:min-w-60">{name}</span>
+        <Phones numbers={phones} />
+      </>
+    ),
     sortValue: ({ full_name: name }) => name,
   },
   {

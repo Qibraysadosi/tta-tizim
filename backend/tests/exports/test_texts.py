@@ -42,6 +42,15 @@ def test_what_was_not_recognised(panel: dict[str, str]) -> None:
     assert unknown == [t.UNKNOWN_COURSE, t.UNKNOWN_DISTRICT, t.UNKNOWN_OPERATOR]
 
 
+def test_columns_of_the_list_of_leads(panel: dict[str, str]) -> None:
+    columns = {
+        **{"received": t.RECEIVED, "phone": t.PHONE, "course": t.COURSE, "district": t.DISTRICT},
+        **{"age": t.AGE, "source": t.SOURCE, "status": t.STATUS, "operator": t.OPERATOR},
+    }
+    assert {name: panel[f"leads.{name}"] for name in columns} == columns
+    assert panel["reports.kind.leads_xlsx"] == t.LEADS
+
+
 def test_answers_of_the_matching(panel: dict[str, str]) -> None:
     """In a table with many rows they begin with a small letter."""
     assert {rule: panel[f"match.by.{rule}"] for rule in MatchRule} == t.COMPARED

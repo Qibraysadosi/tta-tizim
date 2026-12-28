@@ -2,6 +2,7 @@ import type { Schema } from "@/api/types";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import { type Column, DataTable } from "@/components/ui/DataTable";
 import { PhoneText } from "@/components/ui/PhoneLink";
+import { Typed } from "@/components/ui/Typed";
 import { useIsTablet, useIsWide } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { EMPTY, formatDateTime } from "@/lib/format";
@@ -40,13 +41,21 @@ const RECEIVED: Column<Lead> = {
   phone: "corner",
 };
 
+/** A course or a district: its name, or what was typed when nobody knows it. */
+const Entry = ({ entry, raw }: { entry: Lead["course"]; raw: string | null }) =>
+  entry ? entry.name : <Typed>{describeEntry(entry, raw) ?? EMPTY}</Typed>;
+
 /** On a phone: where the person lives and who has called, on a quiet line of their own. */
 const PLACE_AND_OPERATOR: Column<Lead> = {
   key: "place_and_operator",
   header: t("leads.district"),
   cell: ({ district, raw_district: raw, operator }) => {
     const known = [describeEntry(district, raw), operator?.name].filter(Boolean);
-    return known.length > 0 ? <span className="block text-small text-ink-3">{known.join(", ")}</span> : null;
+    return known.length > 0 ? (
+      <span className="block text-small text-ink-3">
+        <Typed>{known.join(", ")}</Typed>
+      </span>
+    ) : null;
   },
   phone: "full",
 };
@@ -68,13 +77,13 @@ const leadColumns = (showsPhone: boolean): Column<Lead>[] => [
   {
     key: "course",
     header: t("leads.course"),
-    cell: (lead) => describeEntry(lead.course, lead.raw_course) ?? EMPTY,
+    cell: (lead) => <Entry entry={lead.course} raw={lead.raw_course} />,
     phone: "line",
   },
   {
     key: "district",
     header: t("leads.district"),
-    cell: (lead) => describeEntry(lead.district, lead.raw_district) ?? EMPTY,
+    cell: (lead) => <Entry entry={lead.district} raw={lead.raw_district} />,
     phone: "hidden",
   },
   {

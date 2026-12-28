@@ -117,7 +117,7 @@ Shunda tartibi ham ahamiyatsiz: avval bot yuborsa ham, avval eksport yuklansa ha
 | `course` | matn, 255 belgigacha | yo'q | Bir nechta bo'lsa, vergul bilan: birinchisi asosiy |
 
 - **Faqat `raw_text` yuborish ham yetarli.** Panel uni import paytidagidek o'zi o'qiydi. Tayyor maydon ham yuborilsa, o'sha ustun turadi, yuborilmaganlari matndan to'ldiriladi.
-- **Odam xato yozgani uchun lid rad etilmaydi.** Yaroqsiz telefon, lug'atda yo'q kurs yoki tuman saqlanadi va «Ma'lumot sifati» da ko'rinadi. Matn umuman tushunilmasa, lid «tanilmadi» ro'yxatiga tushadi.
+- **Odam xato yozgani uchun lid rad etilmaydi.** Yaroqsiz telefon, lug'atda yo'q kurs yoki tuman saqlanadi va «Ma'lumot sifati»da ko'rinadi. Matn umuman tushunilmasa, lid «tanilmadi» ro'yxatiga tushadi.
 - **Shu ID bilan yana kelsa:** farqi bo'lmasa, o'tkazib yuboriladi; farqi bo'lsa, lid yangilanadi. Yangilashda lidni to'liq yuboring: yuborilmagan maydon bo'shab qoladi. Faqat `raw_text` bundan mustasno — yuborilmasa, avvalgi matn saqlanadi va bo'sh maydonlar undan to'ladi.
 
 ## Hodisa yuborish: reaksiya va izoh

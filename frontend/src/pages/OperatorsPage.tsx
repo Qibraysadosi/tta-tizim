@@ -50,7 +50,7 @@ function Everybody() {
                   time: formatWorkTime(total.response.working.average),
                 })}
               />
-              <Card title={t("operators.list")} flush>
+              <Card title={t("operators.list")} note={t("operators.list_note")} flush>
                 <OperatorTable rows={rows} linkTo={(id) => link(`/operatorlar/${id}`)} />
               </Card>
               {/* When nobody was the first to answer, the chart takes the whole width */}

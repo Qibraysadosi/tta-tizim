@@ -25,11 +25,17 @@ export function WorkChart({ filters }: { filters: Filters }) {
     <Card title={t("operators.chart")} note={formatPeriod(days.from, days.to)}>
       <QueryView query={query}>
         {({ total }) => (
-          <StackedBars
-            label={t("operators.chart")}
-            series={SERIES}
-            points={total.map(({ day, statuses }) => ({ x: day, values: { ...statuses } }))}
-          />
+          <>
+            <StackedBars
+              label={t("operators.chart")}
+              series={SERIES}
+              points={total.map(({ day, statuses }) => ({ x: day, values: { ...statuses } }))}
+            />
+            {/* The summary counts the same lead by its result, which was set on another day */}
+            {total.some(({ statuses }) => statuses.none > 0) && (
+              <p className="mt-3 text-small text-ink-3">{t("operators.chart_none")}</p>
+            )}
+          </>
         )}
       </QueryView>
     </Card>

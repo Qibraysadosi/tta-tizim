@@ -81,6 +81,7 @@ class GroupState:
 class Student:
     citizen_id: int
     full_name: str
+    phones: tuple[str, ...]  # whole numbers: whoever shows them has to ask who is looking
     group_id: int
     group_code: str
     course_id: int | None  # of the group
@@ -334,6 +335,7 @@ def _students(
         select(
             VoucherCitizen.id,
             VoucherCitizen.full_name,
+            VoucherCitizen.phones,
             VoucherCitizen.group_id,
             VoucherGroup.code,
             VoucherGroup.course_id,
@@ -352,6 +354,7 @@ def _student(row: Row[Any], last_lesson: date | None, exam: ExamSettings) -> Stu
     return Student(
         citizen_id=row.id,
         full_name=row.full_name,
+        phones=tuple(row.phones),
         group_id=row.group_id,
         group_code=row.code,
         course_id=row.course_id,

@@ -30,7 +30,7 @@ const PAGES: Record<Schema<"AlertTarget">, string> = {
   leads: "/lidlar",
   groups: "/guruhlar",
   import: "/import",
-  settings: "/sozlamalar",
+  settings: "/sozlamalar/tanilmaganlar", // the only alert that settings can end is about what was not recognised
 };
 
 /** What the page has to show so that its list is as long as the number of the alert says. */
@@ -92,9 +92,14 @@ export function describeNeglected({ count, unknown }: Schema<"NeglectedTile">, p
   return unknown && count !== null ? `${about}, ${t("home.neglected_unknown", { count: unknown })}` : about;
 }
 
-/** The share must not be taken for certain: how many of the found ones are doubtful stands beside it. */
-export function describeVoucher({ leads, found, to_check, several }: Schema<"CoverageTile">): string {
+/**
+ * The share must not be taken for certain: how many of the found ones are doubtful stands beside it. Who cannot open
+ * the list of them (`canCheck` is false) is not told to check them.
+ */
+export function describeVoucher({ leads, found, to_check, several }: Schema<"CoverageTile">, canCheck: boolean): string {
   if (found === null) return leads === null ? "" : t("home.voucher_not_loaded");
+  const doubtful = (to_check ?? 0) + (several ?? 0);
+  if (!canCheck && doubtful > 0) return t("home.voucher_doubtful", { found, count: doubtful });
   if (to_check && several) return t("home.voucher_both", { found, to_check, several });
   if (to_check) return t("home.voucher_to_check", { found, to_check });
   return several ? t("home.voucher_several", { found, several }) : t("home.voucher_found", { found });

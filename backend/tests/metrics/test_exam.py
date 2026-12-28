@@ -345,6 +345,7 @@ def test_students_of_a_group_by_name(db: Session, world: World) -> None:
     assert first == Student(
         citizen_id=first.citizen_id,
         full_name="Aliyev Vali",
+        phones=(),
         group_id=world.mas_2.id,
         group_code="MAS-02",
         course_id=world.massaj,

@@ -32,11 +32,12 @@ from app.models import (
     VoucherCitizen,
 )
 from app.models.enums import KpiDimension, LeadStatus, MatchRule, ParseState
-from app.schemas.common import PageQuery
+from app.schemas.common import Page, PageQuery
 from app.schemas.indicators import Named, NamedDistrict
 from app.schemas.leads import (
     LeadDetail,
     LeadEventOut,
+    LeadLine,
     LeadPage,
     LeadPhoneOut,
     LeadRow,
@@ -217,15 +218,58 @@ def find_leads(
 ) -> LeadPage:
     """One page of the leads that fit the filters and the search, newest first."""
     view, waiting = View.load(db, full_phones=full_phones), Waiting.of(data_reach(db), settings)
-
-    def count(*conditions: ColumnElement[bool]) -> int:
-        return db.scalar(with_voucher(select(func.count()).select_from(Lead)).where(*conditions)) or 0
-
     conditions, unknown = _search_conditions(filters, search, view, waiting), 0
     if search.neglected and waiting:
         others = search.model_copy(update={"neglected": None})
-        unknown = count(*_search_conditions(filters, others, view, waiting), waiting.is_unknown())
-    query = (
+        unknown = _count_leads(
+            db, [*_search_conditions(filters, others, view, waiting), waiting.is_unknown()]
+        )
+    return LeadPage(
+        items=[
+            _lead_row(lead, is_found, to_check, view, waiting, settings)
+            for lead, is_found, to_check in db.execute(_lead_list(conditions, paging))
+        ],
+        total=_count_leads(db, conditions),
+        page=paging.page,
+        page_size=paging.page_size,
+        as_of=waiting.as_of if waiting else None,
+        unknown=unknown,
+    )
+
+
+def find_lead_lines(
+    db: Session,
+    filters: Filters,
+    search: LeadSearch,
+    settings: AppSettings,
+    paging: PageQuery,
+    *,
+    full_phones: bool,
+) -> Page[LeadLine]:
+    """The same list for a file: the same leads in the same order, with more about each of them."""
+    view, waiting = View.load(db, full_phones=full_phones), Waiting.of(data_reach(db), settings)
+    conditions = _search_conditions(filters, search, view, waiting)
+    return Page[LeadLine](
+        items=[
+            LeadLine(
+                **dict(_lead_row(lead, is_found, to_check, view, waiting, settings)),
+                phones=[
+                    view.phone(phone.e164, phone.raw)
+                    for phone in sorted(lead.phones, key=lambda phone: not phone.is_primary)
+                ],
+                courses=_courses([lead.course_id, *lead.extra_course_ids], view),
+                first_response_at=lead.first_response_at,
+            )
+            for lead, is_found, to_check in db.execute(_lead_list(conditions, paging))
+        ],
+        total=_count_leads(db, conditions),
+        page=paging.page,
+        page_size=paging.page_size,
+    )
+
+
+def _lead_list(conditions: list[ColumnElement[bool]], paging: PageQuery) -> Select[tuple[Lead, bool, bool]]:
+    return (
         with_voucher(select(Lead, FOUND, CHECK).select_from(Lead))
         .where(*conditions)
         .options(selectinload(Lead.phones))
@@ -233,17 +277,10 @@ def find_leads(
         .offset(paging.offset)
         .limit(paging.page_size)
     )
-    return LeadPage(
-        items=[
-            _lead_row(lead, is_found, to_check, view, waiting, settings)
-            for lead, is_found, to_check in db.execute(query)
-        ],
-        total=count(*conditions),
-        page=paging.page,
-        page_size=paging.page_size,
-        as_of=waiting.as_of if waiting else None,
-        unknown=unknown,
-    )
+
+
+def _count_leads(db: Session, conditions: list[ColumnElement[bool]]) -> int:
+    return db.scalar(with_voucher(select(func.count()).select_from(Lead)).where(*conditions)) or 0
 
 
 def _search_conditions(

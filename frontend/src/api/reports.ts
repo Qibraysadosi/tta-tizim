@@ -23,6 +23,7 @@ type FilterKeys = `${FilterField}_id`;
 export type ReportOrder =
   | Schema<"DailyReportIn">
   | Order<Schema<"PeriodReportIn">, FilterKeys>
+  | Order<Schema<"LeadsReportIn">, FilterKeys | "status" | "q" | "by" | "unrecognized">
   | Order<Schema<"MatchingReportIn">, FilterKeys | "subject" | "rule" | "q">
   | Order<Schema<"TabelReportIn">, "district_id">;
 

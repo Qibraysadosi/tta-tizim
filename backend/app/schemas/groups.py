@@ -91,6 +91,9 @@ class GroupRef(BaseModel):
 class StudentRow(BaseModel):
     id: int
     full_name: str
+    phones: list[str] = Field(
+        description="As in the voucher list; masked without the permission `phones:view`"
+    )
     group: GroupRef
     course: Named | None = Field(description="Of the group")
     held_hours: float | None = Field(description="Of the group; null: there is no attendance of it")

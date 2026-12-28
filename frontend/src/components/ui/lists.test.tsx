@@ -143,6 +143,18 @@ describe("NoRows", () => {
     return title;
   };
 
+  test("advises a longer period only where a period can be chosen", () => {
+    const advice = (source: "telegram" | "sheet" | "attendance") => {
+      const { unmount } = renderApp(<NoRows source={source} />, { data: { "/api/meta": meta({}) } });
+      const text = screen.getByText(/tozalang/).textContent;
+      unmount();
+      return text;
+    };
+    expect(advice("telegram")).toBe("Davrni kengaytiring yoki filtrlarni tozalang.");
+    expect(advice("sheet")).toBe("Filtrlarni o'zgartiring yoki tozalang.");
+    expect(advice("attendance")).toBe("Filtrlarni o'zgartiring yoki tozalang.");
+  });
+
   test("tells a list that the filters have emptied from data that never came", () => {
     expect(show("telegram")).toBe("Bu filtr bo'yicha hech narsa yo'q");
     expect(show("telegram", { first_day: null })).toBe("Hali lid yo'q");

@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from enum import Enum
 from functools import cache
+from typing import BinaryIO
 
 from openpyxl import Workbook
-from openpyxl.cell import Cell
+from openpyxl.cell import Cell, WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Border, Font, NamedStyle, PatternFill, Side
 from openpyxl.utils import get_column_letter
@@ -34,6 +35,7 @@ POINTS = f'+0.0" {t.POINTS}";-0.0" {t.POINTS}";0.0" {t.POINTS}"'
 DURATION = "[h]:mm"
 MINUTES_PER_DAY = 24 * 60
 DAY = "dd.mm.yyyy"
+MOMENT = "dd.mm.yyyy hh:mm"
 
 FONT = "Calibri"
 LINE = 15.0  # height of a line of text, in points
@@ -78,7 +80,7 @@ class Look:
 def look_of(number_format: str, emphasis: Emphasis = Emphasis.PLAIN, color: str | None = None) -> Look:
     """Kept for the next cell: building these objects anew for every cell would take most of the time."""
     bold, text_color, background = emphasis.value
-    is_text = number_format in (TEXT, DAY)
+    is_text = number_format in (TEXT, DAY, MOMENT)
     return Look(
         font=Font(name=FONT, size=11, bold=bold, color=color or text_color),
         fill=PatternFill("solid", fgColor=background) if background else PatternFill(),
@@ -115,9 +117,11 @@ def fill(cell: Cell, value: Value, number_format: str = TEXT, emphasis: Emphasis
     cell.alignment, cell.number_format = its_look.alignment, its_look.number_format
 
 
-def named_style(book: Workbook, name: str, emphasis: Emphasis, color: str | None = None) -> str:
-    """A look for texts under a name of its own: the fastest way to give it to many thousands of cells."""
-    its_look = look_of(TEXT, emphasis, color)
+def named_style(
+    book: Workbook, name: str, emphasis: Emphasis, color: str | None = None, number_format: str = TEXT
+) -> str:
+    """A look under a name of its own: the fastest way to give it to many thousands of cells."""
+    its_look = look_of(number_format, emphasis, color)
     style = NamedStyle(
         name,
         font=its_look.font,
@@ -155,6 +159,59 @@ def prepare_print(sheet: Worksheet, title: str, *, landscape: bool = True) -> No
     assert sheet.oddFooter is not None
     sheet.oddHeader.left.text = title.replace("&", "&&")
     sheet.oddFooter.right.text = "&P / &N"
+
+
+def write_long_table(
+    stream: BinaryIO,
+    sheet_name: str,
+    title: str,
+    author: str,
+    columns: Sequence[Column],
+    rows: Iterable[Sequence[Value]],
+    colors: Mapping[tuple[str, str], str] | None = None,
+) -> None:
+    """A workbook with one table. The rows go to the file one by one, because there can be tens of thousands.
+
+    `colors`: (title of a column, text) and the colour that this text has there.
+    """
+    book = new_book(title, author, write_only=True)
+    sheet: Worksheet = book.create_sheet(sheet_name)
+    for position, column in enumerate(columns, start=1):
+        sheet.column_dimensions[get_column_letter(position)].width = column.width
+    sheet.freeze_panes = "B2"
+    sheet.print_title_rows = "1:1"
+    prepare_print(sheet, title)
+
+    # Titles begin at the left, those of figures, too: at the right end Excel puts the buttons of the filter.
+    header = named_style(book, "tta-header", Emphasis.HEADER)
+    plain = {
+        number_format: named_style(book, f"tta-plain-{i}", Emphasis.PLAIN, number_format=number_format)
+        for i, number_format in enumerate(dict.fromkeys(column.format for column in columns))
+    }
+    colored: dict[tuple[str, Value], str] = {
+        place: named_style(book, f"tta-color-{i}", Emphasis.PLAIN, color)
+        for i, (place, color) in enumerate((colors or {}).items())
+    }
+
+    def styled(value: Value, style: str) -> Cell:
+        cell = WriteOnlyCell(sheet)
+        cell.style = style
+        put(cell, value)
+        return cell
+
+    sheet.append([styled(column.title, header) for column in columns])
+    count = 0
+    for row in rows:
+        cells = zip(columns, row, strict=True)
+        sheet.append(
+            [
+                styled(value, colored.get((column.title, value), plain[column.format]))
+                for column, value in cells
+            ]
+        )
+        count += 1
+    sheet.auto_filter.ref = f"A1:{get_column_letter(len(columns))}{count + 1}"
+    book.save(stream)
 
 
 class SheetWriter:

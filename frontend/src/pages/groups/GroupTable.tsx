@@ -11,8 +11,9 @@ function ProblemBadge({ problems }: Pick<Group, "problems">) {
   if (!problems) return null;
   const { not_admitted: notAdmitted, impossible, pace } = problems;
   if (notAdmitted > 0) return <Badge tone="danger">{t("groups.not_admitted", { count: notAdmitted })}</Badge>;
-  if (impossible + pace > 0) return <Badge tone="warn">{t("groups.at_risk", { count: impossible + pace })}</Badge>;
-  return null;
+  if (impossible + pace === 0) return null;
+  // As on the page of the group: red when some of them are beyond help
+  return <Badge tone={impossible > 0 ? "danger" : "warn"}>{t("groups.at_risk", { count: impossible + pace })}</Badge>;
 }
 
 const hoursColumn = (limits: Limits): Column<Group> => ({

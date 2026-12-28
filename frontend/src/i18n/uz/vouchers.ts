@@ -1,16 +1,12 @@
 /** Page «Vaucher solishtirish»: every key starts with "vouchers.", texts shared with the lead card with "match.". */
 export const vouchers = {
-  // The answer of the owner's rules (TZ 4.6) in words. The last part of a key is a code of the API: `rule` and `why` take
+  // The answer of the owner's rules (TZ 4.6) in words. The last part of a key is a code of the API: `by` and `why` take
   // a rule, `reason` says why nobody was found, `status` is the state of the person in the voucher system.
   "match.found": "Bor",
   "match.not_found": "Yo'q",
   "match.check": "Tekshirib ko'ring",
   "match.several": "Bir nechta nomzod",
   "match.no_name": "Ism yo'q",
-  "match.rule.Q1": "Ism-familiya mos",
-  "match.rule.Q2a": "Ism va telefon mos",
-  "match.rule.Q2b": "Shu ismli yagona odam",
-  "match.rule.Q3": "Shu kursda shu ismli odam",
   // What was compared, in two words for a column
   "match.by.Q1": "ism-familiya",
   "match.by.Q2a": "ism va telefon",
@@ -58,8 +54,6 @@ export const vouchers = {
   "vouchers.doubtful.also_several": "yana {count} tasida bir nechta nomzod bor",
   "vouchers.how_to_check": "Qatorni bosib, ikki tomonni solishtiring: bitta odammi?",
   "vouchers.search": "Ism yoki telefon",
-  "vouchers.excel": "Excel",
-  "vouchers.excel_label": "Shu ro'yxatni Excelda yuklab olish",
   "vouchers.column.name": "F.I.Sh.",
   "vouchers.column.phone": "Telefon",
   "vouchers.column.course": "Kurs",

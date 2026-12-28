@@ -1,4 +1,5 @@
-/** Page 3, Lidlar: the list with its quick filters and search, and the card of one lead. */
+/** Page 3, Lidlar: the list with its quick filters and search, its Excel file, and the card of one lead. */
+import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import type { components } from "../../src/api/schema";
 import { type DemoApi, expect, isPhone, signIn, test } from "../support/demo";
@@ -96,6 +97,29 @@ test("every quick filter gives the leads of the API, and several work together",
   await page.reload();
   await expect(page.getByRole("button", { pressed: true })).toHaveText(["Keladi", "O'ylayapti", "Takroriy"]);
   await expectLeads(page, both.items);
+});
+
+test("the neglected leads are saved as a file for the call centre, which operators cannot take", async ({ page }) => {
+  const api = await signIn(page, "rahbar");
+  await page.goto("/lidlar?period=30d");
+  await chip(page, "Qarovsiz").click();
+  await expect(page).toHaveURL(/neglected=true$/);
+  await expect.poll(() => countLeads(page)).toBeGreaterThan(0);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Excel" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^Qarovsiz lidlar [\d.]{10}-[\d.]{10}\.xlsx$/);
+  const file = await readFile(await download.path());
+  expect(file.subarray(0, 2).toString()).toBe("PK"); // an .xlsx file is a ZIP archive
+  const { items } = await api.get<Schemas["Page_ReportOut_"]>("/api/reports?page_size=1");
+  expect(items[0]).toMatchObject({ kind: "leads_xlsx", file_size: file.length, params: { neglected: true } });
+  expect(items[0]?.first_day).toBe(items[0]?.params.from);
+
+  await signIn(page, "operator");
+  await page.goto("/lidlar?period=30d");
+  await expect(rows(page).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Excel" })).toHaveCount(0);
 });
 
 test("a lead opens from the list, and back finds the list as it was left", async ({ page }) => {

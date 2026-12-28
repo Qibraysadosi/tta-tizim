@@ -1,4 +1,5 @@
 /** What the list of leads is asked for besides the common filters, and its form in the address bar. */
+import type { Schema } from "@/api/types";
 import { pageNumber, type ParamPatch } from "@/hooks/usePageParams";
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/statuses";
 
@@ -33,8 +34,22 @@ export function readSearch(params: URLSearchParams): LeadSearch {
 
 const isMark = (chip: LeadChip): chip is (typeof MARKS)[number] => MARKS.some((mark) => mark === chip);
 
+const statusesOf = (chips: readonly LeadChip[]): LeadStatus[] =>
+  chips.filter((chip): chip is LeadStatus => !isMark(chip));
+
 /** The chips as parameters, for the address and for the API alike. */
 export const chipParams = (chips: readonly LeadChip[]): ParamPatch => ({
-  status: chips.filter((chip) => !isMark(chip)),
+  status: statusesOf(chips),
   ...Object.fromEntries(MARKS.map((mark) => [mark, chips.includes(mark) ? "true" : null])),
 });
+
+/** The same search as part of an order for a document, so that the file has the leads of the screen. */
+export const searchOrder = ({ text, chips, isByWork }: LeadSearch) =>
+  ({
+    status: statusesOf(chips),
+    neglected: chips.includes("neglected") || null,
+    duplicates: chips.includes("duplicates") || null,
+    unrecognized: chips.includes("unrecognized"),
+    by: isByWork ? "work" : "arrival",
+    q: text,
+  }) satisfies Partial<Schema<"LeadsReportIn">>;

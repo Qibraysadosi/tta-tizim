@@ -154,7 +154,7 @@ export const settings = {
   "settings.matching.exact": "«Bor» deyish uchun kerakli o'xshashlik",
   "settings.matching.exact.hint": "Shuncha yoki undan ko'p o'xshasa, odam topilgan sanaladi.",
   "settings.matching.check": "«Tekshirib ko'ring» uchun o'xshashlik",
-  "settings.matching.check.hint": "Shundan «bor» gacha bo'lganlari ham topiladi, lekin yonida «tekshirib ko'ring» turadi.",
+  "settings.matching.check.hint": "Shundan «bor»gacha bo'lganlari ham topiladi, lekin yonida «tekshirib ko'ring» turadi.",
   "settings.matching.percent": "foiz",
   "settings.matching.thresholds": "O'xshashlik chegaralari",
   "settings.matching.thresholds.text": "Odatda o'zgartirish kerak emas. 85 foizdan past o'xshashlik boshqa odam degani, shuning uchun undan pastga tushmaydi.",
@@ -208,7 +208,7 @@ export const settings = {
   "settings.cards.hint":
     "So'zni qo'shimchasiz yozing: «ism» yozilsa, «ismi» va «ismingiz» ham taniladi. Kirillcha o'zbek yozuvi ham o'zi tushuniladi, ruscha so'z alohida qo'shiladi.",
   "settings.cards.reread":
-    "Saqlaganingizdan keyin bazadagi lidlar o'zi qayta o'qiladi. Avval lid deb olinmagan xabarlar bazada yo'q: ular uchun Telegram faylini yana yuklab, «Baribar qayta yuklash» ni bosing.",
+    "Saqlaganingizdan keyin bazadagi lidlar o'zi qayta o'qiladi. Avval lid deb olinmagan xabarlar bazada yo'q: ular uchun Telegram faylini yana yuklab, «Baribir qayta yuklash»ni bosing.",
   "settings.cards.lists": "Qaysi ma'lumot qaysi so'zdan taniladi",
   "settings.cards.name": "Ism",
   "settings.cards.surname": "Familiya",
@@ -239,7 +239,7 @@ export const settings = {
   "settings.exam.recent": "Ogohlantirishlar qaysi guruhlar haqida",
   "settings.exam.recent_days": "Oxirgi darsi necha kun ichida bo'lgan",
   "settings.exam.recent_days.hint":
-    "Kunlar bazadagi eng oxirgi darsdan orqaga sanaladi. Eskiroq guruhlar bosh sahifada ko'rsatilmaydi, «Guruhlar» sahifasida esa turadi.",
+    "Kunlar bazadagi eng oxirgi darsdan orqaga sanaladi. Eskiroq guruhlar bosh sahifada ko'rsatilmaydi, «Guruhlar va davomat» sahifasida esa turadi.",
   "settings.exam.days": "kun",
   "settings.freshness.title": "Ma'lumot qachon eskiradi",
   "settings.freshness.text": "Shuncha kun yangi fayl yuklanmasa, sahifalarda «yangilanmagan» degan ogohlantirish chiqadi.",
