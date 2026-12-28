@@ -27,7 +27,8 @@ from typing import Any, NamedTuple
 import pytest
 from sqlalchemy.orm import Session
 
-from app.models.enums import LeadStatus, SourceCode
+from app.models import ImportBatch
+from app.models.enums import ImportKind, ImportStatus, LeadStatus, SourceCode
 from app.services.metrics.ads import (
     AdCosts,
     AdResult,
@@ -39,7 +40,7 @@ from app.services.metrics.ads import (
     daily_spend,
 )
 from app.services.metrics.coverage import Coverage
-from app.services.metrics.filters import UNKNOWN, Filters
+from app.services.metrics.filters import UNKNOWN, Filters, Gap
 from app.services.metrics.leads import LeadCounts, StatusCounts
 from tests.factories import (
     make_ad,
@@ -88,6 +89,7 @@ def world(db: Session) -> World:
         make_match(db, lead, make_citizen(db) if is_found else None)
     later = make_lead(db, received_at=tashkent(december(21), "00:00"), course_id=massaj)
     make_event(db, later)  # the work of the operators is known, so the statuses above mean something
+    make_lead(db, received_at=tashkent(december(1), "10:00"))  # the history of the channel begins earlier
 
     first, near = (
         {"campaign": "Lid | Massaj", "ad_set": "22-45"},
@@ -234,7 +236,8 @@ def test_spend_after_the_newest_lead_has_a_reason_of_its_own(db: Session) -> Non
     later = Filters(december(17), december(20))
     # Without a single lead every price is unknown.
     assert ad_summary(db, WEEK) == AdSummary((), NoSpend.LEADS_NOT_LOADED)
-    make_lead(db, received_at=tashkent(december(16)), course_id=massaj)
+    for day in (december(14), december(16)):
+        make_lead(db, received_at=tashkent(day), course_id=massaj)
     assert ad_summary(db, WEEK).reason is None
     assert ad_summary(db, later) == AdSummary((), NoSpend.LEADS_NOT_LOADED)
     assert (daily_spend(db, later), campaigns(db, later)) == ([], [])
@@ -243,6 +246,72 @@ def test_spend_after_the_newest_lead_has_a_reason_of_its_own(db: Session) -> Non
     assert ad_summary(db, of_smm) == AdSummary((), NoSpend.LEADS_NOT_LOADED)
     # Where no report reaches, the leads are not what is missing.
     assert ad_summary(db, Filters(december(19), december(20))) == AdSummary((), NoSpend.NO_DATA)
+
+
+def test_spend_before_the_oldest_lead_is_left_out(db: Session) -> None:
+    """The report covers the whole year, the history of the channel only the last weeks."""
+    make_ad(db, december(14), "90.00")
+    make_ad(db, december(16), "10.00")
+    for day in (december(16), december(17)):
+        make_lead(db, received_at=tashkent(day))
+    make_ad(db, december(17), "2.00")
+    summary = ad_summary(db, WEEK)
+    assert (summary.first_day, summary.last_day) == (december(16), december(17))
+    assert _pick(summary.costs, "spend", "per_lead") == [(12, 6)]
+    assert sum(day.spend or 0 for day in daily_spend(db, WEEK)) == 12
+    # Not a day of these has any leads.
+    early = Filters(december(14), december(15))
+    assert ad_summary(db, early) == AdSummary((), NoSpend.LEADS_NOT_LOADED)
+
+
+def _report(db: Session, first: date, last: date) -> None:
+    """What an import remembers about its days."""
+    summary = {"first_day": first.isoformat(), "last_day": last.isoformat()}
+    about = {"file_name": "hisobot.csv", "sha256": f"{first}{last}", "summary": summary}
+    db.add(ImportBatch(kind=ImportKind.ADS, status=ImportStatus.DONE, **about))
+    db.flush()
+
+
+def test_days_between_two_reports_are_left_out(db: Session) -> None:
+    """Every day brings two leads and costs 2.00, but nobody uploaded the report of the 6th to the 12th."""
+    for day in range(1, 21):
+        for hour in ("10:00", "11:00"):
+            make_lead(db, received_at=tashkent(f"2026-12-{day:02}", hour))
+        if day <= 5 or day >= 13:
+            make_ad(db, december(day), "2.00", campaign="Lid")
+    _report(db, december(13), december(20))
+    _report(db, december(1), december(5))
+    _report(db, december(2), december(3))  # an older one that the others contain
+
+    summary = ad_summary(db, Filters(december(1), december(20)))
+    assert [(cost.spend, cost.per_lead) for cost in summary.costs] == [(Decimal("26.00"), Decimal("1.00"))]
+    assert summary.leads is not None
+    assert (summary.leads.leads, summary.leads.persons) == (26, 26)
+    assert (summary.first_day, summary.last_day) == (december(1), december(20))
+    assert summary.gaps == (Gap(december(6), december(12)),)
+    days = daily_spend(db, Filters(december(1), december(20)))
+    assert [day.day.day for day in days if day.spend is None] == [6, 7, 8, 9, 10, 11, 12]
+
+    # A period that begins or ends in the gap is about the days beside it only.
+    late = ad_summary(db, Filters(december(8), december(14)))
+    assert (late.first_day, late.last_day, late.gaps) == (december(13), december(14), ())
+    early = ad_summary(db, Filters(december(4), december(12)))
+    assert (early.first_day, early.last_day) == (december(4), december(5))
+    assert early.costs[0].per_lead == 1
+    assert ad_summary(db, Filters(december(7), december(11))) == AdSummary((), NoSpend.NO_DATA)
+
+
+def test_a_short_pause_between_two_reports_is_no_gap(db: Session) -> None:
+    """Nobody advertises at the weekend, so the first report ends on Friday and the next begins on Monday."""
+    for day in range(14, 23):
+        make_lead(db, received_at=tashkent(f"2026-12-{day}"))
+    for day in (14, 18, 21, 22):
+        make_ad(db, december(day), "9.00")
+    _report(db, december(14), december(18))
+    _report(db, december(21), december(22))
+    summary = ad_summary(db, Filters(december(14), december(22)))
+    assert summary.gaps == ()
+    assert summary.costs[0].per_lead == 4
 
 
 def test_whole_days_whatever_the_time_of_the_comparison(db: Session) -> None:
@@ -357,14 +426,16 @@ def test_campaigns_of_one_course(db: Session, world: World) -> None:
 
 def test_a_part_of_the_impressions_is_not_a_sum(db: Session) -> None:
     """The report of the 14th has the column, the one of the 15th does not."""
-    make_lead(db, received_at=tashkent(december(16)))
+    for day in (december(14), december(16)):
+        make_lead(db, received_at=tashkent(day))
     make_ad(db, december(14), "3", impressions=100, clicks=5)
     make_ad(db, december(15), "4", clicks=6)
     assert _pick(campaigns(db, WEEK), "spend", "impressions", "clicks", "click_rate") == [(7, None, 11, None)]
 
 
 def test_campaign_in_two_currencies_is_two_rows(db: Session) -> None:
-    make_lead(db, received_at=tashkent(december(16)))
+    for day in (december(14), december(16)):
+        make_lead(db, received_at=tashkent(day))
     make_ad(db, december(14), "3")
     make_ad(db, december(15), "50000", currency="UZS")
     assert _pick(campaigns(db, WEEK), "currency", "spend") == [("USD", 3), ("UZS", 50_000)]

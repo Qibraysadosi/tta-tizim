@@ -111,7 +111,9 @@ def test_empty_period_has_no_funnel(db: Session, courses: Courses) -> None:
 
 def test_without_a_voucher_list_the_last_stages_are_unknown(db: Session) -> None:
     """Matching has answered "no" for everybody, because there was nobody to compare with."""
-    make_match(db, make_lead(db, events_count=1, current_status=LeadStatus.KELADI))
+    lead = make_lead(db, events_count=1, current_status=LeadStatus.KELADI)
+    make_event(db, lead)
+    make_match(db, lead)
     make_match(db, make_lead(db))
     stages = funnel(db, TODAY)
     assert stages is not None

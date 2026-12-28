@@ -1141,7 +1141,7 @@ export interface components {
             leads: number | null;
             /**
              * Spend
-             * @description By currency; null: this day is not one of `summary.first_day` to `summary.last_day`
+             * @description By currency; null: not one of the days `summary.first_day` to `summary.last_day`, or in one of the `summary.gaps`
              */
             spend: {
                 [key: string]: string | null;
@@ -1191,6 +1191,11 @@ export interface components {
             first_day: string | null;
             /** Last Day */
             last_day: string | null;
+            /**
+             * Gaps
+             * @description Days in between that lie between two reports: they are in none of the numbers
+             */
+            gaps: components["schemas"]["Gap"][];
         };
         /** Ads */
         Ads: {
@@ -1642,6 +1647,11 @@ export interface components {
             first_day: string | null;
             /** Last Day */
             last_day: string | null;
+            /**
+             * Gaps
+             * @description Days in between that no report covers: they are left out
+             */
+            gaps: components["schemas"]["Gap"][];
         };
         /**
          * CountTile
@@ -2087,6 +2097,19 @@ export interface components {
              * @description Only for `voucher`: how many of them somebody should check, the rules were not sure
              */
             to_check: number | null;
+        };
+        /** Gap */
+        Gap: {
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
         };
         /**
          * GroupCounts

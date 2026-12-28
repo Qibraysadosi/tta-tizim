@@ -16,7 +16,7 @@ from tests.api.conftest import Panel
 from tests.api.world import World
 from tests.factories import make_ad, make_lead, tashkent
 
-NO_COSTS: dict[str, Any] = {"costs": [], "first_day": None, "last_day": None}
+NO_COSTS: dict[str, Any] = {"costs": [], "first_day": None, "last_day": None, "gaps": []}
 
 
 @pytest.fixture
@@ -53,6 +53,7 @@ def test_costs(rahbar: Panel, spent: None) -> None:
         "reason": None,
         "first_day": "2026-11-23",
         "last_day": "2026-12-21",
+        "gaps": [],
     }
     assert ads["leads"] == {"leads": 4, "keladi": 3, "found": 3, "to_check": 0, "several": 0}
     assert ads["previous_period"] == {"first_day": "2026-10-24", "last_day": "2026-11-22"}

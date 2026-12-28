@@ -13,8 +13,8 @@ from openpyxl.worksheet.worksheet import Worksheet
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Course, Match, Operator
-from app.models.enums import LeadStatus, MatchFlag, MatchRule
+from app.models import Course, ImportBatch, Match, Operator
+from app.models.enums import ImportKind, ImportStatus, LeadStatus, MatchFlag, MatchRule
 from app.services.app_settings import AppSettings, LeadSettings
 from app.services.exports.excel import write_period_report
 from app.services.exports.report_data import load_period_report
@@ -34,7 +34,7 @@ STAGES = [
 ]
 NOT_COMPARED = "Davr hali to'liq emas, shuning uchun oldingi davr bilan solishtirilmadi."
 ADS_NOTE = "Reklama hisobi {} bo'yicha: davrning boshqa kunlari uchun reklama fayli yoki lidlar yuklanmagan."
-NO_WORK = "Muhokama guruhi tarixi hali yuklanmagan, shuning uchun operatorlar ishi haqida ma'lumot yo'q."
+NO_WORK = "Bu davr uchun muhokama guruhi tarixi yuklanmagan, operatorlar ishi haqida ma'lumot yo'q."
 
 
 def weekly(db: Session, filters: Filters = WEEK) -> Workbook:
@@ -569,6 +569,17 @@ def test_adverts_that_are_newer_than_the_leads(db: Session, world: World) -> Non
     assert (ADS_NOTE.format("11–14-dekabr"),) in summary
     later = rows(weekly(db, Filters(date(2026, 12, 15), date(2026, 12, 21)))["Xulosa"])
     assert ("Bu davr lidlari hali yuklanmagan, shuning uchun reklama narxi hisoblanmadi.",) in later
+
+
+def test_a_report_that_was_never_uploaded(db: Session, world: World) -> None:
+    """Nobody knows what the 11th to the 13th cost, so their leads do not make the others look cheaper."""
+    for first, last in ((1, 10), (14, 20)):
+        summary = {"first_day": f"2026-12-{first:02}", "last_day": f"2026-12-{last}"}
+        about = {"file_name": "hisobot.csv", "sha256": f"{first}", "summary": summary}
+        db.add(ImportBatch(kind=ImportKind.ADS, status=ImportStatus.DONE, **about))
+    make_ad(db, date(2026, 12, 14), "2")
+    summary_sheet = rows(weekly(db, Filters(date(2026, 12, 8), date(2026, 12, 14)))["Xulosa"])
+    assert (ADS_NOTE.format("8–10-dekabr, 14-dekabr"),) in summary_sheet
 
 
 def test_one_lead_without_vouchers(db: Session) -> None:

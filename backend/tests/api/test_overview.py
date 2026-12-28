@@ -82,7 +82,7 @@ def test_tiles(rahbar: Panel, world: World) -> None:
             "several": 0,
         },
         "not_admitted": None,  # no attendance yet
-        "cost_per_lead": {"costs": [], "reason": "no_data", "first_day": None, "last_day": None},
+        "cost_per_lead": {"costs": [], "reason": "no_data", "first_day": None, "last_day": None, "gaps": []},
     }
     assert overview["statuses"] == {
         "keladi": 3,
@@ -158,7 +158,7 @@ def test_empty_database_shows_dashes_and_not_zeros(rahbar: Panel) -> None:
         "neglected": {"count": None, "hours": 3.0, "as_of": None, "unknown": 0},
         "voucher_coverage": {**NOTHING, "leads": None, "found": None, "to_check": None, "several": None},
         "not_admitted": None,
-        "cost_per_lead": {"costs": [], "reason": "no_data", "first_day": None, "last_day": None},
+        "cost_per_lead": {"costs": [], "reason": "no_data", "first_day": None, "last_day": None, "gaps": []},
     }
 
 
@@ -239,6 +239,7 @@ def test_cost_of_a_lead(db: Session, rahbar: Panel, world: World) -> None:
         "reason": None,
         "first_day": "2026-11-23",
         "last_day": "2026-12-21",
+        "gaps": [],
     }
     by_district = rahbar.get("/overview", district_id=world.yunusobod)["tiles"]["cost_per_lead"]
     assert (by_district["costs"], by_district["reason"]) == ([], "not_attributable")
@@ -400,7 +401,8 @@ def test_backups_that_have_stopped(db: Session, rahbar: Panel, data_dir: Path) -
 def test_operator_gets_his_own_work(aziza: Panel, world: World) -> None:
     overview, same = aziza.get("/overview"), {"value": 1, "previous": 1, "change": 0.0}
     assert overview["tiles"] == {
-        "today_leads": {**same, "previous_until": YESTERDAY},  # nodira; again
+        # nodira; yesterday at this time Aziza had not called "again" yet
+        "today_leads": {"value": 1, "previous": 0, "previous_until": YESTERDAY, "change": None},
         "week_keladi": {**same, "previous_until": LAST_WEEK},  # again; dilnoza
         "leads": {"value": 3, "previous": 1, "previous_until": BEFORE, "change": 2.0, "persons": 2},
         "processed_share": {**NOTHING, "previous_until": BEFORE},  # it would always be 100 %

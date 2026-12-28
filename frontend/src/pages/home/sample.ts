@@ -54,6 +54,7 @@ export const overview: Overview = {
       reason: null,
       first_day: "2026-12-16",
       last_day: "2026-12-22",
+      gaps: [],
     },
   },
   statuses: { keladi: 62, oylayapti: 40, kotarmadi: 70, rad_etdi: 50, raqam_yoq: 17, none: 10 },

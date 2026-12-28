@@ -10,9 +10,9 @@ from collections.abc import Collection
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from enum import StrEnum
-from typing import Any
+from typing import Any, NamedTuple
 
-from sqlalchemy import ColumnElement, Select, and_, exists, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, exists, func, not_, or_, select
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased
 
 from app.core.clock import day_bounds, local_day
@@ -21,6 +21,13 @@ from app.models.enums import KpiDimension, LeadStatus, ParseState
 
 UNKNOWN = 0  # filter value for "course or district not recognised" and for "operator not known"
 MAX_DAYS = 3660  # ten years; every chart gets one point per day, so an endless period must be refused
+
+
+class Gap(NamedTuple):
+    """Days inside a period, both included."""
+
+    first_day: date
+    last_day: date
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +42,8 @@ class Filters:
     operator_ids: tuple[int, ...] = ()
     # Leads and work as they stood at this moment, see `shifted`. None: the whole of the last day.
     until: datetime | None = None
+    # Leads of these days are left out, for example because no advert report tells what they have cost.
+    gaps: tuple[Gap, ...] = ()
 
     def __post_init__(self) -> None:
         if self.last < self.first:
@@ -54,7 +63,9 @@ class Filters:
         return (self.last - self.first).days + 1
 
     def each_day(self) -> list[date]:
-        return [self.first + timedelta(days=offset) for offset in range(self.days)]
+        """Without those in the `gaps`."""
+        days = (self.first + timedelta(days=offset) for offset in range(self.days))
+        return [day for day in days if not any(gap.first_day <= day <= gap.last_day for gap in self.gaps)]
 
     def previous(self, as_of: datetime | None = None) -> Filters:
         """The period to compare with: of equal length, with the same filters, directly before this one.
@@ -122,10 +133,14 @@ def lead_conditions(filters: Filters, *, with_unrecognized: bool = False) -> lis
     conditions = [Lead.received_day.between(filters.first, filters.last), *_traits(filters)]
     if filters.until is not None:
         conditions.append(Lead.received_at <= filters.until)
+    conditions += [not_(Lead.received_day.between(*gap)) for gap in filters.gaps]
     if not with_unrecognized:
         conditions.append(RECOGNIZED)
     if filters.operator_ids:
         worked_on = select(LeadEvent.lead_id).where(_operators(filters), COUNTED_EVENT)
+        if filters.until is not None:  # a time that is not known counts as earlier, as for the first answer
+            is_done = or_(LeadEvent.time_estimated, LeadEvent.occurred_at <= filters.until)
+            worked_on = worked_on.where(is_done)
         conditions.append(Lead.id.in_(worked_on))
     return conditions
 
@@ -161,7 +176,7 @@ def precomputed(filters: Filters, dimensions: Collection[KpiDimension]) -> Selec
     They hold it for a single value of one of the given dimensions, and for all leads together, but only by
     whole days.
     """
-    if filters.until is not None:
+    if filters.until is not None or filters.gaps:
         return None
     chosen = [
         *((KpiDimension.COURSE, i) for i in filters.course_ids),

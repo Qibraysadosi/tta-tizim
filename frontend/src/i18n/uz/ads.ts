@@ -1,6 +1,7 @@
 /** Page «Reklama»: every key starts with "ads.". */
 export const ads = {
   "ads.covered": "Faqat {days} bo'yicha: qolgan kunlarning reklama fayli yoki lidlari yuklanmagan.",
+  "ads.gaps": "{days} hisoboti yuklanmagan, shu kunlarning lidlari ham hisobga olinmadi.",
 
   // What one person cost, and by how many people the money was divided
   "ads.per_keladi": "Bitta «keladi» narxi",

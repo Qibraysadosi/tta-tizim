@@ -43,6 +43,7 @@ export const home = {
   "home.per_keladi": "bitta «keladi» {sum}",
   "home.spent": "jami {sum} sarflandi",
   "home.spent_on": "{days}: jami {sum}",
+  "home.cost_gaps": "{days} hisoboti yo'q",
   "home.cost_also": "yana {sums}",
   "home.cost_no_data": "bu davr uchun reklama sarfi yuklanmagan",
   "home.cost_leads_not_loaded": "bu davr lidlari hali yuklanmagan",

@@ -110,7 +110,7 @@ def test_a_lead_whose_answers_are_not_loaded_is_not_called_neglected(db: Session
     assert "Ishlov berilgan ulush Qarovsiz lidlar — —" in friday  # not "0%"
     assert "Keladi — Rad etdi —" in friday
     assert "oxirgi 30 kunda 1 yana 1 tasi noma'lum" in friday
-    assert "Muhokama guruhi tarixi hali yuklanmagan" in friday
+    assert "Bu davr uchun muhokama guruhi tarixi yuklanmagan" in friday
     wednesday = " ".join(lines(daily(db, date(2026, 12, 9))))  # was over by then
     assert "oxirgi 30 kunda 1" in wednesday
     assert "noma'lum" not in wednesday
@@ -168,11 +168,11 @@ def test_the_channel_without_its_discussion_group(db: Session) -> None:
     start = text.index("Ishlov berilgan ulush Qarovsiz lidlar")
     assert text[start + 1 : start + 4] == [
         "— —",
-        "muhokama guruhi tarixi muhokama guruhi tarixi",
+        "operator javoblari hali operator javoblari hali",
         "yuklanmagan yuklanmagan",
     ]
     assert text[-3:-1] == [
-        "Muhokama guruhi tarixi hali yuklanmagan, shuning uchun",
+        "Bu davr uchun muhokama guruhi tarixi yuklanmagan,",
         "operatorlar ishi haqida ma'lumot yo'q.",
     ]
 

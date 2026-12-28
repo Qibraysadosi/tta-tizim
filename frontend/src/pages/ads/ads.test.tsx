@@ -33,7 +33,7 @@ const meta: Meta = {
 
 const dollars = { currency: "USD", spend: "30.00", per_lead: "3.75", per_keladi: "10.00", per_voucher: "15.00" };
 const sums = { currency: "UZS", spend: "480000.00", per_lead: "60000.00", per_keladi: "160000.00", per_voucher: "240000.00" };
-const whole = (first_day: string, last_day: string) => ({ first_day, last_day, reason: null });
+const whole = (first_day: string, last_day: string) => ({ first_day, last_day, gaps: [], reason: null });
 
 const massage: Schema<"Campaign"> = {
   campaign: "Lid | Massaj",
@@ -155,6 +155,17 @@ describe("the days", () => {
     expect(screen.queryByText(/^oldingi davrda /)).not.toBeInTheDocument();
   });
 
+  test("days between two reports that no file covers: the page names them, and does not compare the sums", () => {
+    const gaps = [{ first_day: "2026-12-18", last_day: "2026-12-20" }];
+    const { unmount } = open({ ...week, summary: { ...week.summary, gaps } });
+    const note = "18–20-dekabr hisoboti yuklanmagan, shu kunlarning lidlari ham hisobga olinmadi.";
+    expect(screen.getByText(note)).toBeInTheDocument();
+    expect(screen.queryByText(/^oldingi davrda /)).not.toBeInTheDocument();
+    unmount();
+    open({ ...week, summary: { ...week.summary, last_day: "2026-12-21", gaps } });
+    expect(screen.getByText(`Faqat 16–21-dekabr bo'yicha: qolgan kunlarning reklama fayli yoki lidlari yuklanmagan. ${note}`)).toBeInTheDocument();
+  });
+
   test("the sum stands beside the one before; the chart is also a table, and a day without a report is a dash", async () => {
     const [first, ...others] = week.days;
     if (!first) throw new Error("a week has days");
@@ -238,7 +249,7 @@ test("only the filters that adverts know go to the API; the others wait in the a
 
 describe("when nothing can be shown, the page says why and offers the way on", () => {
   const nothing = (reason: Schema<"NoSpend">): Ads => {
-    const empty = { costs: [], reason, first_day: null, last_day: null };
+    const empty = { costs: [], reason, first_day: null, last_day: null, gaps: [] };
     return { ...week, summary: empty, previous: empty, leads: null, days: [], campaigns: [] };
   };
   const title = () => screen.getByRole("heading", { level: 2 }).textContent;

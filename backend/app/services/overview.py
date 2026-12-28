@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, aliased
 from app.core.clock import local_day, local_today, utc_now
 from app.models import ImportBatch
 from app.models.enums import ImportStatus
+from app.schemas.ads import Gap
 from app.schemas.indicators import Period, StatusCounts
 from app.schemas.operators import Work, WorkDay
 from app.schemas.overview import (
@@ -228,6 +229,7 @@ def _cost_tile(summary: AdSummary, previous: AdSummary) -> CostTile:
         reason=summary.reason,
         first_day=summary.first_day,
         last_day=summary.last_day,
+        gaps=[Gap.model_validate(gap) for gap in summary.gaps],
     )
 
 

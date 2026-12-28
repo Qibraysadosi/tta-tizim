@@ -942,7 +942,8 @@ def test_column_of_leads_is_better_than_results(imports: Imports, db: Session) -
 
 def test_page_of_adverts_understands_what_was_stored(imports: Imports, db: Session) -> None:
     """A day without leads is a zero, but clicks are no leads: that campaign has no price of a lead."""
-    make_lead(db, received_at=tashkent("2026-12-02"))  # the page shows only days whose leads are known
+    for day in ("2026-12-01", "2026-12-02"):  # the page shows only days whose leads are known
+        make_lead(db, received_at=tashkent(day))
     db.commit()
     header = (*BY_CAMPAIGN, "Results", "Result type")
     batch = imports.load(

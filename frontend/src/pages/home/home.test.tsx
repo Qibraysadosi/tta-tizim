@@ -127,7 +127,7 @@ describe("alerts", () => {
 describe("the price of a lead", () => {
   const { period } = overview;
   const cost = (change: Partial<Schema<"CostTile">>) =>
-    describeCost({ costs: [], reason: null, first_day: period.first_day, last_day: period.last_day, ...change }, period);
+    describeCost({ costs: [], reason: null, first_day: period.first_day, last_day: period.last_day, gaps: [], ...change }, period);
   const usd = { currency: "USD", spend: "222.30", value: "0.75", previous: null, change: null, per_keladi: null };
 
   test("stands beside what was spent, and beside the price of one who promised to come", () => {
@@ -137,6 +137,16 @@ describe("the price of a lead", () => {
 
   test("names the days when the reports do not cover the whole period", () => {
     expect(plain(cost({ costs: [usd], last_day: "2026-12-20" }).note)).toBe("16–20-dekabr: jami 222,30 $");
+  });
+
+  test("names the days between two reports that no file covers", () => {
+    const gaps = [
+      { first_day: "2026-12-17", last_day: "2026-12-19" },
+      { first_day: "2026-12-21", last_day: "2026-12-21" },
+    ];
+    expect(plain(cost({ costs: [usd], gaps }).note)).toBe(
+      "jami 222,30 $ sarflandi, 17–19-dekabr, 21-dekabr hisoboti yo'q",
+    );
   });
 
   test("does not add up currencies", () => {

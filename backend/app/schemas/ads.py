@@ -20,6 +20,11 @@ class AdCosts(Result):
     per_voucher: Money | None = Field(description="By the leads that are in the voucher system")
 
 
+class Gap(Result):
+    first_day: date
+    last_day: date
+
+
 class AdSummary(Result):
     costs: list[AdCosts] = Field(description="One per currency; empty when there is a reason")
     reason: NoSpend | None = Field(description="Why there is no spend to show")
@@ -28,6 +33,9 @@ class AdSummary(Result):
         "there is a reason"
     )
     last_day: date | None
+    gaps: list[Gap] = Field(
+        description="Days in between that lie between two reports: they are in none of the numbers"
+    )
 
 
 class AdLeads(BaseModel):
@@ -44,7 +52,8 @@ class AdDay(BaseModel):
     day: date
     leads: int | None
     spend: dict[str, Money | None] = Field(
-        description="By currency; null: this day is not one of `summary.first_day` to `summary.last_day`"
+        description="By currency; null: not one of the days `summary.first_day` to `summary.last_day`, or "
+        "in one of the `summary.gaps`"
     )
 
 

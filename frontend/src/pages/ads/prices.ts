@@ -53,5 +53,5 @@ export const isComparable = ({ period }: Ads): boolean =>
   daysBetween(period.first_day, period.last_day) + 1 >= COMPARABLE_DAYS;
 
 /** Are both the reports and the leads loaded for the whole period? */
-export const isCovered = ({ first_day, last_day }: Schema<"AdSummary">, period: Schema<"Period">): boolean =>
-  first_day === period.first_day && last_day === period.last_day;
+export const isCovered = ({ first_day, last_day, gaps }: Schema<"AdSummary">, period: Schema<"Period">): boolean =>
+  first_day === period.first_day && last_day === period.last_day && gaps.length === 0;

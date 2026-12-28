@@ -52,7 +52,7 @@ export const alertLink = ({ code, target }: Pick<Alert, "code" | "target">, link
  * spent. Only days for which both the report and the leads are loaded are part of it.
  */
 export function describeCost(
-  { costs, reason, first_day, last_day }: Schema<"CostTile">,
+  { costs, reason, first_day, last_day, gaps }: Schema<"CostTile">,
   period: Schema<"Period">,
 ): { value: string; unit: string; note: string } {
   const [main, ...others] = costs;
@@ -65,6 +65,9 @@ export function describeCost(
     isWhole || !first_day || !last_day
       ? t("home.spent", { sum })
       : t("home.spent_on", { days: formatPeriod(first_day, last_day), sum }),
+    // The report of these days was never uploaded: neither their money nor their leads are part of the figures
+    gaps.length > 0 &&
+      t("home.cost_gaps", { days: gaps.map((gap) => formatPeriod(gap.first_day, gap.last_day)).join(", ") }),
     // Currencies are never added up: the others stand beside the first one
     others.length > 0 &&
       t("home.cost_also", {

@@ -10,7 +10,7 @@ from sqlalchemy import ColumnElement, Select, String, and_, case, cast, func, no
 from sqlalchemy.orm import Session
 
 from app.models import Lead, Match, VoucherCitizen
-from app.models.enums import MatchFlag, VoucherStatus
+from app.models.enums import CitizenOrigin, MatchFlag, VoucherStatus
 from app.services.metrics.filters import (
     Filters,
     GroupBy,
@@ -86,8 +86,12 @@ def with_voucher(query: Select[Any]) -> Select[Any]:
 
 
 def has_voucher_data(db: Session) -> bool:
-    """False until the first voucher list is imported: "nobody was found" would be a guess, not a zero."""
-    return db.scalar(select(VoucherCitizen.id).limit(1)) is not None
+    """False until the first voucher list is imported: "nobody was found" would be a guess, not a zero.
+
+    Students who are only known from an attendance file are no list: nearly everybody is missing there.
+    """
+    listed = VoucherCitizen.origin == CitizenOrigin.VOUCHER
+    return db.scalar(select(VoucherCitizen.id).where(listed).limit(1)) is not None
 
 
 def _count_query(filters: Filters) -> Select[Any]:

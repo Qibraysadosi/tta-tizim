@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from dataclasses import dataclass, fields, replace
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -188,7 +188,7 @@ def data_reach(db: Session, now: datetime | None = None) -> Reach | None:
         return None
     if event is None:
         return Reach(as_of, None)
-    until = _work_until(db, event)
+    until = _work_until(db)
     return Reach(as_of, as_of if until is None or as_of - until <= EXPORT_PAUSE else until)
 
 
@@ -201,18 +201,21 @@ def _newest_lead(db: Session) -> datetime | None:
     return db.scalar(select(func.max(Lead.received_at)))
 
 
-def _newest_event(db: Session) -> datetime | None:
-    last_day = select(func.max(LeadEvent.occurred_day)).scalar_subquery()  # indexed, unlike the exact time
-    return db.scalar(select(func.max(LeadEvent.occurred_at)).where(LeadEvent.occurred_day == last_day))
+def _newest_event(db: Session, *conditions: ColumnElement[bool]) -> datetime | None:
+    last_day = select(func.max(LeadEvent.occurred_day)).where(*conditions).scalar_subquery()  # indexed
+    in_it = LeadEvent.occurred_day == last_day
+    return db.scalar(select(func.max(LeadEvent.occurred_at)).where(in_it, *conditions))
 
 
-def _work_until(db: Session, newest_event: datetime) -> datetime | None:
+def _work_until(db: Session) -> datetime | None:
     """Up to which moment the answers are loaded; None: they come together with the leads.
 
     Reactions and comments are in the history of the discussion group. When only that of the channel is
     renewed, its new leads look as if nobody had called. An export of the group reaches up to its last
     message, which may be the copy of a lead: so a group that nobody has answered in since Friday is seen as
-    such. A later event was sent by a bot: what it had not reported by its last call has not happened.
+    such. A later event was sent by a bot: what it had not reported by its last call has not happened. The
+    reactions in the channel itself do not count here. Their time is a guess, that of the post, and one of
+    them says nothing about the answers that the other new leads have got in the group.
     """
     chats = select(ImportBatch.summary["chats"]).where(
         ImportBatch.kind == ImportKind.TELEGRAM, ImportBatch.status == ImportStatus.DONE
@@ -223,11 +226,14 @@ def _work_until(db: Session, newest_event: datetime) -> datetime | None:
         for chat in chats_of_batch or ()
         if chat["last_at"] and not chat["type"].endswith("channel")
     ]
-    if not ends or newest_event <= max(ends):
-        return max(ends, default=None)
     tokens = db.execute(select(ApiToken.last_used_at, ApiToken.scopes)).tuples()
     calls = [at for at, scopes in tokens if at and TokenScope.INGEST_EVENTS in scopes]
-    return max([newest_event, *calls])
+    if not ends and not calls:
+        return None
+    newest = _newest_event(db, LeadEvent.time_estimated.is_(False))
+    if newest is None or (ends and newest <= max(ends)):
+        return max(ends, default=None)
+    return max([newest, *calls])
 
 
 def lead_counts(db: Session, filters: Filters) -> LeadCounts | None:
@@ -235,23 +241,20 @@ def lead_counts(db: Session, filters: Filters) -> LeadCounts | None:
     row = db.execute(_count_query(filters)).one()
     if not row.leads and nothing_arrived(db, filters):
         return None
-    return _lead_counts(row, is_work_known(db, filters, [row]))
+    return _lead_counts(row, has_answers(db, filters))
 
 
 def breakdown(db: Session, filters: Filters, by: GroupBy) -> list[LeadGroup]:
     """The same numbers per group. Persons do not add up: one person can apply for two courses."""
     rows = db.execute(grouped(_count_query(filters), by)).all()
-    is_known = is_work_known(db, filters, rows)
+    is_known = has_answers(db, filters)
     return [LeadGroup(row.key, _lead_counts(row, is_known)) for row in rows]
 
 
-def is_work_known(db: Session, filters: Filters, rows: Sequence[Row[Any]]) -> bool:
-    """Whether a zero in the column `processed` is a real one. The database is only asked when all are."""
-    return any(row.processed for row in rows) or has_answers(db, filters)
-
-
 def has_answers(db: Session, filters: Filters) -> bool:
-    """False when no answer of the period can be loaded yet: "nobody has called" would be a guess."""
+    """False when no answer of the period can be loaded yet: "nobody has called" would be a guess. A reaction
+    in the channel itself changes nothing: the others may have got theirs in the group.
+    """
     reach = data_reach(db)
     return reach is not None and reach.answered(filters) is not None
 

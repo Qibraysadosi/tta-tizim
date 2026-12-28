@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -75,20 +74,19 @@ def funnel(db: Session, filters: Filters) -> Funnel | None:
     row = db.execute(_count_query(filters)).one()
     if not row.lead_count and nothing_arrived(db, filters):
         return None
-    return _stages(row, _unknown_stages(db, filters, [row]))
+    return _stages(row, _unknown_stages(db, filters))
 
 
 def funnel_by(db: Session, filters: Filters, by: GroupBy) -> list[FunnelGroup]:
     """One funnel per course, district or source, to compare them."""
     rows = db.execute(grouped(_count_query(filters), by)).all()
-    unknown = _unknown_stages(db, filters, rows)
+    unknown = _unknown_stages(db, filters)
     return [FunnelGroup(row.key, _stages(row, unknown)) for row in rows]
 
 
-def _unknown_stages(db: Session, filters: Filters, rows: Sequence[Row[Any]]) -> frozenset[Stage]:
+def _unknown_stages(db: Session, filters: Filters) -> frozenset[Stage]:
     """Stages whose data are not loaded yet: "nobody got there" would be a guess, not a zero."""
-    has_work = any(row.processed_direct for row in rows) or has_answers(db, filters)
-    return (frozenset() if has_work else FROM_OPERATORS) | (
+    return (frozenset() if has_answers(db, filters) else FROM_OPERATORS) | (
         frozenset() if has_voucher_data(db) else FROM_VOUCHER_LIST
     )
 

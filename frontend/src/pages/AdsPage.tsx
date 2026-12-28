@@ -42,11 +42,20 @@ export default function AdsPage() {
   );
 }
 
-/** Reports and leads usually end yesterday, or on different days. Then every figure below is about fewer days. */
+/**
+ * Reports and leads usually end yesterday, or on different days, and sometimes the report of a week was never uploaded.
+ * Then every figure below is about fewer days.
+ */
 function Coverage({ summary, period }: Pick<Ads, "summary" | "period">) {
-  const { first_day, last_day } = summary;
-  if (!first_day || !last_day || isCovered(summary, period)) return null;
+  const { first_day: first, last_day: last, gaps } = summary;
+  if (!first || !last || isCovered(summary, period)) return null;
+  const isShorter = first !== period.first_day || last !== period.last_day;
+  const missing = gaps.map((gap) => formatPeriod(gap.first_day, gap.last_day)).join(", ");
   return (
-    <p className="px-4 text-small text-ink-2 lg:px-1">{t("ads.covered", { days: formatPeriod(first_day, last_day) })}</p>
+    <p className="px-4 text-small text-ink-2 lg:px-1">
+      {[isShorter && t("ads.covered", { days: formatPeriod(first, last) }), missing && t("ads.gaps", { days: missing })]
+        .filter(Boolean)
+        .join(" ")}
+    </p>
   );
 }

@@ -17,7 +17,7 @@ from typing import NamedTuple
 import pytest
 from sqlalchemy.orm import Session
 
-from app.models.enums import MatchFlag, ParseState
+from app.models.enums import CitizenOrigin, MatchFlag, ParseState
 from app.services.metrics.coverage import Coverage, coverage_by, voucher_coverage
 from app.services.metrics.filters import UNKNOWN, Filters, GroupBy
 from tests.factories import make_citizen, make_course, make_district, make_lead, make_match
@@ -101,3 +101,13 @@ def test_without_a_voucher_list_coverage_is_unknown_not_zero(db: Session) -> Non
     assert coverage == Coverage(leads=1, found=None, to_check=None, several=None)
     assert coverage.found_share is None
     assert [g.coverage.found for g in coverage_by(db, TODAY, GroupBy.COURSE)] == [None]
+
+
+def test_students_of_an_attendance_file_are_no_voucher_list(db: Session) -> None:
+    """The attendance was uploaded first: whoever is not in it may well be in the voucher system."""
+    student = make_citizen(db, origin=CitizenOrigin.ATTENDANCE)
+    make_match(db, make_lead(db), student)
+    make_match(db, make_lead(db))
+    assert voucher_coverage(db, TODAY) == Coverage(leads=2, found=None, to_check=None, several=None)
+    make_citizen(db)
+    assert voucher_coverage(db, TODAY) == Coverage(leads=2, found=1, to_check=0, several=0)

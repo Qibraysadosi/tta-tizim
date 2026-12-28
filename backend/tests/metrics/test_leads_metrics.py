@@ -75,6 +75,7 @@ def week(db: Session) -> Week:
         return tashkent(date(2026, 12, day), clock)
 
     x = make_lead(db, received_at=at(1), course_id=massaj, events_count=1, current_status="keladi")
+    make_event(db, x)  # the work of the operators is known
     make_lead(db, received_at=at(21, "00:00"), course_id=massaj)
     make_lead(db, received_at=at(16), parse_state=ParseState.UNRECOGNIZED)
     a = make_lead(
@@ -507,6 +508,26 @@ def test_answers_that_a_bot_sends_reach_up_to_its_last_call(db: Session, renewed
     _export(db, (GROUP, tashkent("2026-12-20", "12:00")))
     _token(db, TokenScope.INGEST_LEADS, renewed)  # knows nothing about answers
     assert _work_until(db) == tashkent("2026-12-21", "10:30")
+    _token(db, TokenScope.INGEST_EVENTS, MONDAY_EVENING)
+    assert _work_until(db) == MONDAY_EVENING
+
+
+def test_reactions_in_the_channel_say_nothing_about_the_group(db: Session, renewed: datetime) -> None:
+    """The new export of the channel shows a thumb under its newest post. Its time is a guess: that of the
+    post. Whether somebody has answered the other new leads in the group is as unknown as before.
+    """
+    _export(db, (GROUP, MONDAY_EVENING))
+    _export(db, (CHANNEL, renewed))
+    lead = make_lead(db, received_at=renewed, events_count=1, current_status=LeadStatus.KELADI)
+    make_event(db, lead, LeadStatus.KELADI, occurred_at=renewed, time_estimated=True)
+    assert _work_until(db) == MONDAY_EVENING
+    counts = lead_counts(db, Filters(date(2026, 12, 22), date(2026, 12, 22)))
+    assert counts is not None
+    assert (counts.leads, counts.processed, counts.statuses) == (2, None, None)
+
+
+def test_answers_of_a_bot_without_any_export_of_the_group(db: Session, renewed: datetime) -> None:
+    _export(db, (CHANNEL, renewed))
     _token(db, TokenScope.INGEST_EVENTS, MONDAY_EVENING)
     assert _work_until(db) == MONDAY_EVENING
 

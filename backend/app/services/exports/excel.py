@@ -6,6 +6,7 @@ All cells hold values and never formulas: phones and messengers show a file with
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Sequence
+from datetime import timedelta
 from decimal import Decimal
 from typing import BinaryIO, TypeVar
 
@@ -232,10 +233,12 @@ def _ad_lines(numbers: PeriodNumbers, currencies: Sequence[str]) -> list[Line]:
 
 def _ad_days(numbers: PeriodNumbers, filters: Filters) -> str | None:
     """The days the costs are about, when these are not all days of the period."""
-    first, last = numbers.ads.first_day, numbers.ads.last_day
-    if not first or not last or (first, last) == (filters.first, filters.last):
+    first, last, gaps = numbers.ads.first_day, numbers.ads.last_day, numbers.ads.gaps
+    if not first or not last or (not gaps and (first, last) == (filters.first, filters.last)):
         return None
-    return short_period(first, last)
+    starts = [first, *(gap.last_day + timedelta(days=1) for gap in gaps)]
+    ends = [*(gap.first_day - timedelta(days=1) for gap in gaps), last]
+    return ", ".join(short_period(start, end) for start, end in zip(starts, ends, strict=True))
 
 
 def _student_lines(report: PeriodReport) -> list[tuple[str, int | None]]:

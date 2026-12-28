@@ -7,6 +7,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from app.schemas.ads import Gap
 from app.schemas.indicators import Money, Period, StatusCounts
 from app.schemas.operators import Work, WorkDay
 from app.services.metrics.ads import NoSpend
@@ -82,6 +83,7 @@ class CostTile(BaseModel):
         "there is a reason"
     )
     last_day: date | None
+    gaps: list[Gap] = Field(description="Days in between that no report covers: they are left out")
 
 
 class OverviewTiles(BaseModel):

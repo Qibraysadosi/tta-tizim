@@ -318,7 +318,7 @@ O'qiyotgan odamga «keladi» qo'yilmagan bo'lsa ham, u kelgani aniq. Shuning uch
 qamrov = vaucher tizimida topilgan lidlar ÷ lidlar
 ```
 
-Kim «bor» ekanini Q1–Q3 qoidalari hal qiladi (TZ 4.6-band). Topilgan fuqaro vaucher ro'yxatining oxirgi to'liq faylida bo'lishi ham shart.
+Kim «bor» ekanini Q1–Q3 qoidalari hal qiladi (TZ 4.6-band). Topilgan fuqaro vaucher ro'yxatining oxirgi to'liq faylida bo'lishi yoki, ro'yxatda hali bo'lmasa, davomat faylida o'quvchi sifatida turishi shart.
 
 **Qanchalik ishonchli.** Topilgan har bir lid shu uch guruhning faqat bittasiga tushadi:
 
@@ -462,7 +462,7 @@ Davomati yo'q guruh hali boshlanmagan bo'lishi ham, davomati shunchaki yuklanmag
 
 Ro'yxatda avval hali biror narsa qilsa bo'ladigan guruhlar turadi:
 
-1. hozir o'qiyotganlar — eng yaqin tugaydigani tepada;
+1. hozir o'qiyotganlar — eng yaqin tugaydigani tepada, tugash sanasi yozilmaganlar ulardan keyin, soati ko'pi oldinda;
 2. tugash sanasidan 14 kundan ko'p o'tgan-u, 120 soatga yetmaganlar: guruh tarqalib ketgan yoki davomati oxirigacha yuklanmagan — sanasi eng yangisi tepada;
 3. davomati yo'qlar;
 4. tugaganlar — eng yangi boshlangani tepada.
@@ -572,10 +572,12 @@ bitta vaucher narxi   = sarf ÷ vaucher tizimida bor lidlar
 
 ### Qaysi kunlar hisobga kiradi
 
-Sarf bir fayldan, lidlar boshqasidan keladi. Shuning uchun faqat **ikkalasi ham yuklangan kunlar** olinadi: birinchi reklama kunidan oxirgisigacha, lekin [so'nggi ma'lumot kunidan](#qaysi-vaqt-holatiga-kora) keyingisi emas. Lidlar xuddi shu filtrlar bilan sanaladi.
+Sarf bir fayldan, lidlar boshqasidan keladi. Shuning uchun faqat **ikkalasi ham yuklangan kunlar** olinadi: birinchi reklama kunidan oxirgisigacha, lekin birinchi lid kunidan oldingisi ham, [so'nggi ma'lumot kunidan](#qaysi-vaqt-holatiga-kora) keyingisi ham emas. Lidlar xuddi shu filtrlar bilan sanaladi.
 
 - Reklama fayli 15-dekabrda tugasa, 16-dekabrdan keyingi lidlar kirmaydi: aks holda fayl qancha eskirsa, narx shuncha arzon ko'rinardi.
 - Lidlar 16-dekabrda tugasa, 17-dekabrdan keyingi sarf kirmaydi: aks holda narx qimmat ko'rinardi. 16-dekabrning o'zi kiradi, garchi u hali tugamagan bo'lsa ham.
+- Lidlar 10-dekabrdan boshlansa, undan oldingi sarf ham kirmaydi: unga bo'linadigan lid yo'q.
+- Ikkita reklama fayli orasida 3 kun yoki undan ko'p bo'shliq qolgan bo'lsa (biri 5-dekabrda tugab, keyingisi 13-dekabrda boshlansa), o'sha kunlarning lidlari ham kirmaydi: ularga qancha ketgani noma'lum, lidlari qo'shilsa, narx arzon ko'rinardi. 1–2 kunlik bo'shliq dam olish kuni deb olinadi. Bitta fayl ichidagi sarfsiz kunlar bo'shliq emas: u kunlari 0 sarflangani ma'lum.
 
 Hisob qaysi kunlar bo'yicha ekani raqam yonida yoziladi. Kunlik grafik va kampaniyalar jadvali ham shu kunlar bo'yicha, shuning uchun hammasining yig'indisi bir xil. Bu yerda doim butun kunlar olinadi: reklama fayli soatni bilmaydi.
 

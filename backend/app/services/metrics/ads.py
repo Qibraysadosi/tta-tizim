@@ -5,9 +5,9 @@ Amounts in different currencies are never added up, so every result names its cu
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
 
@@ -15,11 +15,15 @@ from sqlalchemy import ColumnElement, case, func, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.core.clock import local_day
-from app.models import AdSpend, Source
-from app.models.enums import SourceCode
+from app.models import AdSpend, ImportBatch, Lead, Source
+from app.models.enums import ImportKind, ImportStatus, SourceCode
 from app.services.metrics.coverage import Coverage, voucher_coverage
-from app.services.metrics.filters import UNKNOWN, Filters, share
+from app.services.metrics.filters import UNKNOWN, Filters, Gap, share
 from app.services.metrics.leads import LeadCounts, data_as_of, lead_counts
+
+DAY = timedelta(days=1)
+# Adverts rest for a weekend, and then a report ends or begins a little earlier than its period.
+MAX_PAUSE = timedelta(days=3)
 
 
 class NoSpend(StrEnum):
@@ -56,6 +60,7 @@ class AdSummary:
     last_day: date | None = None
     leads: LeadCounts | None = None  # what the spend was divided by; None: nothing arrived in these days
     coverage: Coverage | None = None  # None: the same, or the caller did not want it to be counted
+    gaps: tuple[Gap, ...] = ()  # days in between that no report covers: they are in none of the numbers
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,21 +96,45 @@ class AdResult:
         return _cost(self.spend, self.reported_leads)
 
 
+def _unreported_days(db: Session) -> Iterator[Gap]:
+    """What lies between the imported reports and belongs to none of them. Nobody knows what was spent then:
+    the leads of these days would make adverts look too cheap. Days without spend inside one report are known.
+    """
+    done = (ImportBatch.kind == ImportKind.ADS, ImportBatch.status == ImportStatus.DONE)
+    summaries = db.scalars(select(ImportBatch.summary).where(*done))
+    reports = sorted((s["first_day"], s["last_day"]) for s in summaries if "first_day" in s)
+    known_until: date | None = None
+    for first, last in (map(date.fromisoformat, days) for days in reports):
+        if known_until and first - known_until > MAX_PAUSE:
+            yield Gap(known_until + DAY, first - DAY)
+        known_until = max(known_until or last, last)
+
+
 def covered_days(db: Session, filters: Filters, as_of: datetime | None = None) -> Filters | None:
     """The part of the period for which both the spend and the leads are loaded; None when there is none.
 
     Leads of the days after the last report would make adverts look the cheaper, the longer ago the report was
-    uploaded; spend of the days after the last lead makes them look the dearer. The day of the last lead
-    counts, although it may not be over. All days are whole ones, because reports know no time of day.
+    uploaded; spend of the days before the first lead or after the last one makes them look the dearer. The
+    day of the last lead counts, although it may not be over. All days are whole ones, because reports know no
+    time of day. Days between two reports that none of them covers are `gaps` of the result.
 
     `as_of` is the result of `data_as_of` for whoever has it already.
     """
     as_of = as_of or data_as_of(db)
     first, last = db.execute(select(func.min(AdSpend.day), func.max(AdSpend.day))).tuples().one()
-    if as_of is None or first is None:
+    first_lead = db.scalar(select(func.min(Lead.received_day)))
+    if as_of is None or first is None or first_lead is None:
         return None
-    first, last = max(filters.first, first), min(filters.last, last, local_day(as_of))
-    return replace(filters, first=first, last=last, until=None) if first <= last else None
+    first, last = max(filters.first, first, first_lead), min(filters.last, last, local_day(as_of))
+    gaps = []
+    for gap in _unreported_days(db):
+        if gap.first_day <= first <= gap.last_day:
+            first = gap.last_day + DAY
+        elif gap.first_day <= last <= gap.last_day:
+            last = gap.first_day - DAY
+        elif first < gap.first_day <= last:
+            gaps.append(gap)
+    return replace(filters, first=first, last=last, until=None, gaps=tuple(gaps)) if first <= last else None
 
 
 def ad_summary(
@@ -140,7 +169,7 @@ def ad_summary(
         AdCosts(currency, spend, _cost(spend, leads), _cost(spend, keladi), _cost(spend, found))
         for currency, spend in spent
     ]
-    return AdSummary(tuple(costs), None, covered.first, covered.last, counts, coverage)
+    return AdSummary(tuple(costs), None, covered.first, covered.last, counts, coverage, covered.gaps)
 
 
 def daily_spend(db: Session, filters: Filters, *, as_of: datetime | None = None) -> list[SpendDay]:
