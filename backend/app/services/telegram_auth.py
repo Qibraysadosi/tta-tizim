@@ -9,10 +9,13 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import logging
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qsl
 
-# Phones with a slightly fast clock are normal; data "from the future" beyond this is not.
+logger = logging.getLogger(__name__)
+
+# The time is that of Telegram's server. Data from the future means that the clock of this one is slow.
 CLOCK_SKEW = timedelta(minutes=5)
 
 
@@ -43,6 +46,8 @@ def telegram_user_id(init_data: str, bot_token: str, *, now: datetime, max_age: 
         raise InitDataError("telegram_data_invalid") from None
     if not isinstance(user_id, int) or isinstance(user_id, bool):
         raise InitDataError("telegram_data_invalid")
+    if issued_at > now + CLOCK_SKEW:
+        logger.warning("Telegram data from the future: this server's clock is %s behind", issued_at - now)
     if not now - max_age <= issued_at <= now + CLOCK_SKEW:
         raise InitDataError("telegram_data_expired")
     return user_id

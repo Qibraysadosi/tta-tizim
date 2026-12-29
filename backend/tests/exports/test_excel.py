@@ -33,7 +33,9 @@ STAGES = [
     "Tugatgan",
 ]
 NOT_COMPARED = "Davr hali to'liq emas, shuning uchun oldingi davr bilan solishtirilmadi."
-ADS_NOTE = "Reklama hisobi {} bo'yicha: davrning boshqa kunlari uchun reklama fayli yoki lidlar yuklanmagan."
+ADS_NOTE = (
+    "Reklama hisobi {} bo'yicha: davrning boshqa kunlari reklama faylida yo'q yoki lidlari yuklanmagan."
+)
 NO_WORK = "Bu davr uchun muhokama guruhi tarixi yuklanmagan, operatorlar ishi haqida ma'lumot yo'q."
 
 
@@ -578,8 +580,9 @@ def test_a_report_that_was_never_uploaded(db: Session, world: World) -> None:
         about = {"file_name": "hisobot.csv", "sha256": f"{first}", "summary": summary}
         db.add(ImportBatch(kind=ImportKind.ADS, status=ImportStatus.DONE, **about))
     make_ad(db, date(2026, 12, 14), "2")
-    summary_sheet = rows(weekly(db, Filters(date(2026, 12, 8), date(2026, 12, 14)))["Xulosa"])
-    assert (ADS_NOTE.format("8–10-dekabr, 14-dekabr"),) in summary_sheet
+    book = weekly(db, Filters(date(2026, 12, 8), date(2026, 12, 14)))
+    for sheet in ("Xulosa", "Kunlar"):
+        assert (ADS_NOTE.format("8–10-dekabr, 14-dekabr"),) in rows(book[sheet])
 
 
 def test_one_lead_without_vouchers(db: Session) -> None:

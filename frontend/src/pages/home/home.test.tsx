@@ -145,7 +145,7 @@ describe("the price of a lead", () => {
       { first_day: "2026-12-21", last_day: "2026-12-21" },
     ];
     expect(plain(cost({ costs: [usd], gaps }).note)).toBe(
-      "jami 222,30 $ sarflandi, 17–19-dekabr, 21-dekabr hisoboti yo'q",
+      "jami 222,30 $ sarflandi, 17–19-dekabr, 21-dekabr reklama faylida yo'q",
     );
   });
 
@@ -159,7 +159,7 @@ describe("the price of a lead", () => {
     expect(cost({ reason: "no_data", first_day: null, last_day: null })).toEqual({
       value: "—",
       unit: "",
-      note: "bu davr uchun reklama sarfi yuklanmagan",
+      note: "bu davr uchun reklama sarfi yo'q",
     });
     expect(cost({ reason: "not_attributable" }).note).toBe("bu filtr bo'yicha hisoblab bo'lmaydi");
     expect(cost({ reason: "leads_not_loaded" }).note).toBe("bu davr lidlari hali yuklanmagan");

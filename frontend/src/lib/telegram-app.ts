@@ -12,6 +12,9 @@ export function startTelegram(router: Router): void {
   if (!isInTelegram) return;
   postEvent("web_app_ready");
   postEvent("web_app_expand");
+  // Telegram takes a swipe down for "close" while the page stands at its top, as it does behind an open window. There
+  // the same swipe scrolls a list back up. The header of Telegram can still be pulled down, and its button closes.
+  postEvent("web_app_setup_swipe_behavior", { allow_vertical_swipe: false });
   if (isRecentApp) keepClearOfBars();
   connectBackButton(router);
   // At a computer only the user makes the window shorter, and the menu has to stay.

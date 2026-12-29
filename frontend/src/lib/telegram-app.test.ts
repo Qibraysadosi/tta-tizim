@@ -44,9 +44,10 @@ afterEach(() => {
 test("tells Telegram that it is ready and wants the full height", async () => {
   await start();
   const noWayBack = 'web_app_setup_back_button {"is_visible":false}';
-  expect(told()).toEqual(["web_app_ready", "web_app_expand", "web_app_request_safe_area", "web_app_request_content_safe_area", noWayBack]);
+  const opening = ["web_app_ready", "web_app_expand", 'web_app_setup_swipe_behavior {"allow_vertical_swipe":false}'];
+  expect(told()).toEqual([...opening, "web_app_request_safe_area", "web_app_request_content_safe_area", noWayBack]);
   await start("7.10"); // knows nothing of safe areas
-  expect(told().slice(5)).toEqual(["web_app_ready", "web_app_expand", noWayBack]);
+  expect(told().slice(6)).toEqual([...opening, noWayBack]);
 });
 
 test("does nothing in an ordinary browser", async () => {

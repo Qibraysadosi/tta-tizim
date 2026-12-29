@@ -52,6 +52,9 @@ def test_known_example_is_signed_as_telegram_does() -> None:
     """Independent of our own helper: the digest was computed with openssl from the documented recipe."""
     fields = {"auth_date": "1700000000", "query_id": "Q", "user": '{"id":42}'}
     assert sign(fields, "42:TEST") == "0581346c788dcc8e38d691f8196cff0e7eb5a354bdacce449bcb4ee44649dddb"
+    # Apps since Bot API 8.0 send a `signature` too; only `hash` itself is left out of what is signed.
+    fields["signature"] = "S"
+    assert sign(fields, "42:TEST") == "c11bf2698fd17efd393d3f0faf2fcc13b8fe0f7768f78e08b09206eb71023c9d"
 
 
 def test_linked_user_gets_a_session_without_a_cookie(
@@ -196,14 +199,29 @@ def test_age_limit(age: timedelta, is_accepted: bool) -> None:
 
 
 def test_forgeries_are_throttled_but_an_old_copy_is_not_an_attack(
-    client: TestClient, trail: Trail, bot: Clock
+    client: TestClient, add_user: AddUser, trail: Trail, bot: Clock
 ) -> None:
+    add_user(telegram_id=TELEGRAM_ID)
     for _ in range(8):
         assert error_of(_sign_in(client, init_data(at=NOW - 2 * DAY)))[:2] == (401, "telegram_data_expired")
     assert trail("login_failed") == []
     for _ in range(get_settings().login_max_attempts):
         assert error_of(_sign_in(client, init_data(hash="0")))[:2] == (401, "telegram_data_invalid")
-    assert error_of(_sign_in(client, init_data()))[:2] == (429, "too_many_attempts")
+    assert error_of(_sign_in(client, init_data(hash="0")))[:2] == (429, "too_many_attempts")
+    # Colleagues share the address of the office with whoever has sent these.
+    assert _sign_in(client, init_data()).status_code == 200
+
+
+def test_after_the_bot_got_a_new_token_the_panel_opens_at_once(
+    client: TestClient, add_user: AddUser, bot: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """docs/ORNATISH.md, a stolen token: panels that are still open in the office have data of the old one."""
+    add_user(telegram_id=TELEGRAM_ID)
+    old, new = init_data(), "1000000001:another-synthetic-token"
+    monkeypatch.setattr(get_settings(), "telegram_bot_token", SecretStr(new))
+    for _ in range(get_settings().login_max_attempts):
+        assert error_of(_sign_in(client, old))[:2] == (401, "telegram_data_invalid")
+    assert _sign_in(client, init_data(token=new)).status_code == 200
 
 
 def test_forgeries_from_many_addresses_shut_nobody_out(

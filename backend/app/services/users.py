@@ -94,8 +94,9 @@ def sign_in_with_telegram(
 ) -> User:
     """The account linked to the Telegram user who opened the Mini App.
 
-    Forged data counts as a failed sign-in of this address. A genuine but unknown Telegram user learns his own
-    id: the administrator needs it to link the account.
+    Forged data counts as a failed sign-in of this address, and only forged data is refused for it: a whole
+    office shares an address, and whoever has data signed by Telegram has nothing to guess. A genuine but
+    unknown Telegram user learns his own id: the administrator needs it to link the account.
 
     An open Mini App comes back with the same data whenever its access token (`previous_token`) has expired.
     That is no new sign-in, just as a renewal by cookie is none: the trail would fill up with one line for
@@ -106,7 +107,6 @@ def sign_in_with_telegram(
     if not settings.telegram_bot_token:
         raise ApiError(503, "telegram_not_configured")
     digest = keyed_digest(MINI_APP)
-    _limit_attempts(db, digest, client_ip(request), one_account=False)
     try:
         telegram_id = telegram_user_id(
             init_data,
@@ -116,9 +116,11 @@ def sign_in_with_telegram(
         )
     except InitDataError as error:
         # An app left open for a day is not an attack.
-        if error.code == "telegram_data_invalid" and _are_forgeries_few(db, digest):
-            audit.record(db, audit.LOGIN_FAILED, request=request, object_type="login", object_id=digest)
-            db.commit()
+        if error.code == "telegram_data_invalid":
+            _limit_attempts(db, digest, client_ip(request), one_account=False)
+            if _are_forgeries_few(db, digest):
+                audit.record(db, audit.LOGIN_FAILED, request=request, object_type="login", object_id=digest)
+                db.commit()
         raise ApiError(401, error.code) from None
     user = db.scalar(select(User).where(User.telegram_id == telegram_id, User.is_active))
     if user is None:

@@ -29,7 +29,7 @@ Texnik tomondan cheklov yo'q: panel tashqi bulut xizmatlariga bog'lanmagan, hamm
 | Protsessor | 1 yadro | 2 yadro |
 | Disk | 10 GB bo'sh joy | 20 GB |
 
-Protsessor eng ko'p katta faylni yuklash paytida ishlaydi. 50 000 qatorli ro'yxat GitHub'ning sinov serverida 14–58 soniyada yuklandi; bir yadroli yoki sekinroq serverda ko'proq vaqt ketadi. Yuklash fonda boradi, sahifalar shu payt ham ochiladi.
+Protsessor eng ko'p katta faylni yuklash paytida ishlaydi. 50 000 qatorli ro'yxatni qayta yuklash GitHub'ning sinov serverida 14–58 soniya oldi; birinchi yuklash va katta davomat fayli 1–3 daqiqa, bir yadroli yoki sekinroq serverda bundan ham ko'p vaqt oladi. Yuklash fonda boradi, sahifalar shu payt ham ochiladi.
 
 Yana: serverga ulangan domen yoki subdomen, masalan `panel.sizning-domen.uz`. Botlar turgan serverga ham o'rnatsa bo'ladi: panel ularga tegmaydi.
 
@@ -277,7 +277,7 @@ docker compose up -d
 2. Siz panelni brauzerda ochasiz: Sozlamalar → Foydalanuvchilar → o'sha odam → **Telegram ID raqami**. Raqamni qo'yib, saqlaysiz.
 3. U «Qayta tekshirish»ni bosadi va panelga kiradi.
 
-O'zingizni ham shunday ulang.
+O'zingizni ham shunday ulang. Botning o'zi `/start` ga ham javob yozmaydi, shunday bo'lishi kerak: odam xabar yozmaydi, pastdagi «Panel» tugmasini bosadi.
 
 **5-qadam. Tekshiring.** Panelni yopib, menyu tugmasini yana bosing: u hech narsa so'ramay ochilishi kerak.
 
@@ -287,9 +287,9 @@ O'zingizni ham shunday ulang.
 |---|---|
 | Telegram hisobingiz ulanmagan | 4-qadam qilinmagan. Bloklangan hisobga ham shu yozuv chiqadi |
 | Telegram orqali kirish yoqilmagan | `.env` da token yo'q yoki undan keyin `docker compose up -d` bajarilmagan |
-| Telegram orqali kirish noto'g'ri sozlangan | Token boshqa botniki yoki eskisi. Menyu tugmasi qaysi botda bo'lsa, o'shaning tokeni kerak |
+| Telegram orqali kirish noto'g'ri sozlangan | Token hozir almashtirilgan bo'lsa, panelni yopib, qayta ochish kifoya. Bo'lmasa, `.env` dagi token boshqa botniki yoki eskisi: menyu tugmasi qaysi botda bo'lsa, o'shaning tokeni kerak |
 | Telegram kim ekaningizni aytmadi | Panel pastdagi klaviatura tugmasidan ochilgan. Menyu tugmasidan oching |
-| Panel uzoq vaqt ochiq turdi | Telegram ma'lumoti 24 soat amal qiladi (`TELEGRAM_INIT_MAX_AGE_MINUTES`). Panelni yopib, qayta oching |
+| Panel uzoq vaqt ochiq turdi | Telegram ma'lumoti 24 soat amal qiladi (`TELEGRAM_INIT_MAX_AGE_MINUTES`). Panelni yopib, qayta oching. Darhol yana shu yozuv chiqsa, serverning soati orqada: `date` bilan ko'ring |
 
 Har birida «Login va parol bilan kirish» tugmasi ham bor.
 
@@ -298,11 +298,12 @@ Har birida «Login va parol bilan kirish» tugmasi ham bor.
 - **Har kim faqat o'z panelini ko'radi.** Bitta telefonda ikkita Telegram hisobi bo'lsa ham, biri kirgan panel ikkinchisiga ochilmaydi.
 - **«Chiqish»** panelni shu oynada yopadi. Uni Telegram'da qaytadan ochsangiz, o'zi yana kiradi.
 - **Telefon yo'qolsa:** Sozlamalar → Foydalanuvchilar → odam → Telegram ID raqamini o'chiring va yangi parol bering. Yangi parol hisobning hamma ochiq oynalarini shu zahoti chiqaradi.
-- **Token begona qo'lga tushsa:** @BotFather'da `/token` bilan yangisini oling va 3-qadamni takrorlang.
+- **Token begona qo'lga tushsa:** @BotFather'da [`/token`](https://core.telegram.org/bots/features) bilan yangisini oling va 3-qadamni takrorlang. Yangi token eskisidan **farq qilishi shart**. Bir xil bo'lsa, eskisi hali ishlayapti: `/mybots` → bot → **API Token** → **Revoke current token** ni bosing `[TEKSHIRILSIN]`.
+- **web.telegram.org da parol bilan kirmang.** U yerda brauzer kirishni eslab qolmaydi va yarim soatda parolni yana so'raydi. Telegram hisobi ulanmagan odam panelni o'z manzilida, brauzerda ochsin.
 - **Hisobot fayllari.** Telegram «yuklab olinsinmi?» deb o'zi so'raydi va o'zi yuklab oladi. Buning uchun panel unga 5 daqiqalik havola beradi. Havola faylni parolsiz ochadi va Telegram uni avval [o'z serverida tekshiradi](https://core.telegram.org/api/web-events). Ism va telefonlar bor faylni bu yo'l bilan bergingiz kelmasa, uni brauzerdan yuklab oling. 2024-yil noyabridan eski ilova havolani telefon brauzerida ochadi.
 - **Alohida bot ochgingiz kelmasa,** bitta botga menyu tugmasidan tashqari `https://t.me/BOT/NOM` ko'rinishidagi havola bilan ochiladigan ilova ham qo'shsa bo'ladi: @BotFather'da `/newapp` `[TEKSHIRILSIN]`. Unda `.env` ga o'sha botning tokeni yoziladi.
 
-Telegram hujjatlari 2026-12-22 da tekshirilgan.
+Telegram hujjatlari 2026-12-22 va 2026-12-29 da tekshirilgan. `[TEKSHIRILSIN]` belgili ikki joy ularda topilmadi.
 
 ## 8. Boshqa serverga ko'chirish
 

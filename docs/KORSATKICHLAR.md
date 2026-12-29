@@ -577,7 +577,7 @@ Sarf bir fayldan, lidlar boshqasidan keladi. Shuning uchun faqat **ikkalasi ham 
 - Reklama fayli 15-dekabrda tugasa, 16-dekabrdan keyingi lidlar kirmaydi: aks holda fayl qancha eskirsa, narx shuncha arzon ko'rinardi.
 - Lidlar 16-dekabrda tugasa, 17-dekabrdan keyingi sarf kirmaydi: aks holda narx qimmat ko'rinardi. 16-dekabrning o'zi kiradi, garchi u hali tugamagan bo'lsa ham.
 - Lidlar 10-dekabrdan boshlansa, undan oldingi sarf ham kirmaydi: unga bo'linadigan lid yo'q.
-- Ikkita reklama fayli orasida 3 kun yoki undan ko'p bo'shliq qolgan bo'lsa (biri 5-dekabrda tugab, keyingisi 13-dekabrda boshlansa), o'sha kunlarning lidlari ham kirmaydi: ularga qancha ketgani noma'lum, lidlari qo'shilsa, narx arzon ko'rinardi. 1–2 kunlik bo'shliq dam olish kuni deb olinadi. Bitta fayl ichidagi sarfsiz kunlar bo'shliq emas: u kunlari 0 sarflangani ma'lum.
+- Ikkita reklama fayli orasida 3 kun yoki undan ko'p bo'shliq qolgan bo'lsa (biri 5-dekabrda tugab, keyingisi 13-dekabrda boshlansa), o'sha kunlarning lidlari ham kirmaydi: ularga qancha ketgani noma'lum, lidlari qo'shilsa, narx arzon ko'rinardi. 1–2 kunlik bo'shliq dam olish kuni deb olinadi. Bitta fayl ichidagi sarfsiz kunlar bo'shliq emas: u kunlari 0 sarflangani ma'lum. Reklama to'xtatilgan kunlar faylda bo'lmasa va ikki fayl orasiga tushsa, ular ham bo'shliq bo'lib ko'rinadi. Unda oldingi va keyingi kunlarni ham olgan bitta hisobot yuklang.
 
 Hisob qaysi kunlar bo'yicha ekani raqam yonida yoziladi. Kunlik grafik va kampaniyalar jadvali ham shu kunlar bo'yicha, shuning uchun hammasining yig'indisi bir xil. Bu yerda doim butun kunlar olinadi: reklama fayli soatni bilmaydi.
 

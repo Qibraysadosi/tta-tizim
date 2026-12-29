@@ -95,7 +95,7 @@ export const errors = {
   "error.telegram_not_linked":
     "Telegram ID raqamingizni administratorga yuboring. U hisobingizni ulagach, «Qayta tekshirish»ni bosing.",
   "error.telegram_data_invalid":
-    "Panelga boshqa botning tokeni yozilgan bo'lishi mumkin. Administratorga ayting, hozircha login va parol bilan kiring.",
+    "Panelni yopib, qaytadan oching. Yordam bermasa, administratorga ayting: panelga boshqa botning tokeni yozilgan bo'lishi mumkin. Hozircha login va parol bilan kiring.",
   "error.telegram_data_expired": "Xavfsizlik uchun panelni yopib, qaytadan oching.",
   "error.telegram_data_missing": "Panelni yoping va botning menyu tugmasi orqali qaytadan oching.",
   "error.telegram_left": "Panelni keyingi safar ochsangiz, u Telegram orqali yana o'zi kiradi.",

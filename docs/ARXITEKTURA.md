@@ -108,9 +108,9 @@ Ishchi muhitda PostgreSQL 16, test va lokal ishda SQLite. Shu sabab so'rovlar OR
 
 Talab (TZ 4.14): 200 000 lid bilan asosiy sahifalar 1,5 soniyadan tez ochiladi, 50 000 qatorli Excel importi 60 soniyadan oshmaydi.
 
-**Qanday o'lchanadi.** GitHub → Actions → «Speed» → «Run workflow». Bo'sh PostgreSQL 16 ikki yillik o'ylab topilgan 200 000 lid bilan to'ldiriladi, keyin `backend/scripts/bench.py` (sahifalar) va `backend/scripts/bench_imports.py` (importlar) ishlaydi; chegaradan oshsa, ish qizil bo'ladi. Baza sozlamalari standart. Kod o'zgarsa va tezlikka shubha tug'ilsa, shu ishni qayta ishga tushiring.
+**Qanday o'lchanadi.** GitHub → Actions → «Speed» → «Run workflow». Bo'sh PostgreSQL 16 ikki yillik o'ylab topilgan 200 000 lid bilan to'ldiriladi, keyin `backend/scripts/bench.py` (sahifalar) va `backend/scripts/bench_imports.py` (importlar) ishlaydi; 30 kunlik ustun 1,5 soniyadan yoki qayta yuklash 60 soniyadan oshsa, ish qizil bo'ladi. Baza sozlamalari standart. Kod o'zgarsa va tezlikka shubha tug'ilsa, shu ishni qayta ishga tushiring.
 
-**Natija** (2026-12-29, commit `a95dbaa`; GitHub'ning `ubuntu-latest` mashinasi: 4 yadro, 16 GB, AMD EPYC 7763). Sahifa — uning eng sekin so'rovi, millisekund:
+**Natija** (2026-12-29, commit `a95dbaa`; GitHub'ning `ubuntu-latest` mashinasi: 4 yadro, 16 GB, AMD EPYC 7763). Sahifa — uning eng sekin so'rovi, millisekund; bitta administrator, filtrsiz:
 
 | Sahifa | 30 kun | 365 kun | 730 kun |
 |---|---|---|---|
@@ -125,14 +125,25 @@ Talab (TZ 4.14): 200 000 lid bilan asosiy sahifalar 1,5 soniyadan tez ochiladi, 
 | Reklama | 127 | 405 | 373 |
 | Ma'lumot sifati | 27 | 425 | 536 |
 
-Import — fayl tanlangandan hamma sahifa yangi raqamni ko'rsatguncha (o'qish, yozish, hamma lidni qayta solishtirish va kunlik jadval). Bir kechada uch marta o'lchandi, har safar boshqa mashinaga tushdi:
+Keyingi o'lchovda (`34b9ad2`, AMD EPYC 9V45) hamma sahifa ikki yillik davrda ham 0,75 soniyadan tez ochildi. To'rt kishi bir vaqtda ochsa, bosh sahifa uch barobar sekinroq (mustaqil ko'rikda 0,3 o'rniga 1,1 soniya).
+
+Import — fayl tanlangandan hamma sahifa yangi raqamni ko'rsatguncha (o'qish, yozish, hamma lidni qayta solishtirish va kunlik jadval). Bir kechada to'rt marta, to'rt xil commit bilan o'lchandi:
 
 | 50 000 qatorli to'liq ro'yxat | Yangi | O'zgargan | O'zgarmagan | Soniya |
 |---|---|---|---|---|
-| «Kursga yozilganlar» | 8 492 | 24 012 | 17 496 | 14, 18, 24 |
-| Vaucher tizimi | 12 501 | 0 | 37 499 | 40, 54, 58 |
+| «Kursga yozilganlar» | 8 492 | 24 012 | 17 496 | 14, 14, 18, 24 |
+| Vaucher tizimi | 12 501 | 0 | 37 499 | 37, 40, 54, 58 |
 
-Vaucher ro'yxati chegaraga yaqin: protsessori sekinroq serverda 60 soniyadan oshadi. U fonda ishlaydi, sahifalar shu payt eski raqamni ko'rsatib turadi. Vaqtning yarmidan ko'pi 200 000 lidni qayta solishtirishga ketadi; lid kamroq bo'lsa, import ham tezroq.
+Bu — qayta yuklash: qatorlarning ko'pi bazada allaqachon bor. **Birinchi yuklash va davomat sekinroq**, ular 60 soniyadan oshishi mumkin (shu ishning bazani to'ldirish bosqichi, to'rt marta o'lchandi, 200 000 lid bor bazada):
+
+| Birinchi yuklash | Qator | Soniya | 50 000 qatorga (chiziqli hisob) |
+|---|---|---|---|
+| Vaucher tizimi | 37 499 | 42, 45, 62, 65 | 56–87 |
+| Davomat (oyma-oy varaqlar, har kunga ustun) | 69 378–69 872 | 90, 106, 133, 195 | 64–140 |
+
+Vaucher ro'yxati qayta yuklanganda ham chegaraga yaqin: protsessori sekinroq serverda yoki hamma qator o'zgargan bo'lsa, 60 soniyadan oshadi. Import fonda ishlaydi, sahifalar shu payt eski raqamni ko'rsatib turadi. Vaqtning uchdan biridan yarmigacha 200 000 lidni qayta solishtirishga ketadi; lid kamroq bo'lsa, import ham tezroq. 50 000 qatorli davomat — 200 000 lidli bazada taxminan 17 oylik fayl, bir oyligi 3 000 qatorga yaqin.
+
+Bot yuborgan bitta lid ham butun vaucher ro'yxati bilan solishtiriladi: 50 000 fuqaro bilan 1,4–2,2 soniya. Ko'p lid bo'lsa, bot ularni bitta so'rovda yuborsin (API.md).
 
 **Nima tez qiladi:**
 

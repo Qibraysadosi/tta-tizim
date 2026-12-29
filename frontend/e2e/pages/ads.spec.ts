@@ -111,7 +111,7 @@ test("days without a report: the page says which days it is about, or that there
   if (!first) throw new Error("the demo database has no advertising report");
   const shifted = (days: number) => new Date(Date.parse(first) + days * 86_400_000).toISOString().slice(0, 10);
   await page.goto(`/reklama?period=custom&from=${shifted(-5)}&to=${shifted(9)}`);
-  await expect(page.getByText(/^Faqat .+ bo'yicha: qolgan kunlarning reklama fayli yoki lidlari yuklanmagan\.$/)).toBeVisible();
+  await expect(page.getByText(/^Faqat .+ bo'yicha: qolgan kunlar reklama faylida yo'q yoki lidlari yuklanmagan\.$/)).toBeVisible();
   await page.goto(`/reklama?period=custom&from=${shifted(-40)}&to=${shifted(-30)}`);
   await expect(page.getByRole("heading", { name: "Bu davr uchun reklama sarfi yo'q" })).toBeVisible();
 });

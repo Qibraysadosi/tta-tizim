@@ -159,7 +159,7 @@ CHART_FUNNEL = "Har bosqichga yetgan lidlar"
 NOT_COMPARED = "Davr hali to'liq emas, shuning uchun oldingi davr bilan solishtirilmadi."
 ADS_PARTLY = "Reklama ({period} bo'yicha)"
 ADS_NOTE = (
-    "Reklama hisobi {period} bo'yicha: davrning boshqa kunlari uchun reklama fayli yoki lidlar yuklanmagan."
+    "Reklama hisobi {period} bo'yicha: davrning boshqa kunlari reklama faylida yo'q yoki lidlari yuklanmagan."
 )
 ADS_NOTE_BEFORE = "Oldingi davrning reklama hisobi {period} bo'yicha."
 EXAM_NOTE = "O'quvchilar soni hozirgi holat bo'yicha: oxirgi {days} kunda darsi bo'lgan guruhlar."

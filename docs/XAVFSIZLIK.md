@@ -31,7 +31,7 @@ Panelda bir necha ming odamning ismi, telefoni, tumani va davomati turadi. Bu hu
 | Xodim telefonini yo'qotdi | Shu sahifada «Telegram ID raqami»ni o'chirib, saqlang, so'ng «Yangi parol qo'yish» |
 | O'z telefoningiz yo'qoldi | Boshqa qurilmadan kirib, o'z hisobingizda ham shuni qiling, keyin qaytadan kirasiz. Kira olmasangiz: [ORNATISH.md](ORNATISH.md), 9-bo'lim, «Parol unutilgan» |
 | Bot tokeni begonaga ko'rindi | «Sozlamalar» → «API tokenlar» → «To'xtatish», keyin yangisini yarating. Bu token bilan ma'lumotni o'qib bo'lmaydi, lekin soxta lid yuborish yoki bor lidni o'zgartirish mumkin. Shunday bo'lgan bo'lsa, oldingi kunning nusxasidan tiklang |
-| Telegram botining tokeni ko'rindi | @BotFather'da `/token` bilan yangisini oling: ORNATISH.md, 7-bo'lim. Buni kechiktirmang: u bilan Telegram'ga ulangan xodim nomidan kirsa bo'ladi |
+| Telegram botining tokeni ko'rindi | @BotFather'da `/token` bilan yangisini oling va eskisidan farq qilishini tekshiring: ORNATISH.md, 7-bo'lim. Buni kechiktirmang: u bilan Telegram'ga ulangan xodim nomidan kirsa bo'ladi |
 | `.env` begonaga tushdi | Unda `SECRET_KEY` ga yangi qiymat yozing (yaratish buyrug'i `.env.example` da), Telegram bot tokenini almashtiring, so'ng `docker compose up -d`. Hamma qaytadan kiradi. Baza paroli qolsa ham bo'ladi: baza tashqaridan ochilmaydi |
 | «Amallar tarixi»da notanish kirish | O'sha hisobga yangi parol qo'ying: hamma qurilmadan chiqadi |
 | Zaxiradan tikladingiz | «Foydalanuvchilar» va «API tokenlar»ni ko'rib chiqing: keyin yopilganlari yana ochilgan bo'ladi |

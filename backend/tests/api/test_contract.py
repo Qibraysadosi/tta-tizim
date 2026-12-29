@@ -14,7 +14,17 @@ from sqlalchemy.orm import Session
 from app.models.enums import LeadStatus
 from tests.api.conftest import Panel
 from tests.api.world import World, refresh
-from tests.factories import make_citizen, make_event, make_lead, make_operator, phone, tashkent
+from tests.factories import (
+    make_ad,
+    make_attendance,
+    make_citizen,
+    make_event,
+    make_group,
+    make_lead,
+    make_operator,
+    phone,
+    tashkent,
+)
 
 FILTERS = {"from", "to", "course_id", "district_id", "source_id", "operator_id"}
 PAGING = {"page", "page_size"}
@@ -95,15 +105,34 @@ def _counting(engine: Engine) -> Iterator[list[str]]:
 
 
 @pytest.mark.parametrize(
-    "path",
-    ["/leads", "/leads/{dilnoza}", "/matching", "/operators", "/operators/daily", "/funnel?group_by=course"],
+    ("path", "params"),  # apart: httpx drops the query of an address when it gets parameters, too
+    [
+        ("/leads", {}),
+        ("/leads/{dilnoza}", {}),
+        ("/matching", {}),
+        ("/matching", {"subject": "sheet"}),
+        ("/operators", {}),
+        ("/operators/daily", {}),
+        ("/funnel", {"group_by": "course"}),
+        ("/overview", {}),
+        ("/groups", {}),
+        ("/groups/exam", {}),
+        ("/tabel", {"year": 2026, "month": 12}),
+        ("/ads", {}),
+        ("/quality", {}),
+    ],
 )
 def test_more_rows_do_not_need_more_queries(
-    db: Session, engine: Engine, rahbar: Panel, world: World, path: str
+    db: Session, engine: Engine, rahbar: Panel, world: World, path: str, params: dict[str, Any]
 ) -> None:
     path = path.format(**world._asdict())
+    lesson = tashkent("2026-12-18").date()
+    first = make_group(db, "BIR-01", course_id=world.massaj, held_hours=4)
+    make_attendance(db, make_citizen(db, "Usmonov Aziz", group_id=first.id), lesson)
+    make_ad(db, lesson, "10")
+    refresh(db)
     with _counting(engine) as before:
-        rahbar.get(path)
+        rahbar.get(path, **params)
     for number in range(20):
         lead = make_lead(
             db,
@@ -114,9 +143,12 @@ def test_more_rows_do_not_need_more_queries(
             district_id=world.chilonzor,
         )
         make_event(db, lead, LeadStatus.KELADI, operator=make_operator(db, f"Operator {number}"))
-        make_citizen(db, f"Aliyev Vali{number}", phones=[phone(100 + number)])
+        group = make_group(db, f"YANGI-{number}", course_id=world.massaj, held_hours=4)
+        citizen = make_citizen(db, f"Aliyev Vali{number}", phones=[phone(100 + number)], group_id=group.id)
+        make_attendance(db, citizen, lesson)
+        make_ad(db, lesson, "10", campaign=f"Kampaniya {number}")
     refresh(db)
     with _counting(engine) as after:
-        rahbar.get(path)
+        rahbar.get(path, **params)
     assert before
-    assert len(after) == len(before)
+    assert len(after) <= len(before)  # an empty period costs one more question

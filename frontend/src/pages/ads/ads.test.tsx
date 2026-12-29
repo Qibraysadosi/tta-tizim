@@ -86,7 +86,7 @@ describe("the price of one person", () => {
     open(week);
     expect(tile("Bitta «keladi» narxi")).toBe("Bitta «keladi» narxi10$3 ta lid «keladi» holatidaoldingi davrdan 25% qimmat");
     expect(tile("Bitta lid narxi")).toBe("Bitta lid narxi3,75$8 ta lido'zgarmagan");
-    expect(screen.queryByText(/reklama fayli yoki lidlari yuklanmagan/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/reklama faylida yo'q yoki lidlari yuklanmagan/)).not.toBeInTheDocument();
   });
 
   test("a dearer person stands in the colour of a bad change, a cheaper one in that of a good one", () => {
@@ -151,19 +151,21 @@ describe("the price of one person", () => {
 describe("the days", () => {
   test("a report that ends early: the page says which days its figures are about, and does not compare the sums", () => {
     open({ ...week, summary: { ...week.summary, last_day: "2026-12-20" } });
-    expect(screen.getByText("Faqat 16–20-dekabr bo'yicha: qolgan kunlarning reklama fayli yoki lidlari yuklanmagan.")).toBeInTheDocument();
+    expect(screen.getByText("Faqat 16–20-dekabr bo'yicha: qolgan kunlar reklama faylida yo'q yoki lidlari yuklanmagan.")).toBeInTheDocument();
     expect(screen.queryByText(/^oldingi davrda /)).not.toBeInTheDocument();
   });
 
   test("days between two reports that no file covers: the page names them, and does not compare the sums", () => {
     const gaps = [{ first_day: "2026-12-18", last_day: "2026-12-20" }];
     const { unmount } = open({ ...week, summary: { ...week.summary, gaps } });
-    const note = "18–20-dekabr hisoboti yuklanmagan, shu kunlarning lidlari ham hisobga olinmadi.";
+    // Not "the report was not uploaded": days on which adverts were paused may have no row in any file
+    const note =
+      "18–20-dekabr reklama fayllarida yo'q, shu kunlarning lidlari ham hisobga olinmadi. Reklama to'xtatilgan bo'lsa, oldingi va keyingi kunlarni ham olgan bitta hisobot yuklang.";
     expect(screen.getByText(note)).toBeInTheDocument();
     expect(screen.queryByText(/^oldingi davrda /)).not.toBeInTheDocument();
     unmount();
     open({ ...week, summary: { ...week.summary, last_day: "2026-12-21", gaps } });
-    expect(screen.getByText(`Faqat 16–21-dekabr bo'yicha: qolgan kunlarning reklama fayli yoki lidlari yuklanmagan. ${note}`)).toBeInTheDocument();
+    expect(screen.getByText(`Faqat 16–21-dekabr bo'yicha: qolgan kunlar reklama faylida yo'q yoki lidlari yuklanmagan. ${note}`)).toBeInTheDocument();
   });
 
   test("the sum stands beside the one before; the chart is also a table, and a day without a report is a dash", async () => {

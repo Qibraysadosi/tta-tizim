@@ -337,7 +337,8 @@ def _days_sheet(book: Workbook, report: PeriodReport) -> SheetWriter:
     page.line(columns, totals, Emphasis.TOTAL)
     page.freeze_titles()
     page.add_filter(columns, len(report.days))
-    page.notes(t.DAYS_NOTE)
+    ad_days = _ad_days(report.current, report.heading.filters)  # the sum below the spend is about fewer days
+    page.notes(t.DAYS_NOTE, *([t.ADS_NOTE.format(period=ad_days)] if ad_days else []))
     return page
 
 

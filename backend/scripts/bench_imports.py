@@ -6,6 +6,9 @@ Run it after `scripts.bench`, on the same database: it adds people to it. The fi
 centre exports them again and again: everybody who is known already and enough new people for 50 000 rows.
 After each import all leads are looked up in the voucher list again and the daily figures are rebuilt, so the
 time is from the choice of the file until every page shows the new numbers.
+
+The first import of a list takes longer, because every row is new, and attendance has a column per day. Their
+times are taken from the imports that have filled the database (`app.cli demo`).
 """
 
 from __future__ import annotations
@@ -125,6 +128,19 @@ def _import(path: Path) -> tuple[ImportBatch, float]:
         return batch, time.perf_counter() - start
 
 
+def _print_first_imports() -> None:
+    print("Birinchi yuklash, hamma qator yangi:\n")
+    print("| Fayl | Qator | Soniya | 50 000 qatorga |\n|---|---|---|---|")
+    with session_scope() as db:
+        done = select(ImportBatch).where(ImportBatch.status == ImportStatus.DONE).order_by(ImportBatch.id)
+        for batch in db.scalars(done):
+            if batch.finished_at and batch.rows_total:
+                seconds = (batch.finished_at - batch.created_at).total_seconds()
+                share = seconds * ROWS / batch.rows_total
+                print(f"| {batch.file_name} | {batch.rows_total} | {seconds:.0f} | {share:.0f} |")
+    print()
+
+
 def main() -> None:
     files: dict[str, Callable[[Session, PeopleFactory, random.Random], Rows]] = {
         "«Kursga yozilganlar» jadvali": _sheet,
@@ -135,6 +151,7 @@ def main() -> None:
     with session_scope() as db:
         leads = db.scalar(select(func.count()).select_from(Lead)) or 0
     print(f"Bazada {leads:,} lid. Chegara: {LIMIT_S} soniya.\n".replace(",", " "))
+    _print_first_imports()
     print("| Fayl | Yangi | O'zgargan | O'zgarmagan | Soniya |\n|---|---|---|---|---|")
     is_slow = False
     with tempfile.TemporaryDirectory() as folder:

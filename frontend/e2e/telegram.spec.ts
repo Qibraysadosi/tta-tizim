@@ -382,6 +382,7 @@ test.describe("Telegram Web", () => {
     expect(told.map(([, { eventType }]) => eventType)).toEqual([
       "web_app_ready",
       "web_app_expand",
+      "web_app_setup_swipe_behavior",
       "web_app_request_safe_area",
       "web_app_request_content_safe_area",
       "web_app_setup_back_button", // not yet

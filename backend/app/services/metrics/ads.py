@@ -101,8 +101,10 @@ def _unreported_days(db: Session) -> Iterator[Gap]:
     the leads of these days would make adverts look too cheap. Days without spend inside one report are known.
     """
     done = (ImportBatch.kind == ImportKind.ADS, ImportBatch.status == ImportStatus.DONE)
-    summaries = db.scalars(select(ImportBatch.summary).where(*done))
-    reports = sorted((s["first_day"], s["last_day"]) for s in summaries if "first_day" in s)
+    readings = select(ImportBatch.sha256, ImportBatch.summary).where(*done)
+    # Of every file the last one counts: an earlier one had perhaps taken another column for the day.
+    summaries = dict(db.execute(readings.order_by(ImportBatch.finished_at, ImportBatch.id)).tuples().all())
+    reports = sorted((s["first_day"], s["last_day"]) for s in summaries.values() if "first_day" in s)
     known_until: date | None = None
     for first, last in (map(date.fromisoformat, days) for days in reports):
         if known_until and first - known_until > MAX_PAUSE:

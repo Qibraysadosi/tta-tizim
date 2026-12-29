@@ -15,7 +15,9 @@ from sqlalchemy.orm import Session
 from app.models import AdSpend, Attendance, ImportBatch, SheetEnrollment, VoucherCitizen, VoucherGroup
 from app.models.enums import ImportKind, ImportStatus
 from app.services.importers import attendance, service
-from tests.factories import make_course
+from app.services.metrics.ads import AdSummary, ad_summary
+from app.services.metrics.filters import Filters, Gap
+from tests.factories import make_course, make_lead, tashkent
 from tests.importers.conftest import Imports
 from tests.importers.helpers import csv_file, workbook, xlsx
 
@@ -531,6 +533,44 @@ def test_wrong_answer_that_has_read_two_reports(imports: Imports, db: Session) -
         ("Lid - SMM", 1, 5.1),
         ("Lid - SMM", 3, 7.0),
     ]
+
+
+def test_days_of_a_wrong_column_do_not_hide_a_missing_report(imports: Imports, db: Session) -> None:
+    """The first report was read by the day on which somebody had written its rows, the 10th to the 14th."""
+    header = ("Campaign name", "Sana", "Yozilgan sana", "Amount spent (USD)")
+    first = xlsx(header, *(("Lid", f"2026-12-{day:02}", f"2026-12-{day + 9}", 2) for day in range(1, 6)))
+    later = xlsx(header, *(("Lid", f"2026-12-{day}", None, 2) for day in range(15, 21)))
+    for day in range(1, 21):
+        make_lead(db, received_at=tashkent(f"2026-12-{day:02}"))
+    db.commit()
+    read(imports, ImportKind.ADS, first, day="yozilgan sana")
+    for file in (later, first):
+        read(imports, ImportKind.ADS, file, day="sana")
+    summary = ad_summary(db, Filters(date(2026, 12, 1), date(2026, 12, 20)))
+    assert summary.gaps == (Gap(date(2026, 12, 6), date(2026, 12, 14)),)
+    assert [cost.per_lead for cost in summary.costs] == [2]  # 22 / 11, not 22 / 16
+
+
+def test_one_report_over_a_pause_makes_its_days_known(imports: Imports, db: Session) -> None:
+    """Adverts were paused from the 10th to the 14th, and the weekly reports have no rows for these days."""
+    for day in range(1, 22):
+        make_lead(db, received_at=tashkent(f"2026-12-{day:02}"))
+    db.commit()
+
+    def after(*days: int) -> AdSummary:
+        """One more report, with 2.00 on each of these days."""
+        rows = (("Lid", f"2026-12-{day:02}", 2) for day in days)
+        read(imports, ImportKind.ADS, xlsx(("Campaign name", "Day", "Amount spent (USD)"), *rows))
+        return ad_summary(db, Filters(date(2026, 12, 1), date(2026, 12, 21)))
+
+    after(*range(1, 8))
+    after(8, 9)
+    weekly = after(*range(15, 22))
+    assert weekly.gaps == (Gap(date(2026, 12, 10), date(2026, 12, 14)),)
+    assert weekly.costs[0].per_lead == 2  # 32 / 16
+    whole = after(*range(1, 10), *range(15, 22))  # as the page advises
+    assert whole.gaps == ()
+    assert whole.costs[0].per_lead == Decimal(32) / 21
 
 
 # --- Any wrong column -------------------------------------------------------------------------------------
