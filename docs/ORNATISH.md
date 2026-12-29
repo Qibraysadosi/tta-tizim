@@ -197,7 +197,7 @@ crontab -l
 
 Oxirgi buyruq ro'yxatni ko'rsatadi, unda `deploy/backup.sh` qatori bo'lsin. Soat 03:00 — server vaqti. Server UTC da bo'lsa (`date` buyrug'i ko'rsatadi), bu Toshkentda 08:00.
 
-**Ertasi kuni albatta tekshiring,** keyin haftada bir marta: nusxa olinmay qolsa, panel buni o'zi aytmaydi. Oxirgi fayllar bugungi sana bilan turibdimi, jurnalda `XATO` yo'qmi, diskda joy bormi:
+**Ertasi kuni albatta tekshiring,** keyin haftada bir marta. Nusxa 2 kundan ortiq olinmasa, panelning bosh sahifasida ogohlantirish chiqadi, lekin disk to'lib borayotganini panel aytmaydi. Oxirgi fayllar bugungi sana bilan turibdimi, jurnalda `XATO` yo'qmi, diskda joy bormi:
 
 ```sh
 cd /root/tta-tizim

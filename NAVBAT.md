@@ -1,6 +1,6 @@
 # NAVBAT — TTA nazorat paneli
 
-> **DAVOM ETMOQDA.** Egasi 2026-12-29 00:00 (Toshkent) da «davom ettir» dedi. Muddat o'zgarmagan: 2026-12-29 06:00.
+> **ASOSIY NAVBAT YOPILDI, ISH TO'XTATILGAN.** Muddat 2026-12-29 06:00 (Toshkent) edi. Egasi «davom et» desa, ish «Navbat tugasa» bo'limidan davom etadi.
 
 Qoidalar: `TZ.md` 6-bo'lim (qabul mezonlari va bog'liqliklar o'sha yerdagi jadvalda). Belgilar: `[ ]` bajarilmagan · `[x]` tayyor · `[!]` chiqmadi (sababi `JURNAL.md` da).
 Bir-biriga bog'liq bo'lmagan paketlar parallel bajariladi. Band matni o'zgartirilmaydi; yangi bandlar pastga qo'shiladi.
@@ -12,12 +12,12 @@ Bir-biriga bog'liq bo'lmagan paketlar parallel bajariladi. Band matni o'zgartiri
 - [x] P03 — Sintetik ma'lumot generatori (make demo)
 - [x] P04 — Kirish, foydalanuvchilar, rollar, audit
 - [x] P05 — Telegram eksporti importi va lid kartochkasi parseri
-- [ ] P06 — «Kursga yozilganlar» importi va ustun moslash ustasi
-- [ ] P07 — Vaucher ro'yxati importi
-- [ ] P08 — Davomat va guruhlar importi
+- [x] P06 — «Kursga yozilganlar» importi va ustun moslash ustasi
+- [x] P07 — Vaucher ro'yxati importi
+- [x] P08 — Davomat va guruhlar importi
 - [x] P09 — Reklama sarfi importi
 - [x] P10 — Solishtirish dvigateli (Q1–Q3 qoidalari)
-- [ ] P11 — Ko'rsatkichlar qatlami va kpi_daily
+- [x] P11 — Ko'rsatkichlar qatlami va kpi_daily
 - [x] P12 — API yo'llari
 - [x] P13 — Frontend asosi: tartib, kirish, navigatsiya, i18n, mavzu
 - [x] P14 — Sahifalar 2–7: bosh sahifa, lidlar, operatorlar, voronka, vaucher solishtirish, guruhlar
@@ -28,7 +28,7 @@ Bir-biriga bog'liq bo'lmagan paketlar parallel bajariladi. Band matni o'zgartiri
 - [x] P19 — O'rnatish paketi: Dockerfile, compose, Caddy namunasi, zaxira
 - [x] P20 — Tezlik va yuklama o'lchovlari
 - [x] P21 — Xavfsizlik ko'rigi (mustaqil subagent)
-- [ ] P22 — Foydalanuvchi qo'llanmasi va skrinshotlar galereyasi
+- [x] P22 — Foydalanuvchi qo'llanmasi va skrinshotlar galereyasi
 
 ## Navbat tugasa
 Asosiy navbat yopilgan, bu bandlar boshlanmagan. Tartibi TZ.md 6.1-banddan.

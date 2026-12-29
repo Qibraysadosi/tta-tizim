@@ -77,3 +77,8 @@ Shohrux, javobni savol ostidagi `Javob:` qatoriga yozsangiz, ishchi keyingi sikl
 - Nega kerak: hozir hech narsa o'zi o'chmaydi va bitta odamni o'chirish tugmasi yo'q.
 - Hozirgi taxmin: muddatsiz saqlanadi. Muddat aytsangiz, undan eskisi o'zi o'chadigan qilinadi.
 - Javob:
+
+### 16. Panel qaysi serverga va qaysi manzilga o'rnatilsin, kim o'rnatadi?
+- Nega kerak: panel tayyor, lekin TZ taqiqlagani uchun hech qayerga o'rnatilmagan. Kamida 2 GB xotirali server va domen (yoki subdomen) kerak, botlar turgan server ham bo'ladi (`docs/ORNATISH.md`, 1-bo'lim).
+- Hozirgi taxmin: o'rnatilmaydi. Avval demo nusxani ko'rib chiqish tavsiya qilinadi (2-bo'lim oxiri).
+- Javob:

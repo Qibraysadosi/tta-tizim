@@ -48,6 +48,15 @@ Har bir sikl uchun 2–5 qator: vaqt (UTC), ishchi, nima qilindi. Yangi yozuv pa
 - Ko'riklar tugadi: P03, P05 (6 ta asosiy topilma), P21 (xavfsizlik: 1 ta asosiy, 15 ta mayda) va TZ bo'yicha qabul tekshiruvi (186 talab: 144 bajarilgan, 18 ataylab boshqacha, 18 chala, 2 yo'q, 4 tasini bu yerda tekshirib bo'lmaydi). Hamma asosiy topilma tuzatildi.
 - Eng muhimlari: operator yashirin raqamni qidiruv bilan topa olardi (cheklandi); reklama posti lid bo'lib tushardi; ovozli xabar javob sanalmasdi; javoblari yuklanmagan lidlar «qarovsiz» ko'rinardi; noto'g'ri ustun bilan yuklangan qatorlar tuzatilgandan keyin ham hisobda qolardi; telefoni boshqa odam «bor» deb belgisiz chiqardi.
 - Qo'shildi: bosh sahifada «Ma'lumot sifati», zaxira nusxa to'xtasa ogohlantirish, kirishdan Word tabelgacha bitta brauzer testi, `docs/XAVFSIZLIK.md`.
-- `81a1cad`: GitHub'da hamma test yashil (Python 3.11 va 3.13, SQLite va PostgreSQL, brauzer testlari, Docker o'rnatish sinovi).
+- `81a1cad`: GitHub'da testlar yashil (Python 3.11 va 3.13, SQLite va PostgreSQL, brauzer testlari). **Tuzatish:** bu yerda avval «Docker o'rnatish sinovi ham yashil» deb yozilgan edi, bu xato: u yiqilgan, sababi keyingi yozuvda.
 - 22:00 da ish muhiti qayta ishga tushdi, yarmida qolgan ishchilar davom ettirildi, hech narsa yo'qolmadi.
 - Ketyapti: import tuzatishlarini va raqamlarni ikkinchi marta mustaqil tekshirish, qo'llanma va rasmlar, lidlar ro'yxatini Excel qilish.
+
+## 2026-12-28 23:05 – 2026-12-29 00:30 UTC · asosiy
+- Oxirgi mustaqil tekshiruvlar tugadi, hech biri birinchi urinishda o'tmadi; topilgan hamma asosiy xato tuzatildi: P06–P08 (4 ta), P11 (5 ta), reklama fayllari orasidagi bo'shliq qoidasi (2 ta), P18 Mini App (2 ta), P20 tezlik (1 ta).
+- Eng muhimlari: bir xil noto'g'ri javob bilan o'qilgan ikki fayl tuzatilgandan keyin ham bir-birining xato qatorini ushlab turardi; ro'yxat tuzatilgach o'quvchining soatlari 0 bo'lib qolardi; «Nazariya» va «Amaliyot» varaqlari nusxa sanalib, soatlarning yarmi yo'qolardi; yuklanmay qolgan reklama hisoboti lid narxini arzon ko'rsatardi; bitta manzildan kelgan 5 ta soxta so'rov butun ofisni Mini App'dan 15 daqiqaga chiqarib qo'yardi.
+- Docker o'rnatish sinovi `81a1cad` da yiqilgan ekan (kechqurun «yashil» deb yozganim xato). Sababi `deploy/update.sh` da haqiqiy xato: uzilib qolgan nusxa olish yoki tiklashdan qolgan konteyner bo'lsa, panel yangilanmasdi. Tuzatildi, sinovga kiritildi.
+- Tezlik: sahifalar 200 000 lidda talabdan tez. 60 soniyalik import chegarasi esa faqat qayta yuklashda bajariladi: birinchi vaucher ro'yxati va katta davomat fayli 1–3 daqiqa oladi. Hujjat to'g'rilandi (QARORLAR 109).
+- Qo'shildi: lidlar ro'yxatining Excel fayli, qo'ng'iroq qilinadigan o'quvchilar telefoni, tayyor PDF, Excel va Word fayllarining rasmlari.
+- `8bb9efb`: GitHub'da hamma sinov yashil. Server qismi 4 176 ta test (Python 3.11 va 3.13, SQLite va PostgreSQL, qamrov 99%), sahifalar 669 ta, brauzerda 225 ta, Docker'da noldan o'rnatish, tiklash va yangilash. Undan keyin faqat hujjatlar o'zgardi.
+- Asosiy navbat yopildi. TZ 6.1 bandlari boshlanmadi: ko'rik va GitHub sinovi bilan 06:00 gacha ulgurmasdi. Ijara bo'shatildi. Soatlik vazifa o'chirilmadi, to'xtatib qo'yildi: o'chirilsa, egasi yozishgan chatlar ham o'chib ketardi. Mayda topilmalar va keyingi bandlar NAVBAT.md oxirida.
